@@ -1,0 +1,39 @@
+package org.transittr;
+import java.util.*;
+/** Bounded, offline, three boarding-round route search. No permanent index or background worker. */
+public final class JourneyPlanner {
+ public static final class Line{final String code,name;final boolean rail;final int[] ids;Line(String c,String n,boolean r,int[] i){code=c;name=n;rail=r;ids=i;}}
+ public static final class Network{
+  final HashMap<Integer,JourneyData.Station> stops=new HashMap<Integer,JourneyData.Station>();final ArrayList<Line> lines=new ArrayList<Line>();int edges=0;
+  public void stop(int id,String name,String code,double lat,double lon){if(stops.size()>=30000)return;JourneyData.Station s=new JourneyData.Station(name,lat,lon);s.code=code;stops.put(Integer.valueOf(id),s);}
+  public void line(String code,String name,boolean rail,int[] ids){if(ids.length<2||lines.size()>=4000||edges+ids.length>200000)return;edges+=ids.length;lines.add(new Line(code,name,rail,ids));}
+  public void rails(ArrayList<JourneyData.RailLine> rails){int id=-1;for(JourneyData.RailLine l:rails){int[] ids=new int[l.stations.size()];for(int i=0;i<ids.length;i++){JourneyData.Station s=l.stations.get(i);ids[i]=id;stop(id--,s.name,s.code,s.lat,s.lon);}line(l.id,l.name,true,ids);int[] reverse=ids.clone();for(int i=0;i<ids.length;i++)reverse[i]=ids[ids.length-1-i];line(l.id,l.name,true,reverse);}}
+ }
+ static final class Label{final int id;final double seconds;final Label previous;final Line line;final int from,to;Label(int id,double t,Label p,Line l,int a,int b){this.id=id;seconds=t;previous=p;line=l;from=a;to=b;}}
+ public static final class Leg{public final String code,name;public final boolean rail;public final ArrayList<JourneyData.Station> stops=new ArrayList<JourneyData.Station>();Leg(Line l){code=l.code;name=l.name;rail=l.rail;}}
+ public static final class Plan{public final ArrayList<Leg> legs=new ArrayList<Leg>();public double seconds,walkMeters;public int transfers;public JourneyData.Station origin,destination;}
+ public static boolean valid(JourneyData.Station s){return s!=null&&s.lat>=35&&s.lat<=43&&s.lon>=25&&s.lon<=45;}
+ public static double distance(JourneyData.Station a,JourneyData.Station b){double x=(a.lon-b.lon)*Math.cos((a.lat+b.lat)*Math.PI/360),y=a.lat-b.lat;return Math.sqrt(x*x+y*y)*111195;}
+ static void put(HashMap<Integer,Label> map,Label v){Integer key=Integer.valueOf(v.id);Label old=map.get(key);if(old==null||v.seconds<old.seconds)map.put(key,v);}
+ static long cell(int x,int y){return (((long)x)<<32)^(y&0xffffffffL);}
+ static int x(JourneyData.Station s){return (int)Math.floor(s.lon*250);}
+ static int y(JourneyData.Station s){return (int)Math.floor(s.lat*250);}
+ public static ArrayList<Plan> find(Network net,JourneyData.Station origin,JourneyData.Station destination){
+  ArrayList<Plan> result=new ArrayList<Plan>();if(!valid(origin)||!valid(destination))return result;
+  HashMap<Long,ArrayList<Integer>> grid=new HashMap<Long,ArrayList<Integer>>();HashMap<Integer,Label> prev=new HashMap<Integer,Label>();
+  for(Map.Entry<Integer,JourneyData.Station> entry:net.stops.entrySet()){JourneyData.Station s=entry.getValue();if(!valid(s))continue;Integer id=entry.getKey();Long k=Long.valueOf(cell(x(s),y(s)));ArrayList<Integer> bucket=grid.get(k);if(bucket==null){bucket=new ArrayList<Integer>();grid.put(k,bucket);}bucket.add(id);double d=distance(origin,s);if(d<=1000)put(prev,new Label(id.intValue(),d/1.2,null,null,0,0));}
+  for(int round=0;round<3&&!prev.isEmpty()&&!Thread.currentThread().isInterrupted();round++){
+   HashMap<Integer,Label> arrivals=new HashMap<Integer,Label>();
+   for(Line line:net.lines){Label boarding=null;int boardIndex=-1;double t=0;JourneyData.Station last=null;
+    for(int i=0;i<line.ids.length;i++){int id=line.ids[i];JourneyData.Station s=net.stops.get(Integer.valueOf(id));if(!valid(s)){boarding=null;last=null;continue;}
+     if(boarding!=null&&last!=null){t+=distance(last,s)/(line.rail?8:4)+20;put(arrivals,new Label(id,t,boarding,line,boardIndex,i));}
+     Label candidate=prev.get(Integer.valueOf(id));double cost=candidate==null?Double.POSITIVE_INFINITY:candidate.seconds+(line.rail?180:300);if(candidate!=null&&(boarding==null||cost<t)){boarding=candidate;boardIndex=i;t=cost;}last=s;
+    }
+   }
+   Label best=null;double bestTime=Double.POSITIVE_INFINITY;for(Label l:arrivals.values()){JourneyData.Station s=net.stops.get(Integer.valueOf(l.id));double walk=distance(s,destination);if(walk<=1000&&l.seconds+walk/1.2<bestTime){best=l;bestTime=l.seconds+walk/1.2;}}
+   if(best!=null){Plan p=new Plan();p.origin=origin;p.destination=destination;p.seconds=bestTime;Label l=best;JourneyData.Station tail=net.stops.get(Integer.valueOf(l.id));p.walkMeters=distance(tail,destination);while(l!=null){if(l.line!=null){Leg leg=new Leg(l.line);for(int i=l.from;i<=l.to;i++){JourneyData.Station s=net.stops.get(Integer.valueOf(l.line.ids[i]));if(s!=null)leg.stops.add(s);}p.legs.add(0,leg);}else if(l.previous!=null)p.walkMeters+=distance(net.stops.get(Integer.valueOf(l.id)),net.stops.get(Integer.valueOf(l.previous.id)));else p.walkMeters+=distance(origin,net.stops.get(Integer.valueOf(l.id)));l=l.previous;}p.transfers=Math.max(0,p.legs.size()-1);result.add(p);}
+   HashMap<Integer,Label> next=new HashMap<Integer,Label>();for(Label l:arrivals.values()){JourneyData.Station s=net.stops.get(Integer.valueOf(l.id));put(next,l);for(int dx=-1;dx<=1;dx++)for(int dy=-1;dy<=1;dy++){ArrayList<Integer> bucket=grid.get(Long.valueOf(cell(x(s)+dx,y(s)+dy)));if(bucket==null)continue;for(Integer id:bucket){if(id.intValue()==l.id)continue;double d=distance(s,net.stops.get(id));if(d<=300)put(next,new Label(id.intValue(),l.seconds+d/1.2+60,l,null,0,0));}}}prev=next;
+  }
+  Collections.sort(result,new Comparator<Plan>(){public int compare(Plan a,Plan b){return Double.compare(a.seconds,b.seconds);}});return result;
+ }
+}
