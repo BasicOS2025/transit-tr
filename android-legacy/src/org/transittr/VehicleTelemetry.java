@@ -1,0 +1,23 @@
+package org.transittr;
+import org.json.JSONObject;
+import java.util.Locale;
+/** Only explicit vehicle plate fields and unit-labelled speeds are normalized. */
+public final class VehicleTelemetry {
+ private static String field(JSONObject row,String key){Object value=row.opt(key);return value==null||value==JSONObject.NULL?"":String.valueOf(value).trim();}
+ public static void read(JourneyData.Vehicle v,JSONObject row,String... plateFields){
+  for(String key:plateFields){String raw=field(row,key).toUpperCase(Locale.US).replaceAll("[ -]","");if(raw.matches("(0[1-9]|[1-7][0-9]|8[01])[A-Z]{1,3}[0-9]{2,5}")){v.plate=raw;break;}}
+  String[] keys={"speedKmh","speed_kmh","SpeedKmh","speedKMH","vehicleSpeedKmh","hizKmh","HizKmh","HIZ_KMH","speedMps","speed_mps","SpeedMps","speed","Speed","vehicleSpeed","VehicleSpeed","hiz","Hiz","HIZ","hız","HIZI","HIZ_DEGERI","SON_HIZ","SpeedValue","speedValue"};
+  for(String key:keys){String raw=field(row,key);if(raw.length()==0||raw.length()>32)continue;
+   double value;try{value=Double.parseDouble(raw.replace(',','.'));}catch(Exception ignored){continue;}
+   if(Double.isNaN(value)||Double.isInfinite(value)||value<0||value>200)continue;
+   v.speedField=key;v.speedRaw=raw;
+   String lower=key.toLowerCase(Locale.US),unit=field(row,"speedUnit");if(unit.length()==0)unit=field(row,"speed_unit");if(unit.length()==0)unit=field(row,"HIZ_BIRIMI");unit=unit.toLowerCase(Locale.US).replace(" ","");
+   if(lower.endsWith("kmh")||lower.endsWith("_kmh")||unit.equals("km/h")||unit.equals("kmh")||unit.equals("km/sa")||unit.equals("km/saat")||unit.equals("kph"))v.sourceSpeedKmh=value;
+   else if(lower.endsWith("mps")||lower.endsWith("_mps")||unit.equals("m/s")||unit.equals("mps"))v.sourceSpeedKmh=value*3.6;
+   if(v.sourceSpeedKmh>140)v.sourceSpeedKmh=Double.NaN;
+   if(!Double.isNaN(v.sourceSpeedKmh))break;
+  }
+ }
+ public static boolean freshSpeed(JourneyData.Vehicle v,long now){return !v.estimated&&v.observedAt>0&&now>=v.observedAt&&now-v.observedAt<=180000&&v.sourceSpeedKmh>=0&&v.sourceSpeedKmh<=140;}
+ public static String detail(JourneyData.Vehicle v){if(v.estimated)return "";StringBuilder b=new StringBuilder();if(v.plate.length()>0)b.append("\nPlaka: ").append(v.plate);if(v.fleetNumber.length()>0)b.append("\nAraç / kapı no: ").append(v.fleetNumber);if(v.speedRaw.length()>0){b.append("\nKaynak hız: ");if(!Double.isNaN(v.sourceSpeedKmh)){b.append(String.format(Locale.US,"%.1f km/sa",v.sourceSpeedKmh));if(!freshSpeed(v,System.currentTimeMillis()))b.append(" (ölçüm zamanı eski veya bilinmiyor)");}else b.append(v.speedRaw).append(" (birim doğrulanmadı: ").append(v.speedField).append(")");}else b.append("\nKaynak hız: yok");return b.toString();}
+}
