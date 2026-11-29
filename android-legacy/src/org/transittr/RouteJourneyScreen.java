@@ -22,7 +22,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private final OsmMapView map;
  private final TextView heading,remaining,detail;
- private final Button boardButton,destButton,startButton,nextButton,originButton,targetButton;
+ private final Button boardButton,destButton,startButton,nextButton,originButton,targetButton;private final LinearLayout manualSelectors;
  private JourneyData.Station originPlace,targetPlace;private JourneyPlanner.Plan planned;private boolean locatingOrigin;
  private final LocationManager locations;
  private final ArrayList<JourneyData.Station> stops=new ArrayList<JourneyData.Station>();
@@ -37,25 +37,34 @@ public final class RouteJourneyScreen implements LocationListener {
  private int hits;
  public RouteJourneyScreen(Activity a,LinearLayout body,int city,ArrayList<JourneyData.RailLine> lines){
   activity=a;this.city=city;rails=lines;theme=ThemeColors.of(a);locations=(LocationManager)a.getSystemService(Context.LOCATION_SERVICE);
-  LinearLayout setup=new LinearLayout(a);setup.setOrientation(1);setup.setPadding(dp(16),dp(4),dp(16),dp(8));body.addView(setup);
-  heading=text("Nereye gidiyorsun?",22,theme.ink);setup.addView(heading);
-  LinearLayout endpoints=new LinearLayout(a);setup.addView(endpoints);originButton=button("Nereden?",new Runnable(){public void run(){choosePlace(false);}});targetButton=button("Nereye?",new Runnable(){public void run(){choosePlace(true);}});endpoints.addView(originButton,new LinearLayout.LayoutParams(0,dp(44),1));endpoints.addView(targetButton,new LinearLayout.LayoutParams(0,dp(44),1));
-  LinearLayout actions=new LinearLayout(a);setup.addView(actions);actions.addView(button("Konumumu kullan",new Runnable(){public void run(){useGps();}}),new LinearLayout.LayoutParams(0,dp(44),1));actions.addView(button("Rota bul",new Runnable(){public void run(){planRoute();}}),new LinearLayout.LayoutParams(0,dp(44),1));actions.addView(button("OSM",new Runnable(){public void run(){configurePlaces();}}),new LinearLayout.LayoutParams(0,dp(44),.5f));
-  LinearLayout tools=new LinearLayout(a);setup.addView(tools);tools.addView(button("Hat seç",new Runnable(){public void run(){chooseLine();}}),new LinearLayout.LayoutParams(0,dp(44),1));tools.addView(button("Güzergâh / Duraklar",new Runnable(){public void run(){showStops();}}),new LinearLayout.LayoutParams(0,dp(44),1));
-  LinearLayout selectors=new LinearLayout(a);setup.addView(selectors);
-  boardButton=button("Biniş durağı",new Runnable(){public void run(){chooseStop(false);}});
-  destButton=button("İniş durağı",new Runnable(){public void run(){chooseStop(true);}});
-  selectors.addView(boardButton,new LinearLayout.LayoutParams(0,dp(48),1));selectors.addView(destButton,new LinearLayout.LayoutParams(0,dp(48),1));
+  // Use ordinary native views on API 8 as well as new devices.
+  LinearLayout setup=new LinearLayout(a);setup.setOrientation(1);setup.setPadding(dp(10),dp(2),dp(10),dp(4));body.addView(setup,new LinearLayout.LayoutParams(-1,-2));
+  heading=text("Nereye gidiyorsun?",18,theme.ink);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);setup.addView(heading);
+  LinearLayout endpoints=new LinearLayout(a);endpoints.setOrientation(1);endpoints.setPadding(dp(5),dp(4),dp(5),dp(4));endpoints.setBackgroundDrawable(shape(theme.surface,16));setup.addView(endpoints,new LinearLayout.LayoutParams(-1,-2));
+  LinearLayout first=new LinearLayout(a);first.setGravity(Gravity.CENTER_VERTICAL);endpoints.addView(first);
+  originButton=button("Nereden?",new Runnable(){public void run(){choosePlace(false);}});originButton.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);originButton.setPadding(dp(12),0,dp(5),0);first.addView(originButton,new LinearLayout.LayoutParams(0,dp(42),1));
+  Button gps=button("GPS",new Runnable(){public void run(){useGps();}});gps.setContentDescription("Konumumu kullan");gps.setTextColor(theme.blue);addSpaced(first,gps,new LinearLayout.LayoutParams(dp(62),dp(42)));
+  View rule=new View(a);rule.setBackgroundColor(theme.rule);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(1));rp.topMargin=dp(3);rp.bottomMargin=dp(3);endpoints.addView(rule,rp);
+  LinearLayout second=new LinearLayout(a);second.setGravity(Gravity.CENTER_VERTICAL);endpoints.addView(second);
+  targetButton=button("Nereye? Yer veya adres ara",new Runnable(){public void run(){choosePlace(true);}});targetButton.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);targetButton.setPadding(dp(12),0,dp(5),0);second.addView(targetButton,new LinearLayout.LayoutParams(0,dp(44),1));
+  Button find=button("Rota bul",new Runnable(){public void run(){planRoute();}});primary(find);addSpaced(second,find,new LinearLayout.LayoutParams(dp(90),dp(44)));
+  LinearLayout tools=new LinearLayout(a);setup.addView(tools);tools.addView(button("Manuel hat",new Runnable(){public void run(){chooseLine();}}),new LinearLayout.LayoutParams(0,dp(36),1));addSpaced(tools,button("Güzergâh",new Runnable(){public void run(){showStops();}}),new LinearLayout.LayoutParams(0,dp(36),1));addSpaced(tools,button("Arama ayarı",new Runnable(){public void run(){configurePlaces();}}),new LinearLayout.LayoutParams(0,dp(36),1));
+  final LinearLayout selectors=new LinearLayout(a);selectors.setVisibility(View.GONE);setup.addView(selectors);manualSelectors=selectors;
+  boardButton=button("Biniş durağı",new Runnable(){public void run(){chooseStop(false);}});destButton=button("İniş durağı",new Runnable(){public void run(){chooseStop(true);}});
+  selectors.addView(boardButton,new LinearLayout.LayoutParams(0,dp(42),1));addSpaced(selectors,destButton,new LinearLayout.LayoutParams(0,dp(42),1));
   map=new OsmMapView(a);map.metro(false);map.center(CityRegistry.get(city).lat,CityRegistry.get(city).lon,12);body.addView(map,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);panel.setPadding(dp(18),dp(12),dp(18),dp(10));panel.setBackgroundDrawable(shape(theme.surface,24));body.addView(panel);
-  remaining=text("— durak · — dk",27,theme.ink);panel.addView(remaining);
-  detail=text("Bir hat, biniş ve iniş durağı seç.",13,theme.muted);detail.setPadding(0,dp(5),0,dp(8));panel.addView(detail);
+  LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);panel.setPadding(dp(14),dp(6),dp(14),dp(6));panel.setBackgroundDrawable(shape(theme.surface,22));body.addView(panel,new LinearLayout.LayoutParams(-1,-2));
+  View grip=new View(a);grip.setBackgroundDrawable(shape(theme.border,3));LinearLayout.LayoutParams gripParams=new LinearLayout.LayoutParams(dp(32),dp(3));gripParams.gravity=Gravity.CENTER_HORIZONTAL;gripParams.bottomMargin=dp(6);panel.addView(grip,gripParams);
+  remaining=text("— durak · — dk",24,theme.ink);remaining.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(remaining);
+  detail=text("Başlangıç ve hedef seç; uygun hatları bul.",13,theme.muted);detail.setMaxLines(4);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setPadding(0,dp(4),0,dp(4));panel.addView(detail);
   LinearLayout controls=new LinearLayout(a);panel.addView(controls);
-  startButton=button("Yolculuğu başlat",new Runnable(){public void run(){if(active)stop();else start();}});
+  startButton=button("Yolculuğu başlat",new Runnable(){public void run(){if(active)stop();else start();}});primary(startButton);
   nextButton=button("Durağı geçtim",new Runnable(){public void run(){if(active)advance(0);}});
-  controls.addView(startButton,new LinearLayout.LayoutParams(0,dp(48),1));controls.addView(nextButton,new LinearLayout.LayoutParams(0,dp(48),1));
+  controls.addView(startButton,new LinearLayout.LayoutParams(0,dp(44),1));addSpaced(controls,nextButton,new LinearLayout.LayoutParams(0,dp(44),1));
   render();
  }
+ private void addSpaced(LinearLayout parent,View v,LinearLayout.LayoutParams p){p.leftMargin=dp(5);parent.addView(v,p);}
+ private void primary(Button b){b.setBackgroundDrawable(shape(theme.blue,14));b.setTextColor(theme.dark?0xff102033:0xffffffff);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);}
  private int dp(float v){return(int)(v*activity.getResources().getDisplayMetrics().density+.5f);}
  private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
  private TextView text(String s,int size,int color){TextView t=new TextView(activity);t.setText(s);t.setTextColor(color);t.setTextSize(size);return t;}
@@ -96,7 +105,7 @@ public final class RouteJourneyScreen implements LocationListener {
    }});
   }});
  }
- private void showPlan(final JourneyPlanner.Plan p){
+ private void showPlan(final JourneyPlanner.Plan p){manualSelectors.setVisibility(View.GONE);
   planned=p;JourneyData.Route full=new JourneyData.Route();full.schematic=true;StringBuilder summary=new StringBuilder("≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma\n");
   JourneyData.Station prev=p.origin;for(JourneyPlanner.Leg l:p.legs){JourneyData.Station first=l.stops.get(0);ArrayList<JourneyData.Station> walk=new ArrayList<JourneyData.Station>();walk.add(prev);walk.add(first);full.parts.add(walk);full.parts.add(l.stops);full.stops.addAll(l.stops);prev=l.stops.get(l.stops.size()-1);summary.append(l.code).append(": ").append(first.name).append(" → ").append(prev.name).append("\n");}
   ArrayList<JourneyData.Station> end=new ArrayList<JourneyData.Station>();end.add(prev);end.add(p.destination);full.parts.add(end);map.route(full);map.selectedStop(p.destination);map.fitContent();heading.setText("Önerilen rota");detail.setText(summary.toString()+"Yürüyüş ve süre tahmini; doğrulanmış canlı ETA değil.");remaining.setText(p.transfers+" aktarma · ≈ "+Math.round(p.seconds/60)+" dk");startButton.setEnabled(false);
@@ -137,8 +146,8 @@ public final class RouteJourneyScreen implements LocationListener {
    n.flags|=Notification.FLAG_AUTO_CANCEL;n.defaults|=Notification.DEFAULT_SOUND;((NotificationManager)activity.getSystemService(Context.NOTIFICATION_SERVICE)).notify(17303,n);
   }catch(Exception ignored){}
  }
- private void render(){heading.setText(lineName.length()==0?"Nereye gidiyorsun?":lineName);boardButton.setText(board<0?"Biniş durağı":stops.get(board).name);destButton.setText(destination<0?"İniş durağı":stops.get(destination).name);boardButton.setEnabled(!active);destButton.setEnabled(!active);startButton.setText(active?"Yolculuğu bitir":"Yolculuğu başlat");startButton.setEnabled(board>=0&&destination>=0);nextButton.setEnabled(active);
-  if(board<0||destination<0){remaining.setText("— durak · — dk");detail.setText("Bir hat, biniş ve iniş durağı seç.");return;}
+ private void render(){manualSelectors.setVisibility(route!=null&&planned==null?View.VISIBLE:View.GONE);heading.setText(lineName.length()==0?"Nereye gidiyorsun?":lineName);boardButton.setText(board<0?"Biniş durağı":stops.get(board).name);destButton.setText(destination<0?"İniş durağı":stops.get(destination).name);boardButton.setEnabled(!active);destButton.setEnabled(!active);startButton.setText(active?"Yolculuğu bitir":"Yolculuğu başlat");startButton.setEnabled(board>=0&&destination>=0);nextButton.setEnabled(active);
+  if(board<0||destination<0){remaining.setText("— durak · — dk");detail.setText("Başlangıç ve hedef seç veya manuel hat aç.");return;}
   int from=active||arrivalSent?current:board;int left=Math.abs(destination-from);long minutes=estimateMinutes(from);remaining.setText(left+" durak · "+(minutes<0?"—":minutes==0?"0 dk":"≈ "+minutes+" dk"));
   String status=active?(fix!=null&&System.currentTimeMillis()-lastFix<15000?"GPS yakınlık takibi":clockProgress&&timetable?"Tarife tahmini · GPS yok":"GPS bekleniyor · gerekirse elle ilerlet"):arrivalSent?(progressSource==2?"Tahmini varış · durağı kontrol et":"Yolculuk tamamlandı"):"Bindiğinde yolculuğu başlat.";
   detail.setText("İniş: "+stops.get(destination).name+(left>0?"\nSonraki: "+stops.get(from+(destination>from?1:-1)).name:"")+"\n"+status+"\n"+(timetable?"Süre: sefer modeli tahmini":"Süre: mesafe ve varsayılan hız tahmini")+" · canlı ETA değil.");
