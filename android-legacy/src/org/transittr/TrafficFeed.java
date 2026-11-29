@@ -19,6 +19,7 @@ public final class TrafficFeed implements JourneyPlanner.Costs {
   JSONArray list=json.getJSONArray("segments");if(list.length()>2000)throw new IllegalArgumentException("Segment sınırı");for(int i=0;i<list.length();i++){JSONObject o=list.getJSONObject(i);Segment s=new Segment();s.a=new JourneyData.Station("",o.getDouble("lat1"),o.getDouble("lon1"));s.b=new JourneyData.Station("",o.getDouble("lat2"),o.getDouble("lon2"));s.ratio=o.getDouble("durationFactor");if(!JourneyPlanner.valid(s.a)||!JourneyPlanner.valid(s.b)||!(s.ratio>=1&&s.ratio<=8)||JourneyPlanner.distance(s.a,s.b)>5000)continue;s.line=o.optString("line");s.from=o.optString("fromStop");s.to=o.optString("toStop");feed.segments.add(s);if(s.line.length()>0&&s.from.length()>0&&s.to.length()>0)feed.factors.put(key(s.line,s.from,s.to),Double.valueOf(s.ratio));}
   if(!feed.fresh())throw new IllegalArgumentException("Güncel trafik verisi yok");return feed;
  }
+ public boolean hasRoutingFactors(){return !factors.isEmpty();}
  public double wait(JourneyPlanner.Line line,JourneyData.Station stop,double at){return JourneyPlanner.DEFAULT_COSTS.wait(line,stop,at);}
  public double ride(JourneyPlanner.Line line,JourneyData.Station a,JourneyData.Station b){double base=JourneyPlanner.DEFAULT_COSTS.ride(line,a,b);if(line.rail)return base;Double factor=factors.get(key(line.code,a.code,b.code));return factor==null?base:base*factor.doubleValue();}
 }
