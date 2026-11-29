@@ -105,7 +105,7 @@ public final class RouteJourneyScreen implements LocationListener {
    }});
   }});
  }
- private void showPlan(final JourneyPlanner.Plan p){manualSelectors.setVisibility(View.GONE);
+ private void showPlan(final JourneyPlanner.Plan p){route=null;stops.clear();board=destination=current=-1;legSeconds=null;manualSelectors.setVisibility(View.GONE);
   planned=p;JourneyData.Route full=new JourneyData.Route();full.schematic=true;StringBuilder summary=new StringBuilder("≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma\n");
   JourneyData.Station prev=p.origin;for(JourneyPlanner.Leg l:p.legs){JourneyData.Station first=l.stops.get(0);ArrayList<JourneyData.Station> walk=new ArrayList<JourneyData.Station>();walk.add(prev);walk.add(first);full.parts.add(walk);full.parts.add(l.stops);full.stops.addAll(l.stops);prev=l.stops.get(l.stops.size()-1);summary.append(l.code).append(": ").append(first.name).append(" → ").append(prev.name).append("\n");}
   ArrayList<JourneyData.Station> end=new ArrayList<JourneyData.Station>();end.add(prev);end.add(p.destination);full.parts.add(end);map.route(full);map.selectedStop(p.destination);map.fitContent();heading.setText("Önerilen rota");detail.setText(summary.toString()+"Yürüyüş ve süre tahmini; doğrulanmış canlı ETA değil.");remaining.setText(p.transfers+" aktarma · ≈ "+Math.round(p.seconds/60)+" dk");startButton.setEnabled(false);
@@ -137,7 +137,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private void advance(int source){if(!active||current==destination)return;current+=step;hits=0;progressSource=source;segmentStart=SystemClock.elapsedRealtime();checkAlert(source);if(current==destination){active=false;main.removeCallbacks(journeyTick);releaseLocation();}render();}
  private void checkAlert(int source){int left=Math.abs(destination-current);String suffix=source==2?" · Tarife tahmini; istasyon anonsunu kontrol et.":source==1?" · GPS yakınlık tahmini":" · Seçilen / elle doğrulanan durak";String body=stops.get(destination).name+suffix;if(left==2&&!twoSent){twoSent=true;alert("İniş durağına 2 durak kaldı"+(source==2?" (tahmin)":""),body);}if(left==1&&!approachSent){approachSent=true;alert("İniş durağına 1 durak kaldı"+(source==2?" (tahmin)":""),body);}if(left==0&&!arrivalSent){arrivalSent=true;alert(source==2?"Tahmini iniş durağın yakında":"İniş durağın",body);}}
  @SuppressWarnings("deprecation") private void alert(String title,String body){
-  new AlertDialog.Builder(activity).setTitle(title).setMessage(body).setPositiveButton("Tamam",null).show();
+  if(watch){try{android.os.Vibrator vibrator=(android.os.Vibrator)activity.getSystemService(Context.VIBRATOR_SERVICE);if(vibrator!=null)vibrator.vibrate(new long[]{0,160,90,220},-1);}catch(Exception ignored){}}new AlertDialog.Builder(activity).setTitle(title).setMessage(body).setPositiveButton("Tamam",null).show();
   Intent intent=new Intent(activity,TransitActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   if(Build.VERSION.SDK_INT>=23)try{Class.forName("org.transittr.ModernApproach").getMethod("postJourney",Context.class,String.class,String.class,Intent.class).invoke(null,activity,title,body,intent);return;}catch(Exception ignored){}
   try{int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?0x04000000:0);PendingIntent open=PendingIntent.getActivity(activity,17303,intent,flags);Notification n;

@@ -43,7 +43,7 @@ Rota planlama mevcut sıralı hat-durak ilişkilerine bağlıdır. Yürüme çiz
 | iOS | 1.1 beta | [İmzasız IPA](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.1-ios) |
 | Windows 7 SP1+ | 1.0 demo | [Kurulum ve ZIP](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.0-windows) |
 
-**iOS, Wear OS, Android TV ve Windows paketlerinde 1.8.0 kapsamında değişiklik yapılmadı.** Bu platformlar için yeni güncellemeler üzerinde çalışmalar devam ediyor. iOS ve Windows paketleri geliştirme aşamasındadır.
+**Wear OS 1.8.0 kaynak kodu:** Saatte bağımsız otobüs, metro, navigasyon, katalog, favoriler ve ayarlar ekranları eklendi. [Wear OS geliştirme notları](docs/WEAR-1.8.0.md). Yeni APK CI ve cihaz doğrulamasına tabidir; yukarıdaki Wear OS indirme bağlantısı mevcut yayımlanmış 1.7.0 paketine aittir. iOS, Android TV ve Windows güncellemeleri üzerinde çalışmalar devam ediyor. iOS ve Windows paketleri geliştirme aşamasındadır.
 
 [1.8.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0) · [Tüm sürümler](https://github.com/BasicOS2025/transit-tr/releases)
 
