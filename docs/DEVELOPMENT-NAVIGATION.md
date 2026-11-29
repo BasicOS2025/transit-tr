@@ -1,0 +1,5 @@
+# Unreleased development on main
+No new release or tag. Android: distance is stop-to-stop approximation; wait/ride/walk breakdown, next-leg automatic selection with boarding confirmation, locally indexed stop lines. Five-language selector (TR/EN/DE/FR/ES), first-stage common UI dictionary only. Full localization, tests and iOS transfer planner remain unfinished.
+
+## Traffic adapter
+Optional HTTPS endpoint in Settings. GET ?city=0 etc. Source must be authorized; no public provider is bundled. Contract: {"city":0,"observedAt":<Unix milliseconds>,"source":"provider name","segments":[{"lat1":39.9,"lon1":32.8,"lat2":39.91,"lon2":32.81,"durationFactor":1.6,"line":"481_G","fromStop":"12345","toStop":"12346"}]}. Geometry is shown only for a fresh sample (<=3 min); factors 1..8 apply to matching directed bus line and stop codes, never rail. Missing segments fall back to estimates. Traffic-aware route search at request time, not continuous automatic replanning yet. Feed provenance, coverage and license need verification. iOS MapKit traffic toggle, route distance, locally indexed stop lines first stage. No new iOS binary.

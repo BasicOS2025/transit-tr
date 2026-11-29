@@ -295,6 +295,16 @@ final class EntryController: TransitScreen {
                                                             subtitle: nil, vehicle: false)])
             })
         }
+        actions.append(Row("Duraktan geçen hatlar") { [weak self] in
+            guard let self = self else { return }
+            self.state.catalog.read({ try $0.servingLines(self.entry) }) { [weak self] result in
+                guard let self = self else { return }
+                switch result {
+                case .success(let lines): self.sections.insert(("Kayıtlı hatlar", lines.isEmpty ? [Row("Yerel hat dizisi yok.")] : lines.map { line in Row(line.title) { [weak self] in guard let self = self else { return }; self.navigationController?.pushViewController(EntryController(self.state, line), animated: true) } }), at: 0); self.tableView.reloadData()
+                case .failure(let error): self.message("Hatlar", error.localizedDescription)
+                }
+            }
+        })
         sections = [("Planlı kalkışlar · Türkiye saati", [Row("Tarife okunuyor…")])]
         tableView.reloadData()
         state.catalog.read({ [entry] in try $0.departures(entry) }) { [weak self] result in
@@ -352,7 +362,8 @@ final class EntryController: TransitScreen {
         }
         if !data.stops.isEmpty { sections.append(("Sıralı duraklar", stopRows(data.stops))) }
         if data.parts.contains(where: { $0.count > 1 }) {
-            let caption = data.schematic ? "Duraklar arasındaki şematik bağlantı" : "Yerel güzergâh verisi"
+            let distance = data.parts.reduce(0.0) { sum, part in sum + zip(part, part.dropFirst()).reduce(0.0) { subtotal, pair in subtotal + (pair.0.valid && pair.1.valid ? pair.0.distance(to: pair.1) : 0) } }
+            let caption = (data.schematic ? "Şematik mesafe" : "Güzergâh mesafesi") + String(format: " · %.2f km", distance / 1000)
             actions.append(routeMap(data.parts, stops: data.stops, caption: caption))
         } else if city.hasLiveService {
             actions.append(Row("Çevrimiçi güzergâhı al") { [weak self] in self?.onlineRoute() })

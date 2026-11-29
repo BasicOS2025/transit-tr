@@ -67,8 +67,8 @@ public final class RouteJourneyScreen implements LocationListener {
  private void primary(Button b){b.setBackgroundDrawable(shape(theme.blue,14));b.setTextColor(theme.dark?0xff102033:0xffffffff);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);}
  private int dp(float v){return(int)(v*activity.getResources().getDisplayMetrics().density+.5f);}
  private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
- private TextView text(String s,int size,int color){TextView t=new TextView(activity);t.setText(s);t.setTextColor(color);t.setTextSize(size);return t;}
- private Button button(String s,final Runnable action){Button b=new Button(activity);b.setText(s);b.setTextSize(13);b.setTextColor(theme.ink);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setBackgroundDrawable(shape(theme.input,16));b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){action.run();}});return b;}
+ private TextView text(String s,int size,int color){TextView t=new TextView(activity);t.setText(AppLanguage.text(activity,s));t.setTextColor(color);t.setTextSize(size);return t;}
+ private Button button(String s,final Runnable action){Button b=new Button(activity);b.setText(AppLanguage.text(activity,s));b.setTextSize(13);b.setTextColor(theme.ink);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setBackgroundDrawable(shape(theme.input,16));b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){action.run();}});return b;}
  private void message(String s){Toast.makeText(activity,s,Toast.LENGTH_LONG).show();}
   private void configurePlaces(){
   final EditText input=new EditText(activity);input.setSingleLine(true);input.setHint("https://photon.komoot.io/api/");input.setText(OsmPlaces.endpoint(activity));
@@ -100,10 +100,10 @@ public final class RouteJourneyScreen implements LocationListener {
   final JourneyData.Station from=originPlace,to=targetPlace;final int token=++request;heading.setText("Uygun hatlar aranıyor…");
   worker.execute(new Runnable(){public void run(){
    JourneyPlanner.Network net=new JourneyPlanner.Network();String issue="";try{new StreamCatalog(activity).journeyNetwork(city,net);}catch(Exception e){issue="Bu şehirde çevrimdışı otobüs ağı eksik. ";}
-   net.rails(rails);final ArrayList<JourneyPlanner.Plan> plans=JourneyPlanner.find(net,from,to);final String warning=issue;
-   main.post(new Runnable(){public void run(){if(closed||token!=request)return;render();if(plans.isEmpty()){message(warning+"Mevcut veride rota bulunamadı. Başlangıç ve hedef için yürüme sınırı 1 km; aktarma sayısı sınırsız.");return;}
+   net.rails(rails);TrafficFeed traffic=null;if(TrafficFeed.endpoint(activity).length()>0)try{traffic=TrafficFeed.load(activity,city);}catch(Exception ignored){}final TrafficFeed feed=traffic;final ArrayList<JourneyPlanner.Plan> plans=JourneyPlanner.find(net,from,to,feed==null?JourneyPlanner.DEFAULT_COSTS:feed);final String warning=issue;
+   main.post(new Runnable(){public void run(){if(closed||token!=request)return;map.traffic(feed);render();if(plans.isEmpty()){message(warning+"Mevcut veride rota bulunamadı. Başlangıç ve hedef için yürüme sınırı 1 km; aktarma sayısı sınırsız.");return;}
     String[] options=new String[plans.size()];for(int i=0;i<plans.size();i++){JourneyPlanner.Plan p=plans.get(i);StringBuilder b=new StringBuilder();for(JourneyPlanner.Leg l:p.legs){if(b.length()>0)b.append(" → ");b.append(l.code);}options[i]="≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma · "+km(p.totalMeters())+" · yürüyüş "+duration(p.walkSeconds)+" · bekleme "+duration(p.waitSeconds)+" · araç "+duration(p.rideSeconds)+"\n"+b;}
-    new AlertDialog.Builder(activity).setTitle("Rota seçenekleri · tahmini").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){showPlan(plans.get(w));}}).show();
+    new AlertDialog.Builder(activity).setTitle(feed==null?"Rota seçenekleri · tahmini":"Trafiğe göre rota seçenekleri · tahmini").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){showPlan(plans.get(w));}}).show();
    }});
   }});
  }

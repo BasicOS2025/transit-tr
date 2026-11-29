@@ -337,6 +337,7 @@ private final class MapController: UIViewController, MKMapViewDelegate {
     private let parts: [[Point]]
     private let caption: String?
     private let color: UIColor?
+    private weak var trafficMap: MKMapView?
 
     init(_ title: String, pins: [MapPin], parts: [[Point]], caption: String?, color: UIColor?) {
         self.pins = pins
@@ -353,10 +354,12 @@ private final class MapController: UIViewController, MKMapViewDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         let map = MKMapView()
+        trafficMap = map
         map.showsTraffic = UserDefaults.standard.bool(forKey: "showTraffic")
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Trafik", style: .plain, target: self, action: #selector(toggleTraffic))
         map.delegate = self
         map.showsPointsOfInterest = false
-        map.addOverlay(StreetTiles(), level: .aboveLabels)
+        if !map.showsTraffic { map.addOverlay(StreetTiles(), level: .aboveLabels) }
         let stack = UIStackView()
         stack.axis = .vertical
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -411,6 +414,14 @@ private final class MapController: UIViewController, MKMapViewDelegate {
                                   edgePadding: UIEdgeInsets(top: 24, left: 24, bottom: 36, right: 24),
                                   animated: false)
         }
+    }
+
+    @objc private func toggleTraffic() {
+        guard let map = trafficMap else { return }
+        map.showsTraffic.toggle()
+        UserDefaults.standard.set(map.showsTraffic, forKey: "showTraffic")
+        if map.showsTraffic { map.removeOverlays(map.overlays.filter { $0 is StreetTiles }) }
+        else { map.addOverlay(StreetTiles(), level: .aboveRoads) }
     }
 
     @objc private func openAttribution() {
