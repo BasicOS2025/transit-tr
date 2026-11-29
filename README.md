@@ -47,19 +47,32 @@ Rota planlama mevcut sıralı hat-durak ilişkilerine bağlıdır. Yürüme çiz
 
 [1.8.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0) · [Tüm sürümler](https://github.com/BasicOS2025/transit-tr/releases)
 
-Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza eşleşmediğinde doğrudan üzerine kurulum yapılamayabilir; kaldırmadan önce favorileri yedekleyin. Yayın varlıklarının adları ve boyutları GitHub Releases üzerinden alınmıştır; imzaları ve fiziksel cihazdaki işleyişleri bağımsız doğrulanmamıştır. Android 12+ ve modern varlıklarının boyutları aynı olduğundan paket içeriği/minSdk ayrıca kontrol edilmelidir.
+Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza eşleşmediğinde doğrudan üzerine kurulum yapılamayabilir; kaldırmadan önce favorileri yedekleyin. Yayın varlıklarının adları ve boyutları GitHub Releases üzerinden alınmıştır; imzaları ve tüm paketlerin fiziksel cihazdaki işleyişleri bağımsız doğrulanmamıştır. Android 12+ ve modern varlıklarının boyutları aynı olduğundan paket içeriği/minSdk ayrıca kontrol edilmelidir.
 
 ## Ekran görüntüleri
 
-| Canlı otobüs takibi | Metro haritası |
-|---|---|
-| ![Android canlı takip: Ankara durak ve varış bilgisi](docs/screenshots/v141/android-canli-takip.png) | ![Android metro haritası ve tahmini tren konumları](docs/screenshots/v141/android-metro.png) |
+### Transit TR 1.8.0 — Android 16 (gerçek cihaz)
 
-| Web arayüzü | Temalı uygulama ikonu |
+29 Kasım 2026 tarihinde gerçek bir Android 16 cihazından alınan uygulama ekran görüntüleri.
+
+| Canlı otobüs takibi | Metro haritası | Navigasyon |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/v180/android-otobus.jpg" alt="Ankara canlı otobüs GPS konumları ve durak varışları" width="230"> | <img src="docs/screenshots/v180/android-metro.jpg" alt="Ankara M1-M2-M3 metro hattı ve tahmini tren konumları" width="230"> | <img src="docs/screenshots/v180/android-navigasyon.jpg" alt="Kızılay'dan Meclis durağına rota ve yolculuk takibi" width="230"> |
+
+| Hat ve durak kataloğu | Şehir seçimi |
+|:---:|:---:|
+| <img src="docs/screenshots/v180/android-katalog.jpg" alt="Ankara çevrimdışı hat ve durak kataloğu" width="230"> | <a href="docs/screenshots/v180/android-sehirler.jpg"><img src="docs/screenshots/v180/android-sehirler.jpg" alt="Desteklenen şehir ve işletme seçeneklerinin tam listesi" height="488"></a> |
+
+Görüntüler AMOLED koyu temadaki gerçek uygulama arayüzünü gösterir. Şehir listesi görseline tıklayarak tam boyutunu açabilirsiniz. Otobüs varışları kaynak servisine bağlıdır; metro konumları ve navigasyon süreleri tahminidir.
+
+<details>
+<summary>Önceki sürümlerden web ve temalı ikon görüntüleri</summary>
+
+| Web arayüzü (1.4.0) | Temalı uygulama ikonu (1.4.1) |
 |---|---|
 | ![Web arayüzünde Bursa haritası ve varışlar](docs/screenshots/v141/web-harita.png) | ![Lawnchair üzerinde tema rengine uyarlanmış Transit TR ikonu](docs/screenshots/v141/android-temali-ikon.png) |
 
-Ekran görüntüleri örnek sorguları gösterir; canlı sonuçlar ve tema renkleri değişebilir. Web görüntüsü 1.4.0 testinden, Android görüntüleri 1.4.1 testinden alınmıştır.
+</details>
 
 ## Önceki mobil, TV ve Wear OS özellikleri
 
@@ -266,7 +279,7 @@ python tools/build_android.py
 
 ## Testler
 
-1.8.0 için [üç Android CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46274814780) başarılı oldu. Dört aktarmalı beş hatlı rota ve ters yön kontrolü sentetik ağ testinden geçti. Fiziksel cihazda 1.8.0 testi, RAM/depolama ölçümü ve yeni web dağıtımı henüz doğrulanmadı. Önceki sürüm testleri aşağıdadır.
+1.8.0 için [üç Android CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46274814780) başarılı oldu. Dört aktarmalı beş hatlı rota ve ters yön kontrolü sentetik ağ testinden geçti. Android 16 gerçek cihazında 1.8.0 otobüs, metro, navigasyon, katalog ve şehir seçimi ekranlarının çalıştığı yukarıdaki ekran görüntüleriyle gösterildi. Kapsamlı cihaz uyumluluğu, RAM/depolama ölçümü ve yeni web dağıtımı henüz doğrulanmadı. Önceki sürüm testleri aşağıdadır.
 
 ```sh
 python tests/stream_catalog.test.py
