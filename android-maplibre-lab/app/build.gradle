@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' version '8.9.2' }
+android {
+    namespace 'org.transittr.maplab'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'org.transittr.maplab'
+        minSdk 23
+        targetSdk 28
+        versionCode 1
+        versionName '0.1-lab'
+        ndk { abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64' }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.debug
+        }
+    }
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+            universalApk false
+        }
+    }
+}
+dependencies { implementation 'org.maplibre.gl:android-sdk-opengl:13.5.4' }
