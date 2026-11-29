@@ -63,7 +63,7 @@ Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza e
 
 ### Transit TR 1.8.0 — Android 16 (gerçek cihaz)
 
-29 Kasım 2026 tarihinde gerçek bir Android 16 cihazından alınan uygulama ekran görüntüleri.
+Gerçek bir Android 16 cihazından alınan uygulama ekran görüntüleri.
 
 | Canlı otobüs takibi | Metro haritası | Navigasyon |
 |:---:|:---:|:---:|
