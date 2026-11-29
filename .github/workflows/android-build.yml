@@ -1,8 +1,8 @@
-name: Transit TR Android 2.2+ and 6+ test APKs
+name: Transit TR 1.8.0 Android test APKs
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "release/1.8.0"]
     paths:
       - "android-legacy/**"
       - "android-modern/**"
@@ -26,12 +26,19 @@ jobs:
             min_sdk: 8
           - variant: modern
             min_sdk: 23
+          - variant: android12plus
+            min_sdk: 31
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
+      - name: Check offline route planning
+        run: |
+          mkdir -p "$RUNNER_TEMP/planner-test"
+          javac -d "$RUNNER_TEMP/planner-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java tests/java/JourneyPlannerTest.java
+          java -cp "$RUNNER_TEMP/planner-test" org.transittr.JourneyPlannerTest
       - name: Install Android tools
         shell: bash
         run: |
@@ -85,6 +92,7 @@ jobs:
           apk=$(find dist -maxdepth 1 -name "*-${ANDROID_VARIANT}.apk" -print -quit)
           test -s "$apk"
           "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionName='1.8.0'" "$RUNNER_TEMP/apk-info.txt"
           grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
           stat -c 'APK bytes: %s' "$apk"
           sha256sum "$apk"
