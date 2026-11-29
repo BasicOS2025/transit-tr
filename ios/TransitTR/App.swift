@@ -353,6 +353,7 @@ private final class MapController: UIViewController, MKMapViewDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         let map = MKMapView()
+        map.showsTraffic = UserDefaults.standard.bool(forKey: "showTraffic")
         map.delegate = self
         map.showsPointsOfInterest = false
         map.addOverlay(StreetTiles(), level: .aboveLabels)

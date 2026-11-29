@@ -290,6 +290,14 @@ final class Catalog {
                             schematic: true, schedule: ego)
     }
 
+    func servingLines(_ item: Entry) throws -> [Entry] {
+        try rows("""
+            SELECT DISTINCT r.id,r.code,r.name,r.type FROM routes r
+            JOIN route_stops rs ON rs.route=r.id JOIN stops s ON s.id=rs.stop
+            WHERE r.city=? AND s.city=? AND s.code=? ORDER BY r.code,r.name
+            """, [.int(Int64(item.city)), .int(Int64(item.city)), .text(item.code)]) { entry($0, item.city, .routes) }
+    }
+
     func departures(_ item: Entry, now: Date = Date()) throws -> [Departure] {
         guard let id = item.id else { return [] }
         var calendar = Calendar(identifier: .gregorian)

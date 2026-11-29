@@ -28,6 +28,15 @@ public final class StreamCatalog {
   DataInputStream in=new DataInputStream(new BufferedInputStream(new java.util.zip.GZIPInputStream(context.getAssets().open("catalog-links.dbz")),8192));
   try{int count=in.readInt();if(count<0||count>50000)throw new IOException("Hat sayısı sınırı");for(int i=0;i<count;i++){int id=in.readInt(),region=in.readInt();String ext=text(in);int size=in.readInt();if(size<0||size>10000)throw new IOException("Durak sayısı sınırı");CatalogStore.Item r=region==city?routes.get(Integer.valueOf(id)):null;if(r==null||size<2){skip(in,size*4);continue;}int[] ids=new int[size];for(int j=0;j<size;j++)ids[j]=in.readInt();network.line(r.code,r.name,false,ids);}}finally{in.close();}
  }
+ /** All known route variants serving a stop, independent of active departures. */
+ public ArrayList<CatalogStore.Item> servingLines(final int city,final String code)throws IOException{
+  final HashSet<Integer> ids=new HashSet<Integer>();final HashMap<Integer,CatalogStore.Item> routes=new HashMap<Integer,CatalogStore.Item>();
+  scan(city,new Visitor(){public void item(CatalogStore.Item r){if(r.kind==1&&r.code.equalsIgnoreCase(code))ids.add(Integer.valueOf(r.id));else if(r.kind==0)routes.put(Integer.valueOf(r.id),r);}});
+  ArrayList<CatalogStore.Item> out=new ArrayList<CatalogStore.Item>();if(ids.isEmpty())return out;
+  DataInputStream in=new DataInputStream(new BufferedInputStream(new java.util.zip.GZIPInputStream(context.getAssets().open("catalog-links.dbz")),8192));
+  try{int count=in.readInt();if(count<0||count>50000)throw new IOException("Hat sayısı sınırı");for(int i=0;i<count;i++){int id=in.readInt(),region=in.readInt();text(in);int size=in.readInt();if(size<0||size>10000)throw new IOException("Durak sayısı sınırı");CatalogStore.Item item=region==city?routes.get(Integer.valueOf(id)):null;if(item==null){skip(in,size*4);continue;}boolean hit=false;for(int j=0;j<size;j++)if(ids.contains(Integer.valueOf(in.readInt())))hit=true;if(hit)out.add(item);}}finally{in.close();}
+  Collections.sort(out,new Comparator<CatalogStore.Item>(){public int compare(CatalogStore.Item a,CatalogStore.Item b){return a.code.compareToIgnoreCase(b.code);}});return out;
+ }
  private static class Link{int city;String external="";ArrayList<Integer> ids=new ArrayList<Integer>();}
  private Link link(int id)throws IOException{DataInputStream in=new DataInputStream(new BufferedInputStream(new java.util.zip.GZIPInputStream(context.getAssets().open("catalog-links.dbz")),8192));try{int n=in.readInt();for(int i=0;i<n;i++){int route=in.readInt(),city=in.readInt();String ext=text(in);int count=in.readInt();if(route==id){Link l=new Link();l.city=city;l.external=ext;for(int k=0;k<count;k++)l.ids.add(Integer.valueOf(in.readInt()));return l;}for(int k=0;k<count;k++)in.readInt();}return null;}finally{in.close();}}
  public String external(int route)throws IOException{Link l=link(route);return l==null?"":l.external;}
