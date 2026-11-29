@@ -13,7 +13,7 @@ for(const [key,[name]] of Object.entries(views)){const b=el('button',undefined,$
 function starIcon(button,on){button.replaceChildren();const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('nav-icon');const p=document.createElementNS(svg.namespaceURI,'path');p.setAttribute('d',icons.favorites);p.setAttribute('fill',on?'currentColor':'none');svg.append(p);button.append(svg);}
 const current=()=>cities.find(c=>c.id===city)||cities[0],stamp=t=>new Date(t).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 async function api(method,params={},options={}){const query=new URLSearchParams(params).toString();const r=await fetch('/api/v2/'+method+(query?'?'+query:''),options);let d;try{d=await r.json();}catch{throw Error('Transit TR web sunucusuna erişilemiyor.');}if(!r.ok)throw Error(d.message||'Servis alınamadı');if(r.headers.get('X-Transit-Offline'))d.offline=true;return d;}
-const journey=setupJourney({api,map:maps.journey,city:()=>city});
+const journey=setupJourney({api,map:maps.journey,city:()=>city,cityInfo:current});
 function modal(title,content){$('detail-title').textContent=title;$('detail-body').replaceChildren();if(typeof content==='function')content($('detail-body'));else el('p',content,$('detail-body'));if(!$('detail').open)$('detail').showModal();}
 $('detail-close').onclick=()=>$('detail').close();
 function stopTracking(){tracking=false;liveTicket++;controller?.abort();clearTimeout(liveTimer);$('track').textContent='Başlat';}
