@@ -4,10 +4,18 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 
 **Güncel Android sürümü: [1.8.0 — Navigasyon ve Arayüz Güncellemesi](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)**
 <p align="center">
-  [![Release](https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release)](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)
-  [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
-  [![Android](https://img.shields.io/badge/Android-2.2%2B-3DDC84)](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)
-  [![Web](https://img.shields.io/badge/Web%20%2F%20PWA-Transit%20TR-blue)](https://transit-tr.vercel.app)
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0">
+    <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License">
+  </a>
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0">
+    <img src="https://img.shields.io/badge/Android-2.2%2B-3DDC84?logo=android" alt="Android">
+  </a>
+  <a href="https://transit-tr.vercel.app">
+    <img src="https://img.shields.io/badge/Web%20%2F%20PWA-Transit%20TR-blue?logo=vercel" alt="Web">
+  </a>
 </p>
 
 <p align="center">
