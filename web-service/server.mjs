@@ -4,7 +4,7 @@ import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {cities,live,request,catalog} from './transport.mjs';
-import {catalogPage,nearby,route,rail,schedule,syncJob,startSync,plannedDepartures} from './journeys.mjs';
+import {catalogPage,nearby,route,rail,schedule,syncJob,startSync,plannedDepartures,journeyRoute} from './journeys.mjs';
 const WEB=path.resolve(fileURLToPath(new URL('../web/',import.meta.url)));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ttf':'font/ttf','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const cache=new Map(),pending=new Map();let active=0;
@@ -30,6 +30,7 @@ export const server=http.createServer(async(req,res)=>{try{
   else if(p==='/api/v2/catalog'){const term=q.get('q')||'';if(term.length>100)return send(res,400,{message:'Arama çok uzun'});const offset=Number(q.get('offset')||0);if(!Number.isInteger(offset)||offset<0||offset>100000)return send(res,400,{message:'Geçersiz sayfa'});const kind=q.get('kind')||'routes';if(!['routes','stops'].includes(kind))return send(res,400,{message:'Geçersiz katalog türü'});result=await cached(p+u.search,60000,()=>catalogPage(city,kind,term,offset));}
   else if(p==='/api/v2/nearby'){const a=Number(q.get('lat')),b=Number(q.get('lon'));if(!q.has('lat')||!q.has('lon')||!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>=85||Math.abs(b)>=180)return send(res,400,{message:'Geçersiz koordinat'});result=await cached(p+u.search,60000,()=>nearby(city,a,b));}
   else if(p==='/api/v2/route'){if(!line||!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{1,32}$/.test(line))return send(res,400,{message:'Geçersiz hat'});const variant=q.get('variant')||'';if(variant.length>80)return send(res,400,{message:'Geçersiz varyant'});result=await cached(p+u.search,3600000,()=>route(city,line,variant,direction));}
+  else if(p==='/api/v2/journey'){const kind=q.get('kind')||'bus',variant=q.get('variant')||'';if(!['bus','rail'].includes(kind)||!line||line.length>32||variant.length>80)return send(res,400,{message:'Geçersiz navigasyon sorgusu'});result=await cached(p+u.search,300000,()=>journeyRoute(city,line,kind,variant,direction||'G'));}
   else if(p==='/api/v2/rail')result=await rail(city,line);
   else if(p==='/api/v2/stop-times'){if(!/^\d{1,8}[a-zA-Z]?$/.test(stop))return send(res,400,{message:'Geçersiz durak'});result=plannedDepartures(city,stop);}
   else if(p==='/api/v2/schedule')result=await cached(p+line+(q.get('refresh')||''),q.get('refresh')==='1'?30000:60000,()=>schedule(line,q.get('refresh')==='1'));
