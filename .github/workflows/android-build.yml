@@ -1,0 +1,96 @@
+name: Transit TR Android 2.2+ and 6+ test APKs
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "android-legacy/**"
+      - "android-modern/**"
+      - "tools/build_android.py"
+      - "tools/android-r8.pro"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: legacy
+            min_sdk: 8
+          - variant: modern
+            min_sdk: 23
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/transit-sdk"
+          export ANDROID_HOME="$RUNNER_TEMP/transit-sdk/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/transit-sdk/cmdline-tools.zip" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q "$RUNNER_TEMP/transit-sdk/cmdline-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          (set +o pipefail; yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses)
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;35.0.0"
+          ecj_path="org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar"
+          for mirror in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+            if curl --fail --location --connect-timeout 15 --max-time 120 --retry 1 -o "$RUNNER_TEMP/transit-sdk/ecj.jar.tmp" "$mirror/$ecj_path" && jar tf "$RUNNER_TEMP/transit-sdk/ecj.jar.tmp" > /dev/null; then
+              mv "$RUNNER_TEMP/transit-sdk/ecj.jar.tmp" "$RUNNER_TEMP/transit-sdk/ecj.jar"
+              break
+            fi
+          done
+          test -s "$RUNNER_TEMP/transit-sdk/ecj.jar"
+          java -jar "$RUNNER_TEMP/transit-sdk/ecj.jar" -version
+          if sdkmanager "platforms;android-8" && test -s "$ANDROID_HOME/platforms/android-8/android.jar"; then
+            echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-8/android.jar" >> "$GITHUB_ENV"
+          else
+            curl --fail --location --retry 3 -o "$RUNNER_TEMP/transit-sdk/android-2.2.zip" https://dl.google.com/android/repository/android-2.2_r03-linux.zip
+            unzip -q "$RUNNER_TEMP/transit-sdk/android-2.2.zip" -d "$RUNNER_TEMP/transit-sdk"
+            legacy_jar=$(find "$RUNNER_TEMP/transit-sdk" -name android.jar -print -quit)
+            test -s "$legacy_jar"
+            echo "ANDROID_JAR=$legacy_jar" >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_MODERN_JAR=$ANDROID_HOME/platforms/android-34/android.jar" >> "$GITHUB_ENV"
+          echo "ECJ_JAR=$RUNNER_TEMP/transit-sdk/ecj.jar" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+      - name: Generate ephemeral test key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/transit-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Transit TR CI Test"
+          echo "KEYSTORE=$RUNNER_TEMP/transit-test.jks" >> "$GITHUB_ENV"
+      - name: Build and verify test APK
+        env:
+          ANDROID_VARIANT: ${{ matrix.variant }}
+          KEY_ALIAS: androiddebugkey
+          KS_PASS: android
+        run: |
+          set -euo pipefail
+          python3 tools/build_android.py
+          apk=$(find dist -maxdepth 1 -name "*-${ANDROID_VARIANT}.apk" -print -quit)
+          test -s "$apk"
+          "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
+          grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
+          stat -c 'APK bytes: %s' "$apk"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: transit-tr-${{ matrix.variant }}-test
+          path: dist/*-${{ matrix.variant }}.apk
+          if-no-files-found: error
+          retention-days: 7
