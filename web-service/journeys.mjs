@@ -68,3 +68,18 @@ export async function rail(city,id,instant=Date.now()){
  }
  return result;
 }
+
+/** Single-line route and timing model used by web navigation; no user GPS is sent here. */
+export async function journeyRoute(city,code,kind,variant='',direction='G'){
+ if(kind==='bus')return {...await route(city,code,variant,direction),rail:false,profile:null,dwell:20};
+ if(kind!=='rail')throw Error('Geçersiz ulaşım türü');
+ const lines=railData.lines.filter(l=>l.city===city);
+ const combined=city===0&&code==='M123';
+ const selected=lines.find(l=>l.id===code);
+ if(!selected&&!combined)throw Error('Raylı hat bulunamadı');
+ const get=id=>lines.find(l=>l.id===id)?.stations||[];
+ const stops=combined?[...get('M2').slice().reverse(),...get('M1').slice(1),...get('M3').slice(1)]:selected.stations;
+ if(stops.length<2)throw Error('İstasyon verisi eksik');
+ const p=railModel.profiles.find(p=>p.city===city&&p.id===code);
+ return {code,name:combined?'Koru – OSB/Törekent':selected.name,stops,parts:[stops],schematic:true,rail:true,profile:p?{tripSeconds:p.tripSeconds,kind:p.kind}:null,dwell:railModel.dwellSeconds||20,source:'Mevcut raylı sistem ağı ve süre modeli'};
+}
