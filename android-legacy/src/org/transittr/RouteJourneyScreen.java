@@ -62,8 +62,8 @@ public final class RouteJourneyScreen implements LocationListener {
  private Button button(String s,final Runnable action){Button b=new Button(activity);b.setText(s);b.setTextSize(13);b.setTextColor(theme.ink);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);b.setBackgroundDrawable(shape(theme.input,16));b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){action.run();}});return b;}
  private void message(String s){Toast.makeText(activity,s,Toast.LENGTH_LONG).show();}
   private void configurePlaces(){
-  final EditText input=new EditText(activity);input.setSingleLine(true);input.setHint("https://sunucu/search");input.setText(OsmPlaces.endpoint(activity));
-  new AlertDialog.Builder(activity).setTitle("OSM arama sunucusu").setMessage("Nominatim uyumlu HTTPS /search adresi. Üretimde izinli veya kendi sunucunu kullan. Kamu Nominatim yalnız düşük hacimli kişisel test içindir. © OpenStreetMap contributors, ODbL.").setView(input).setPositiveButton("Kaydet",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{OsmPlaces.configure(activity,input.getText().toString());message("Arama adresi kaydedildi.");}catch(Exception e){message(e.getMessage());}}}).setNegativeButton("Kapat",null).show();
+  final EditText input=new EditText(activity);input.setSingleLine(true);input.setHint("https://sunucu veya https://sunucu/search");input.setText(OsmPlaces.endpoint(activity));
+  new AlertDialog.Builder(activity).setTitle("OSM arama sunucusu").setMessage("Nominatim uyumlu HTTPS sunucu adresi. Üretimde izinli veya kendi sunucunu kullan. Kamu Nominatim tüm kullanıcılar toplamında 1 istek/sn ile sınırlıdır; otomatik tamamlama ve toplu sorgu yasaktır. Politika: operations.osmfoundation.org/policies/nominatim/ · © OpenStreetMap contributors, ODbL.").setView(input).setPositiveButton("Kaydet",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{OsmPlaces.configure(activity,input.getText().toString());message("Arama adresi kaydedildi.");}catch(Exception e){message(e.getMessage());}}}).setNegativeButton("Kapat",null).show();
  }
  private void choosePlace(final boolean target){
   if(active){message("Önce yolculuğu bitir.");return;}
@@ -90,7 +90,7 @@ public final class RouteJourneyScreen implements LocationListener {
   worker.execute(new Runnable(){public void run(){
    JourneyPlanner.Network net=new JourneyPlanner.Network();String issue="";try{new StreamCatalog(activity).journeyNetwork(city,net);}catch(Exception e){issue="Bu şehirde çevrimdışı otobüs ağı eksik. ";}
    net.rails(rails);final ArrayList<JourneyPlanner.Plan> plans=JourneyPlanner.find(net,from,to);final String warning=issue;
-   main.post(new Runnable(){public void run(){if(closed||token!=request)return;render();if(plans.isEmpty()){message(warning+"Mevcut veride rota bulunamadı. Yürüme sınırı 1 km, en çok 2 aktarma.");return;}
+   main.post(new Runnable(){public void run(){if(closed||token!=request)return;render();if(plans.isEmpty()){message(warning+"Mevcut veride rota bulunamadı. Başlangıç ve hedef için yürüme sınırı 1 km; aktarma sayısı sınırsız.");return;}
     String[] options=new String[plans.size()];for(int i=0;i<plans.size();i++){JourneyPlanner.Plan p=plans.get(i);StringBuilder b=new StringBuilder();for(JourneyPlanner.Leg l:p.legs){if(b.length()>0)b.append(" → ");b.append(l.code);}options[i]="≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma · "+Math.round(p.walkMeters)+" m kuş uçuşu yürüyüş\n"+b;}
     new AlertDialog.Builder(activity).setTitle("Rota seçenekleri · tahmini").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){showPlan(plans.get(w));}}).show();
    }});
