@@ -1,8 +1,9 @@
 # Transit TR
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
-
-**Güncel Android sürümü: [1.8.0 — Navigasyon ve Arayüz Güncellemesi](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)**
+<p align="center">
+  **Güncel Android sürümü: [1.8.0 — Navigasyon ve Arayüz Güncellemesi](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)**
+</p>
 <p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0">
     <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
