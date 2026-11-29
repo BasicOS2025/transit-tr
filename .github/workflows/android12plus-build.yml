@@ -1,0 +1,63 @@
+name: Transit TR Android 12+ test APK
+
+on:
+  push:
+    branches: ["modern/android12plus"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-34" "build-tools;35.0.0"
+          mkdir -p "$RUNNER_TEMP/transit-sdk"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/transit-sdk/ecj.jar" https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
+          if sdkmanager "platforms;android-8" && test -s "$ANDROID_HOME/platforms/android-8/android.jar"; then
+            echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-8/android.jar" >> "$GITHUB_ENV"
+          else
+            curl --fail --location --retry 3 -o "$RUNNER_TEMP/transit-sdk/android-2.2.zip" https://dl.google.com/android/repository/android-2.2_r03-linux.zip
+            unzip -q "$RUNNER_TEMP/transit-sdk/android-2.2.zip" -d "$RUNNER_TEMP/transit-sdk"
+            legacy_jar=$(find "$RUNNER_TEMP/transit-sdk" -name android.jar -print -quit)
+            test -s "$legacy_jar"
+            echo "ANDROID_JAR=$legacy_jar" >> "$GITHUB_ENV"
+          fi
+          echo "ANDROID_MODERN_JAR=$ANDROID_HOME/platforms/android-34/android.jar" >> "$GITHUB_ENV"
+          echo "ECJ_JAR=$RUNNER_TEMP/transit-sdk/ecj.jar" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+      - name: Generate ephemeral test key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/transit-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Transit TR CI Test"
+          echo "KEYSTORE=$RUNNER_TEMP/transit-test.jks" >> "$GITHUB_ENV"
+      - name: Build and verify test APK
+        env:
+          ANDROID_VARIANT: android12plus
+          KEY_ALIAS: androiddebugkey
+          KS_PASS: android
+        run: |
+          set -euo pipefail
+          python3 tools/build_android.py
+          apk=$(find dist -maxdepth 1 -name '*-android12plus.apk' -print -quit)
+          test -s "$apk"
+          "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
+          grep -Fx "sdkVersion:'31'" "$RUNNER_TEMP/apk-info.txt"
+          stat -c 'APK bytes: %s' "$apk"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transit-tr-android12plus-test
+          path: dist/*-android12plus.apk
+          if-no-files-found: error
+          retention-days: 7
