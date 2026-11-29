@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transit TR API v2</title>
+<style>body{font:16px system-ui,sans-serif;background:#101010;color:#eee;max-width:800px;margin:auto;padding:24px;line-height:1.6}a{color:#9cc7ff}code{color:#b1ddff;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:10px;border-bottom:1px solid #444}h1{font-size:32px}small{color:#bbb}</style>
+<h1>Transit TR API v2</h1><p>Anahtarsız, salt okunur toplu taşıma API taslağı. Hedef limit: IP başına dakikada 10 istek. Canlı veriler ancak kaynak ve dağıtım izinleri doğrulandıktan sonra açılır.</p>
+<h2>Uç noktalar</h2><table><tr><th>GET /api/v2/...</th><th>Parametreler / durum</th></tr>
+<tr><td><code>health</code></td><td>Servis durumu</td></tr>
+<tr><td><code>cities</code></td><td>Şehirler</td></tr>
+<tr><td><code>catalog</code></td><td>city, kind, q, offset</td></tr>
+<tr><td><code>nearby</code></td><td>city, lat, lon</td></tr>
+<tr><td><code>route</code></td><td>city, line, direction, variant</td></tr>
+<tr><td><code>rail</code></td><td>city, line</td></tr>
+<tr><td><code>stop-times</code></td><td>city, stop (planlı)</td></tr>
+<tr><td><code>schedule</code></td><td>line</td></tr>
+<tr><td><code>live</code></td><td>city, stop, line, direction</td></tr>
+<tr><td><code>statuses</code></td><td>Metro durumları</td></tr>
+<tr><td><code>izban-times</code></td><td>from, to</td></tr></table>
+<h2>Durum kodları</h2><p><code>200</code> başarılı; <code>400</code> geçersiz sorgu; <code>404</code> uç nokta yok; <code>405</code> yöntem desteklenmiyor; <code>429</code> istek limiti; <code>503</code> veri yayın onayı bekleniyor.</p>
+<p>Şu anda yalnız health yanıtı etkin. Rate limit dağıtım sırasında Vercel Firewall üzerinde kurulmalıdır. Bu sayfa kendi başına API çalıştırmaz.</p>
+<p><a href="https://github.com/BasicOS2025/transit-tr/tree/api/public-v2">GitHub kaynak kodu</a></p></html>
