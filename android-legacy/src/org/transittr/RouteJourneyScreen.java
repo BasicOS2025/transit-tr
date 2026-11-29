@@ -14,7 +14,7 @@ import java.util.concurrent.*;
 
 /** Single-line journey tracker. Uses existing routes; GPS only while this screen is visible. */
 public final class RouteJourneyScreen implements LocationListener {
- private final Activity activity;
+ private final Activity activity;private final boolean watch;
  private final int city;
  private final ArrayList<JourneyData.RailLine> rails;
  private final ThemeColors theme;
@@ -36,7 +36,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private Location fix;
  private int hits;
  public RouteJourneyScreen(Activity a,LinearLayout body,int city,ArrayList<JourneyData.RailLine> lines){
-  activity=a;this.city=city;rails=lines;theme=ThemeColors.of(a);locations=(LocationManager)a.getSystemService(Context.LOCATION_SERVICE);
+  activity=a;watch=a.getPackageName().equals("org.transittr.wear");this.city=city;rails=lines;theme=ThemeColors.of(a);locations=(LocationManager)a.getSystemService(Context.LOCATION_SERVICE);
   // Use ordinary native views on API 8 as well as new devices.
   LinearLayout setup=new LinearLayout(a);setup.setOrientation(1);setup.setPadding(dp(10),dp(2),dp(10),dp(4));body.addView(setup,new LinearLayout.LayoutParams(-1,-2));
   heading=text("Nereye gidiyorsun?",18,theme.ink);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);heading.setSingleLine(true);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);setup.addView(heading);
@@ -48,19 +48,19 @@ public final class RouteJourneyScreen implements LocationListener {
   LinearLayout second=new LinearLayout(a);second.setGravity(Gravity.CENTER_VERTICAL);endpoints.addView(second);
   targetButton=button("Nereye? Yer veya adres ara",new Runnable(){public void run(){choosePlace(true);}});targetButton.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);targetButton.setPadding(dp(12),0,dp(5),0);second.addView(targetButton,new LinearLayout.LayoutParams(0,dp(44),1));
   Button find=button("Rota bul",new Runnable(){public void run(){planRoute();}});primary(find);addSpaced(second,find,new LinearLayout.LayoutParams(dp(90),dp(44)));
-  LinearLayout tools=new LinearLayout(a);setup.addView(tools);tools.addView(button("Manuel hat",new Runnable(){public void run(){chooseLine();}}),new LinearLayout.LayoutParams(0,dp(36),1));addSpaced(tools,button("Güzergâh",new Runnable(){public void run(){showStops();}}),new LinearLayout.LayoutParams(0,dp(36),1));addSpaced(tools,button("Arama ayarı",new Runnable(){public void run(){configurePlaces();}}),new LinearLayout.LayoutParams(0,dp(36),1));
+  LinearLayout tools=new LinearLayout(a);if(watch)tools.setOrientation(1);setup.addView(tools);tools.addView(button("Manuel hat",new Runnable(){public void run(){chooseLine();}}),new LinearLayout.LayoutParams(watch?-1:0,dp(watch?44:36),watch?0:1));addSpaced(tools,button("Güzergâh",new Runnable(){public void run(){showStops();}}),new LinearLayout.LayoutParams(watch?-1:0,dp(watch?44:36),watch?0:1));addSpaced(tools,button("Arama ayarı",new Runnable(){public void run(){configurePlaces();}}),new LinearLayout.LayoutParams(watch?-1:0,dp(watch?44:36),watch?0:1));
   final LinearLayout selectors=new LinearLayout(a);selectors.setVisibility(View.GONE);setup.addView(selectors);manualSelectors=selectors;
   boardButton=button("Biniş durağı",new Runnable(){public void run(){chooseStop(false);}});destButton=button("İniş durağı",new Runnable(){public void run(){chooseStop(true);}});
   selectors.addView(boardButton,new LinearLayout.LayoutParams(0,dp(42),1));addSpaced(selectors,destButton,new LinearLayout.LayoutParams(0,dp(42),1));
-  map=new OsmMapView(a);map.metro(false);map.center(CityRegistry.get(city).lat,CityRegistry.get(city).lon,12);body.addView(map,new LinearLayout.LayoutParams(-1,0,1));
+  map=new OsmMapView(a);map.metro(false);map.center(CityRegistry.get(city).lat,CityRegistry.get(city).lon,12);body.addView(map,new LinearLayout.LayoutParams(-1,watch?dp(172):0,watch?0:1));
   LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);panel.setPadding(dp(14),dp(6),dp(14),dp(6));panel.setBackgroundDrawable(shape(theme.surface,22));body.addView(panel,new LinearLayout.LayoutParams(-1,-2));
   View grip=new View(a);grip.setBackgroundDrawable(shape(theme.border,3));LinearLayout.LayoutParams gripParams=new LinearLayout.LayoutParams(dp(32),dp(3));gripParams.gravity=Gravity.CENTER_HORIZONTAL;gripParams.bottomMargin=dp(6);panel.addView(grip,gripParams);
   remaining=text("— durak · — dk",24,theme.ink);remaining.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(remaining);
-  detail=text("Başlangıç ve hedef seç; uygun hatları bul.",13,theme.muted);detail.setMaxLines(4);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setPadding(0,dp(4),0,dp(4));panel.addView(detail);
-  LinearLayout controls=new LinearLayout(a);panel.addView(controls);
+  detail=text("Başlangıç ve hedef seç; uygun hatları bul.",13,theme.muted);detail.setMaxLines(watch?10:4);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setPadding(0,dp(4),0,dp(4));panel.addView(detail);
+  LinearLayout controls=new LinearLayout(a);if(watch)controls.setOrientation(1);panel.addView(controls);
   startButton=button("Yolculuğu başlat",new Runnable(){public void run(){if(active)stop();else start();}});primary(startButton);
   nextButton=button("Durağı geçtim",new Runnable(){public void run(){if(active)advance(0);}});
-  controls.addView(startButton,new LinearLayout.LayoutParams(0,dp(44),1));addSpaced(controls,nextButton,new LinearLayout.LayoutParams(0,dp(44),1));
+  controls.addView(startButton,new LinearLayout.LayoutParams(watch?-1:0,dp(44),watch?0:1));addSpaced(controls,nextButton,new LinearLayout.LayoutParams(watch?-1:0,dp(44),watch?0:1));
   render();
  }
  private void addSpaced(LinearLayout parent,View v,LinearLayout.LayoutParams p){p.leftMargin=dp(5);parent.addView(v,p);}

@@ -39,7 +39,7 @@ with zipfile.ZipFile(program,'w',zipfile.ZIP_DEFLATED) as z:
 rules=root/'tools/android-r8.pro'
 if tests_mode:
  rules=work/'test-rules.pro';rules.write_text('-keep class org.transittr.tests.** { *; }\n-dontobfuscate\n',encoding='utf-8')
-run(java,'-cp',bt/'lib/d8.jar','com.android.tools.r8.R8','--release','--min-api','31' if android12plus else '8','--lib',modern_jar if modern else jar,'--pg-conf',rules,'--output',dex,program,*([] if tests_mode else [library]))
+run(java,'-cp',bt/'lib/d8.jar','com.android.tools.r8.R8','--release','--min-api','31' if android12plus else '23' if wear else '8','--lib',modern_jar if modern else jar,'--pg-conf',rules,'--output',dex,program,*([] if tests_mode else [library]))
 manifest=work/'AndroidManifest.xml';text=(source/'AndroidManifest.xml').read_text(encoding='utf-8')
 if wear:text=(root/'android-wear/AndroidManifest.xml').read_text(encoding='utf-8')
 elif tv:text=(root/'android-tv/AndroidManifest.xml').read_text(encoding='utf-8')
@@ -64,7 +64,7 @@ if (source/'res').exists():
 run(bt/('aapt'+exe),'package','-f','-0','dbz','-M',manifest,'-I',modern_jar if modern else jar,*resources,'-F',unsigned)
 with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:z.write(dex/'classes.dex','classes.dex')
 aligned=work/'aligned.apk';run(bt/('zipalign'+exe),'-f','4',unsigned,aligned)
-version=re.search(r'android:versionName="([^"]+)"',(root/'android-legacy/AndroidManifest.xml').read_text(encoding='utf-8')).group(1)
+version=re.search(r'android:versionName="([^"]+)"',text).group(1)
 apk=dist/('transit-tr-v'+version+'-'+('tests' if tests_mode else 'wear' if wear else 'tv' if tv else 'android12plus' if android12plus else 'modern' if modern else 'legacy')+'.apk');minimum='31' if android12plus else '23' if modern else '8'
 run(java,'-jar',bt/'lib/apksigner.jar','sign','--min-sdk-version',minimum,'--ks',key,'--ks-key-alias',os.environ.get('KEY_ALIAS','transittr'),'--ks-pass','env:KS_PASS','--key-pass','env:KS_PASS','--out',apk,aligned)
 run(java,'-jar',bt/'lib/apksigner.jar','verify','--verbose','--min-sdk-version',minimum,apk)
