@@ -13,6 +13,7 @@ public class JourneyPlannerTest {
   JourneyPlanner.Network options=new JourneyPlanner.Network();options.stop(1,"A","1",39.9,32.8);options.stop(2,"B","2",39.9,32.83);options.line("bus","Bus",false,new int[]{1,2});options.line("rail","Rail",true,new int[]{1,2});
   JourneyPlanner.Costs traffic=new JourneyPlanner.Costs(){public double wait(JourneyPlanner.Line l,JourneyData.Station s,double at){return l.rail?600:0;}public double ride(JourneyPlanner.Line l,JourneyData.Station a,JourneyData.Station b){return l.rail?60:1200;}};
   if(!JourneyPlanner.find(options,options.stops.get(1),options.stops.get(2),traffic).get(0).legs.get(0).rail)throw new AssertionError("Traffic weighting");
+  BusMotion motion=new BusMotion();long now=1000000L;JourneyData.Snapshot snap=new JourneyData.Snapshot();JourneyData.Vehicle v=new JourneyData.Vehicle();v.id="test:1";v.line="A";v.lat=39.9;v.lon=32.8;v.observedAt=now-30000;snap.rows.add(v);motion.observe(0,snap,now);if(!motion.samples(0,now).isEmpty())throw new AssertionError("single fix");v.lon=32.802;v.observedAt=now;motion.observe(0,snap,now);if(motion.samples(0,now).size()!=1||motion.samples(1,now).size()!=0)throw new AssertionError("bus motion isolation");if(!motion.samples(0,now+180001).isEmpty())throw new AssertionError("stale bus motion");
   System.out.println("JourneyPlanner: four transfers and directed routing OK");
  }
 }
