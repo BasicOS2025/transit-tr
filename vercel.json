@@ -1,0 +1,25 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p public && cp docs/public-api/index.html public/index.html",
+  "outputDirectory": "public",
+  "functions": {
+    "api/v2/[endpoint].mjs": {
+      "maxDuration": 10
+    }
+  },
+  "headers": [
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ]
+}
