@@ -23,6 +23,21 @@ public final class RailEstimator {
  private static JourneyData.RailLine corridor(ArrayList<JourneyData.RailLine> lines){JourneyData.RailLine r=new JourneyData.RailLine();r.id="M123";JourneyData.RailLine m2=find(lines,"M2"),m1=find(lines,"M1"),m3=find(lines,"M3");if(m2==null||m1==null||m3==null)return r;for(int i=m2.stations.size()-1;i>=0;i--)r.stations.add(m2.stations.get(i));for(int i=1;i<m1.stations.size();i++)r.stations.add(m1.stations.get(i));for(int i=1;i<m3.stations.size();i++)r.stations.add(m3.stations.get(i));return r;}
  public static JourneyData.RailLine combinedAnkara(ArrayList<JourneyData.RailLine> lines){JourneyData.RailLine route=corridor(lines);route.city=0;route.name="Koru – OSB/Törekent";route.color="#e2231a";return route;}
  private static double distance(JourneyData.Station a,JourneyData.Station b){double x=(a.lon-b.lon)*Math.cos((a.lat+b.lat)*Math.PI/360),y=a.lat-b.lat;return Math.max(.00001,Math.sqrt(x*x+y*y));}
+ /** Per-segment estimate from the existing published trip-duration profile, in travel order. */
+ public static long[] journeySeconds(Context context,int city,String id,ArrayList<JourneyData.Station> stations,int direction){
+  if(stations.size()<2)return null;
+  try{
+   JSONObject root=data(context);JSONArray profiles=root.getJSONArray("profiles");JSONObject profile=null;
+   for(int i=0;i<profiles.length();i++){JSONObject p=profiles.getJSONObject(i);if(p.getInt("city")==city&&p.getString("id").equals(id)){profile=p;break;}}
+   if(profile==null)return null;
+   int count=stations.size(),duration=profile.getJSONArray("tripSeconds").getInt(direction>0?0:1),dwell=root.optInt("dwellSeconds",20);
+   if(duration<=0)return null;
+   double total=0;for(int i=0;i<count-1;i++){JourneyData.Station a=stations.get(i),b=stations.get(i+1);if(!(a.lat>=35&&a.lat<=43&&a.lon>=25&&a.lon<=45&&b.lat>=35&&b.lat<=43&&b.lon>=25&&b.lon<=45))return null;total+=distance(a,b);}
+   double travel=Math.max(duration*.5,duration-dwell*(count-2)),wait=(duration-travel)/Math.max(1,count-2);
+   long[] seconds=new long[count-1];for(int i=0;i<seconds.length;i++){int from=direction>0?i:count-1-i,to=direction>0?i+1:count-2-i;seconds[Math.min(from,to)]=Math.max(1,Math.round(travel*distance(stations.get(from),stations.get(to))/total+(i<count-2?wait:0)));}
+   return seconds;
+  }catch(Exception ignored){return null;}
+ }
  /** Interpolate travel with a fixed intermediate dwell, normalized to the published total trip time. */
  public static JourneyData.Vehicle position(JourneyData.RailLine route,int direction,double elapsed,int duration,int dwell){
   int count=route.stations.size();if(count<2||duration<=0||elapsed<0||elapsed>=duration)return null;
