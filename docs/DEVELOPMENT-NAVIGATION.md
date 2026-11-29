@@ -11,3 +11,5 @@ Optional HTTPS endpoint in Settings. GET ?city=0 etc. Source must be authorized;
 - KGM official road bulletin: https://www.kgm.gov.tr/Sayfalar/KGM/SiteTr/YolDanisma/GunlukYolDurumuBulteni.aspx . In-app link only; no automatic inference of closures, no geocoding ambiguous text.
 - TYAP: https://cbs.csb.gov.tr/trafik-yogunlugu-analiz-platformu-i-112418 . Nationwide data project, public API access unverified.
 - External authorized HTTPS TrafficFeed adapter remains independent; only fresh directional matching bus stop segments affect routing. No merge of historical or bus-motion-only values into live road congestion. iOS MapKit traffic remains separate.
+
+- Optional weather advisory: https://open-meteo.com/en/docs and https://open-meteo.com/en/terms . Manual opt-in city-center forecast request, 15-minute in-memory cache for at most 4 cities. No user GPS sent, no background polling, no traffic factors inferred. Free API noncommercial only, attribution required; review usage limits before distribution. Open-Meteo is weather-model output, not live road sensors.
