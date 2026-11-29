@@ -135,6 +135,63 @@ http://127.0.0.1:8080 adresini açın. Runtime için npm paketi kurulmaz. [Web s
 
 Web’de canlı otobüs GPS/dakika haritası, durak pini, renkli rota, katalog, Ankara/İstanbul metro tahmin haritası, İzmir İZBAN istasyonları ve planlı sefer saatleri, tema, EGO saat eşitleme, planlı kalkışlar, duyurular ve favori kutuları bulunur. Favori kutuları masaüstünde boyutlandırılabilir; **Android launcher widget’ı yalnız APK’dadır**. Web’de canlı sorgu ve metro tahmin hesabı sunucu bağlantısı gerektirir; sıkıştırılmış statik şehir katalogları sınırlı çevrimdışı önbelleğe alınır. İlk açılışta örnek favori eklenmez.
 
+## Transit TR REST API (v2)
+
+**Vercel:** https://transit-tr.vercel.app  
+**API kökü:** `https://transit-tr.vercel.app/api/v2/`  
+**Yerel API kökü:** `http://127.0.0.1:8080/api/v2/`
+
+Transit TR web servisi HTTP üzerinden JSON döndürür; istemci API anahtarı gerektirmez. Veri sağlayıcılarının erişim ve yeniden dağıtım izinleri ayrı konudur; [yayın incelemesi](legal/README.md) henüz tamamlanmamıştır. Aşağıdaki bağlantılar mevcut API sözleşmesini gösterir; Vercel'de 1.8.0 dağıtımı ve uç noktaların anlık erişilebilirliği henüz doğrulanmamıştır.
+
+| GET uç noktası | Parametreler | Açıklama |
+|---|---|---|
+| [health](https://transit-tr.vercel.app/api/v2/health) | — | Servis durumu ve sürümü |
+| [cities](https://transit-tr.vercel.app/api/v2/cities) | — | Şehir/işletme kimlikleri |
+| [live](https://transit-tr.vercel.app/api/v2/live?city=0&stop=10940) | `city`, `stop`, isteğe bağlı `line`, `direction` | Kaynak durak varışları ve varsa araç GPS verisi |
+| [catalog](https://transit-tr.vercel.app/api/v2/catalog?city=0&kind=routes&q=481&offset=0) | `city`, `kind=routes/stops`, `q`, `offset` | Hat/durak araması; sayfa başına 50 kayıt |
+| [nearby](https://transit-tr.vercel.app/api/v2/nearby?city=0&lat=39.9255&lon=32.8538) | `city`, `lat`, `lon` | 2 km çevresindeki kayıtlı duraklar |
+| [route](https://transit-tr.vercel.app/api/v2/route?city=0&line=481&direction=G) | `city`, `line`, `direction`, `variant` | Hat geometrisi ve sıralı duraklar |
+| `journey` (1.8.0 kaynak kodu) | `city`, `kind=bus/rail`, `line`, `variant`, `direction` | Tek hat navigasyonu, duraklar ve süre modeli |
+| [rail](https://transit-tr.vercel.app/api/v2/rail?city=0) | `city`, isteğe bağlı `line` | Raylı ağ ve varsa tahmini tren konumları |
+| [stop-times](https://transit-tr.vercel.app/api/v2/stop-times?city=0&stop=10940) | `city`, `stop` | Planlı kalkışlar |
+| [schedule](https://transit-tr.vercel.app/api/v2/schedule?city=0&line=481) | `line`, isteğe bağlı `refresh=1` | EGO hat hareket saatleri |
+| `izban-times` | `from`, `to` | İZBAN istasyon kimliklerine göre planlı sefer |
+| `statuses` | — | Metro İstanbul hizmet durumları |
+| `offline` | `city` | GZIP sıkıştırılmış statik katalog; JSON değil, ikili yanıt |
+| `sync` | — | Eşitleme durumu; Vercel'de toplu eşitleme kullanılamaz |
+
+Şehir kimlikleri: Ankara `0`, İstanbul `1`, İzmir `2`, Kocaeli `3`, Konya `6`, Aydın `7`, Antalya `8`, Bursa `9`. Diğer kayıtları `cities` yanıtından alın. `direction=G` gidiş, `direction=D` dönüş anlamına gelir. Her şehir ve hat tüm işlevleri desteklemeyebilir.
+
+### Örnek kullanım
+
+```bash
+curl "https://transit-tr.vercel.app/api/v2/health"
+curl "https://transit-tr.vercel.app/api/v2/live?city=0&stop=10940"
+curl "https://transit-tr.vercel.app/api/v2/route?city=0&line=481"
+```
+
+```js
+// Yerel serviste veya aynı kökenli web uygulamasında:
+const response = await fetch('/api/v2/catalog?city=0&kind=stops&q=Kizilay&offset=0');
+if (!response.ok) throw new Error('HTTP ' + response.status);
+const data = await response.json();
+console.log(data.items);
+```
+
+Yeni sürümde tek hat navigasyonu için yerel örnek:
+
+```bash
+curl "http://127.0.0.1:8080/api/v2/journey?city=0&kind=rail&line=M123"
+```
+
+**Aktarmalı rota bulma:** 1.8.0 web istemcisi, katalog paketi ve raylı ağdan tarayıcıda rota hesaplar; sabit aktarma sınırı yoktur. Photon yer araması doğrudan kullanıcının tarayıcısından sağlayıcıya yapılır. GPS başlangıç koordinatı yer arama hizmetine gönderilmez. Photon, Transit TR'nin kendi API uç noktası değildir. Tahmini yolculuk süresi ve raylı sistem konumları canlı GPS verisi değildir.
+
+### İstek sınırı ve hata yönetimi
+
+Hedeflenen herkese açık API sınırı IP başına 60 saniyede 10 istektir. Vercel Firewall kuralının etkinliği henüz doğrulanmadığı için bu limit uygulanıyor varsayılmamalıdır. Vercel'in ücretsiz planı ve sağlayıcıların kotaları ayrıca geçerlidir. İstemciler gereksiz sorgu döngülerinden kaçınmalı, `429` yanıtında beklemeli ve varsa `Retry-After` başlığına uymalıdır. `400`: geçersiz parametre; `404`: bilinmeyen yol; `405`: desteklenmeyen yöntem; `502`: kaynak/sunucu hatası; `503`: hizmet kullanılamıyor. Kaynak verisi yoksa tahmini gerçek veri olarak sunmayın. Tarayıcılar arası CORS desteği ayrıca doğrulanmalıdır; sağlayıcı kimlik bilgileri istemciye verilmez.
+
+Ayrıntılı yerel çalışma ve geliştirme kılavuzu: [web-service/README.md](web-service/README.md).
+
 ## Kaynak kod ve derleme
 
 | Klasör | İçerik |
