@@ -98,7 +98,7 @@ jobs:
           grep -F "versionName='1.8.0'" "$RUNNER_TEMP/apk-info.txt"
           grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
           if [ "$ANDROID_VARIANT" = "wear" ]; then
-            grep -F "package: name=\x27org.transittr.wear\x27" "$RUNNER_TEMP/apk-info.txt"
+            grep -F "package: name='org.transittr.wear'" "$RUNNER_TEMP/apk-info.txt"
             grep -F "android.hardware.type.watch" "$RUNNER_TEMP/apk-info.txt"
           fi
           stat -c 'APK bytes: %s' "$apk"
