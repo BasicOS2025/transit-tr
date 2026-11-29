@@ -1,18 +1,53 @@
 # Transit TR
 
-Android 6+ ve Android 2.2 için yerel toplu taşıma uygulaması; ayrıca bağımsız çalıştırılabilen web arayüzü ve web servisi.
+Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 
-**Sürüm: 1.7.0 — Stabil Release.** Android uygulaması, iOS uygulaması(tam çalışmıyor, beta v1.0), Windows uygulaması(demo, v1.0) ve web servisi.
+**Güncel Android sürümü: [1.8.0 — Navigasyon ve Arayüz Güncellemesi](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)**
+
+[![Release](https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release)](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-2.2%2B-3DDC84)](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)
+[![Web](https://img.shields.io/badge/Web%20%2F%20PWA-Transit%20TR-blue)](https://transit-tr.vercel.app)
 
 <p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/stargazers">
     <img src="https://img.shields.io/github/stars/BasicOS2025/transit-tr?style=for-the-badge&logo=github&color=gold" alt="Stars" />
   </a>
-  <a href="https://github.com/BasicOS2025/REPO_ADIN/network/members">
+  <a href="https://github.com/BasicOS2025/transit-tr/network/members">
     <img src="https://img.shields.io/github/forks/BasicOS2025/transit-tr?style=for-the-badge&logo=github&color=blue" alt="Forks" />
   </a>
 </p>
 
+
+## 1.8.0 yenilikleri
+
+- **Navigasyon:** GPS ile başlangıç konumu, hedef veya adres arama, Photon/OpenStreetMap yer arama, otomatik otobüs ve raylı sistem rotaları.
+- **Aktarmalar:** Sabit aktarma sayısı sınırı yok; mevcut ağdan alternatif hat zincirleri, yaklaşık yolculuk süresi ve kuş uçuşu yürüme mesafesi hesaplanır.
+- **Yolculuk takibi:** Seçilen rota bölümünde kalan süre ve durak sayısı; inişe iki ve bir durak kaldığında uyarı.
+- **Arayüz:** Harita odaklı kompakt navigasyon, yeniden düzenlenen metro ekranı, aktif menü göstergesi ve Android 12+ AMOLED teması.
+- **Ortak kaynak ağacı:** Android 2.2+, 6+ ve 12+ tek `main` dalından derlenir. Yeni ağır SDK veya arayüz kütüphanesi eklenmedi.
+- **Web/PWA:** 1.8.0 kaynak kodunda responsive arayüz, Photon, GPS, rota alternatifleri ve navigasyon; Vercel'deki yeni dağıtım henüz doğrulanmadı.
+
+Rota planlama mevcut sıralı hat-durak ilişkilerine bağlıdır. Yürüme çizgileri gerçek yaya yolu tarifi değildir. Çok bölümlü yolculuk takibi şu anda bölüm bölüm başlatılır. Photon kamu servisinin kapasitesi sınırlıdır; yer arama sağlayıcısı ayarlardan değiştirilebilir.
+
+## İndir
+
+| Platform | Sürüm | Paket / bağlantı |
+|---|---|---|
+| Android 2.2+ (API 8) | 1.8.0 | [Legacy APK — 5,53 MB](https://github.com/BasicOS2025/transit-tr/releases/download/1.8.0/transit-tr-v1.8.0-legacy.apk) |
+| Android 6+ (API 23) | 1.8.0 | [Modern APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/1.8.0/transit-tr-v1.8.0-modern.apk) |
+| Android 12+ (API 31) | 1.8.0 | [Android 12+ APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/1.8.0/transit-tr-v1.8.0-android12plus.apk) |
+| Web / PWA | 1.8.0 kaynak kodu | [Web uygulaması](https://transit-tr.vercel.app) · [API](#transit-tr-rest-api-v2) |
+| Android TV | 1.7.0 | [TV APK](https://github.com/BasicOS2025/transit-tr/releases/download/v1.7.0/Transit-TR-v1.7.0-android-tv.apk) |
+| Wear OS | 1.7.0 | [Wear OS APK](https://github.com/BasicOS2025/transit-tr/releases/download/v1.7.0/Transit-TR-v1.7.0-wear-os.apk) |
+| iOS | 1.1 beta | [İmzasız IPA](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.1-ios) |
+| Windows 7 SP1+ | 1.0 demo | [Kurulum ve ZIP](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.0-windows) |
+
+**iOS, Wear OS, Android TV ve Windows paketlerinde 1.8.0 kapsamında değişiklik yapılmadı.** Bu platformlar için yeni güncellemeler üzerinde çalışmalar devam ediyor. iOS ve Windows paketleri geliştirme aşamasındadır.
+
+[1.8.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0) · [Tüm sürümler](https://github.com/BasicOS2025/transit-tr/releases)
+
+Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza eşleşmediğinde doğrudan üzerine kurulum yapılamayabilir; kaldırmadan önce favorileri yedekleyin. Yayın varlıklarının adları ve boyutları GitHub Releases üzerinden alınmıştır; imzaları ve fiziksel cihazdaki işleyişleri bağımsız doğrulanmamıştır. Android 12+ ve modern varlıklarının boyutları aynı olduğundan paket içeriği/minSdk ayrıca kontrol edilmelidir.
 
 ## Ekran görüntüleri
 
@@ -26,7 +61,7 @@ Android 6+ ve Android 2.2 için yerel toplu taşıma uygulaması; ayrıca bağı
 
 Ekran görüntüleri örnek sorguları gösterir; canlı sonuçlar ve tema renkleri değişebilir. Web görüntüsü 1.4.0 testinden, Android görüntüleri 1.4.1 testinden alınmıştır.
 
-## Geliştirme sürümü: mobil ve Android TV
+## Önceki mobil, TV ve Wear OS özellikleri
 
 - Katalog → Yakınımda sonucunda “Haritada göster” ile koordinatlı duraklar haritada açılır; durak seçilip takibe alınabilir veya paylaşılabilir.
 - Otobüs ekranındaki Ev / İş kısayollarına kayıtlı durak ve hat atanabilir.
@@ -57,7 +92,7 @@ Ekran görüntüleri örnek sorguları gösterir; canlı sonuçlar ve tema renkl
 - EGO otobüs, metro ve Ankaray saatleri; tek hat veya toplu eşitleme, hafta içi/cumartesi/pazar sütunları ve özel sefer notları.
 - En fazla 12 durak + hat sorgusu için ana ekran widget’ı. İlk kullanımda örnek hat eklenmez. Android 6+ üzerinde yeniden boyutlandırılır; Android 2.2’de küçük sabit görünüm kullanılır.
 - Son sekiz durak/hat sorgusu ve kayıtlı bir hat için 2, 5 veya 10 dakika kala yaklaşma bildirimi. Ayarlar ekranından bildirimler açılıp kapatılabilir; hat ve süre seçilebilir. Bildirimler sistemin arka plan zamanlaması nedeniyle gecikebilir.
-- Açık/koyu tema ve ikonlu Otobüs / Metro / Katalog / Ayarlar menüsü. Android 8+ uyarlanabilir ikon; Android 13+ ve destekleyen launcher’larda temalı simge.
+- Açık/koyu tema ve ikonlu Otobüs / Metro / Navigasyon / Katalog / Ayarlar menüsü. Android 8+ uyarlanabilir ikon; Android 13+ ve destekleyen launcher’larda temalı simge.
 - WebView, AndroidX veya Google Play Services gerektirmeyen yerel Android arayüzü.
 
 **Metro konumları saat temelli tahmindir; GPS değildir.** Gecikme, iptal ve özel gün değişiklikleri modellenmez. Modeli olmayan raylı hatlarda yalnız istasyon ağı gösterilir. İstanbul’da 26 rota bulunur. Ankara’da M1–M2–M3 birleşik Koru–OSB/Törekent hattı, M4, Ankaray ve 24 istasyonlu BaşkentRay gösterilir. İzmir’de İZBAN için 41 istasyon gösterilir; İZBAN konum modeli bulunmaz. Ayrıntılar uygulamadaki Model bölümündedir.
@@ -91,16 +126,19 @@ Yeni sürümde katalog APK’dan akış halinde okunur; ilk açılışta ikinci 
 - En fazla 200 yıldızlı katalog kaydı ve 12 widget sorgusu.
 - APK yaklaşık **5,5 MB**. Android’in ART/Dalvik dosyaları ayrıca ölçülür.
 
-Android 6 emülatöründe APK, ART, veri ve önbellek dahil sistem ölçümü yaklaşık **9,75 MB**, dolu önbellek rezerviyle yaklaşık **9,83 MB** çıktı. Android 2.2 depolama testi de 10.000.000 bayt sınırının altında geçti. Bunlar test edilen emülatörlerin ölçümleridir; başka Android sürümlerinin ürettiği derlenmiş kod boyutu değişebilir. Bu değerler 1.4.0 testine aittir; 1.4.1 için tekrar ölçülmemiştir.
+Android 6 emülatöründe APK, ART, veri ve önbellek dahil sistem ölçümü yaklaşık **9,75 MB**, dolu önbellek rezerviyle yaklaşık **9,83 MB** çıktı. Android 2.2 depolama testi de 10.000.000 bayt sınırının altında geçti. Bunlar test edilen emülatörlerin ölçümleridir; başka Android sürümlerinin ürettiği derlenmiş kod boyutu değişebilir. Bu değerler 1.4.0 testine aittir; 1.8.0 için yeniden ölçülmemiştir.
 
 ## Kurulum
 
-| Paket | Minimum sürüm | targetSdk |
-|---|---|---:|
-| `Transit-TR-v1.5.0-android6.apk` | Android 6.0 / API 23 | 28 |
-| `Transit-TR-v1.5.0-android22.apk` | Android 2.2 / API 8 | 8 |
+Yukarıdaki [İndir](#indir) tablosundan cihazınıza uygun paketi seçin.
 
-İki paket aynı `org.transittr` uygulamasını kullanır; aynı cihazda ayrı uygulamalar olarak kurulmaz. Test anahtarıyla imzalanırlar; özel imza anahtarı kaynak paketine dahil değildir. Play Store dağıtımı hazırlanmadı. 
+| Android paketi | minSdk (derleme hedefi) | targetSdk |
+|---|---:|---:|
+| Legacy | 8 | 8 |
+| Modern | 23 | 28 |
+| Android 12+ | 31 | 28 |
+
+Üç paket aynı `org.transittr` uygulama kimliğini kullanır. Play Store dağıtımı hazırlanmadı. CI derlemeleri test anahtarıyla imzalanır; yayımlanan APK'ların imza eşleşmesi ayrıca kontrol edilmelidir.
 
 ## Kullanım
 
@@ -109,6 +147,7 @@ Android 6 emülatöründe APK, ART, veri ve önbellek dahil sistem ölçümü ya
 3. Listeyi kaydırın; mavi hat numarasına basarak rotayı çizin.
 4. Durak ve hattı birlikte widget’a kaydetmek için yıldızı kullanın.
 5. Metro, Katalog ve Ayarlar ekranlarından ağ, sefer saati ve tema seçeneklerine ulaşın.
+6. Navigasyon sekmesinde Nereden? ve Nereye? alanlarını seçin. Başlangıcı GPS ile veya arayarak belirleyin, hedefi Photon'dan ya da yerel duraklardan seçin, Rota bul'a dokunun. Alternatiflerden uygun rotayı seçip ilgili bölümü takip edin.
 
 | Şehir | Örnek |
 |---|---|
@@ -196,11 +235,11 @@ Ayrıntılı yerel çalışma ve geliştirme kılavuzu: [web-service/README.md](
 
 | Klasör | İçerik |
 |---|---|
-| `android-legacy/src/org/transittr` | İki Android sürümünün paylaştığı Java arayüzü ve veri istemcileri |
-| `android-modern/src/org/transittr` | Modern widget iş zamanlayıcısı |
+| `android-legacy/src/org/transittr` | Üç Android paketinin paylaştığı Java arayüzü, navigasyon ve veri istemcileri |
+| `android-modern/src/org/transittr` | Modern widget, bildirim ve Android 12+ ayarları |
 | `android-legacy/assets` | Sıkıştırılmış katalog, raylı ağ ve sefer saatleri |
 | `android-tests` | Emülatör, canlı sorgu, widget ve depolama testleri |
-| `web` | Güncel web arayüzü: `live-app.js`, `map.js`, `sw-v140.js` |
+| `web` | Güncel web arayüzü: `live-app.js`, `map.js`, `journey.js`, `places.js`, `sw-v140.js` |
 | `web-service` | Bağımsız Node HTTP/API servisi ve paketlenmiş veri |
 | [`windows`](windows/README.md) | Windows 7 SP1 ve üstü için çevrimdışı katalog ve canlı varış uygulaması |
 | [`ios`](ios/README.md) | iOS uygulaması, planlı kalkış bildirimleri ve widget hedefleri |
@@ -219,11 +258,15 @@ $env:ANDROID_VARIANT='modern'
 python tools/build_android.py
 $env:ANDROID_VARIANT='legacy'
 python tools/build_android.py
+$env:ANDROID_VARIANT='android12plus'
+python tools/build_android.py
 ```
 
-Çıktılar `dist/transit-tr-v1.5.0-modern.apk` ve `dist/transit-tr-v1.5.0-legacy.apk` olur. Test APK’sında `ANDROID_TESTS=1` kullanılır; normal derlemede bu değişken kaldırılmalıdır. `backend` ve eski `web/app.js` / `core.js` dosyaları önceki Go/PWA prototipine aittir; güncel web servisini `web-service/server.mjs` çalıştırır.
+Çıktılar `dist/transit-tr-v1.8.0-modern.apk`, `dist/transit-tr-v1.8.0-legacy.apk` ve `dist/transit-tr-v1.8.0-android12plus.apk` olur. Test APK’sında `ANDROID_TESTS=1` kullanılır; normal derlemede bu değişken kaldırılmalıdır. `backend` ve eski `web/app.js` / `core.js` dosyaları önceki Go/PWA prototipine aittir; güncel web servisini `web-service/server.mjs` çalıştırır.
 
 ## Testler
+
+1.8.0 için [üç Android CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46274814780) başarılı oldu. Dört aktarmalı beş hatlı rota ve ters yön kontrolü sentetik ağ testinden geçti. Fiziksel cihazda 1.8.0 testi, RAM/depolama ölçümü ve yeni web dağıtımı henüz doğrulanmadı. Önceki sürüm testleri aşağıdadır.
 
 ```sh
 python tests/stream_catalog.test.py
@@ -239,7 +282,7 @@ python tools/run_map_tests.py emulator-5556 --test-class StorageCheck --output t
 
 ## Veri, gizlilik ve lisans
 
-Transit TR belediyelerin resmî uygulaması değildir. Hesap, reklam ve analiz SDK’sı bulunmaz. Sorgular ilgili işletmeci servislerine ve İstanbul’da kullanılan aracı API’ye; harita istekleri OpenStreetMap’e gider. Konum izni yalnız yakın duraklar içindir. Kart bakiyesi veya ödeme hizmeti bulunmaz.
+Transit TR belediyelerin resmî uygulaması değildir. Hesap, reklam ve analiz SDK’sı bulunmaz. Sorgular ilgili işletmeci servislerine ve İstanbul’da kullanılan aracı API’ye; harita istekleri OpenStreetMap’e gider. Konum izni yakın duraklar, GPS başlangıç noktası ve aktif yolculuk takibi için kullanılır. Photon'a arama metni ve seçili şehir gönderilir; cihazın GPS başlangıcı doğrudan Photon'a gönderilmez. Photon ve OSM verisi için ilgili sağlayıcı şartları ve atıf yükümlülükleri geçerlidir. Kart bakiyesi veya ödeme hizmeti bulunmaz.
 
 **Bu sürümde TLS sertifika zinciri ve sunucu alan adı doğrulaması açıktır.** Eski Android sürümlerinde açıkça paketlenmiş güven kökleri kullanılır; sunucunun gönderdiği bir kök kendiliğinden güvenilir sayılmaz.
 
