@@ -7,3 +7,7 @@
 .arrivals-panel:has(.empty){align-self:start}.catalog-row .star{display:flex;align-items:center;justify-content:center}
 
 .travel-grid:has(.empty){grid-template-columns:1fr}.arrivals-panel:has(.empty){grid-row:1}.scroll-list:has(.empty){min-height:0}.scroll-list>.empty{margin:0;padding:8px 0}
+
+/* Navigation uses the same native-feeling map and cards, without a new UI dependency. */
+.journey-count{font-size:clamp(24px,4vw,36px);font-weight:700;margin:12px 0}.journey-form{flex-wrap:wrap}.journey-form select{max-width:100%}.journey-stops{padding-left:28px}.journey-stops li{padding:10px 4px;border-bottom:1px solid var(--border,#7773)}.journey-current{font-weight:700;color:var(--accent,#90bfff)}html[data-theme="dark"] body{background:#000}html[data-theme="dark"]{color-scheme:dark}
+@media(max-width:600px){.journey-form>div{min-width:0;flex:1 1 42%}.journey-form select{width:100%}#journey-map{min-height:240px}#navigation button span{font-size:10px}}
