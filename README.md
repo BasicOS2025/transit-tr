@@ -91,7 +91,7 @@ Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza e
 
 ## Ekran görüntüleri
 
-### Transit TR 1.8.0 — Android 16 (gerçek cihaz)
+### Transit TR 1.8.0 ve 1.9.0 — Android 16 (gerçek cihaz)
 
 Gerçek bir Android 16 cihazından alınan uygulama ekran görüntüleri.
 
