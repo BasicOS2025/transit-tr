@@ -52,8 +52,10 @@ def fixes(doc, now):
             continue
     return out
 
-def aggregate(first, second):
+def aggregate(first, second, coverage=None):
     groups = defaultdict(list)
+    valid_lines = set()
+    valid_vehicles = 0
     for ident, (line, lat, lon, at) in second.items():
         old = first.get(ident)
         if not old or old[0] != line:
@@ -70,6 +72,10 @@ def aggregate(first, second):
         cell = (math.floor((lat+old[1])*200), math.floor((lon+old[2])*200),
                 int((math.degrees(math.atan2(x,y))+382.5)%360//45))
         groups[cell].append(speed)
+        valid_lines.add(line)
+        valid_vehicles += 1
+    if coverage is not None:
+        coverage.update(active_lines=len({row[0] for row in second.values()}), fresh_vehicles=len(second), matched_lines=len(valid_lines), matched_vehicles=valid_vehicles)
     return [{"cell":list(cell),"speed_kmh":round(statistics.median(values),1),"count":len(values)}
             for cell,values in sorted(groups.items()) if len(values)>=3]
 
@@ -83,10 +89,12 @@ def sample(url, output):
     first = fixes(fetch(url),time.time())
     time.sleep(30)
     second = fixes(fetch(url),time.time())
+    coverage = {}
+    cells = aggregate(first,second,coverage)
     result = {"schema":1,"city":"Ankara","observed_at":started.isoformat(),
-              "cells":aggregate(first,second)}
+              "coverage":coverage,"cells":cells}
     output.write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
-    print("Anonymous cells:",len(result["cells"]))
+    print("Anonymous cells:",len(result["cells"]),"coverage:",json.dumps(coverage))
 
 def index(root, day, output):
     groups = defaultdict(list)

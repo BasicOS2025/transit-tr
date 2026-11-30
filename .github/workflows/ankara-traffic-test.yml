@@ -1,0 +1,28 @@
+name: Ankara traffic data OTA test
+on:
+  push:
+    branches: [main]
+    paths: ["tools/ankara_traffic_weekly.py", "tests/weekly_traffic_test.py", ".github/workflows/ankara-traffic-test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pipeline-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test 40 synthetic active lines and 120 vehicles
+        run: python3 tests/weekly_traffic_test.py
+      - name: Inspect existing static Ankara catalogue coverage
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          lines=json.loads(Path('data/raw/ankara-lines.json').read_text())
+          codes={r['code'] for r in lines}
+          schedules={p.stem for p in Path('android-legacy/assets/ego-times').glob('*.json')}
+          print('Static catalog line codes:',len(codes))
+          print('Existing timetable files:',len(codes & schedules))
+          print('Not live fleet coverage; no EGO requests made.')
+          PY
