@@ -1,5 +1,8 @@
 """Rate-limited EGO terminal/line probe adapter, gated by permission in Actions."""
 import argparse
+import concurrent.futures
+import threading
+import os
 import datetime as dt
 import gzip
 import json
@@ -103,7 +106,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 
 def fetch(line,stop):
-    url=BASE+"?"+urllib.parse.urlencode({"FNC":"Otobus","VER":"3.1.0","LAN":"tr","DURAK":stop,"HAT":line})
+    params={"FNC":"Otobus" if line else "Otobusler","VER":"3.1.0","LAN":"tr","DURAK":stop}
+    if line:params["HAT"]=line
+    url=BASE+"?"+urllib.parse.urlencode(params)
     opener=urllib.request.build_opener(NoRedirect())
     req=urllib.request.Request(url,headers={"User-Agent":"TransitTR/weekly-research","Accept":"application/json","Accept-Encoding":"identity"})
     with opener.open(req,timeout=12) as response:raw=response.read(262145)
@@ -166,13 +171,101 @@ def collect(pairs,grid,started,output,probe=fetch):
     print("Terminal probe coverage:",json.dumps(coverage),"anonymous cells:",len(cells))
     return coverage
 
+def terminal_groups(pairs):
+    groups=defaultdict(set)
+    for line,stop in pairs:groups[stop].add(line)
+    return dict(sorted(groups.items()))
+
+def parse_terminal(doc,lines,now,grid):
+    if not isinstance(doc,dict) or str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>100:
+        raise ValueError("EGO response schema/status or possible truncation")
+    rows={}
+    for line in sorted(lines):
+        for ident,fix in parse(doc,line,now,grid).items():
+            old=rows.get(ident)
+            if old is None or fix[3]>old[3]:rows[ident]=fix
+    return rows
+
+def fleet_merge(first,second):
+    a,b={},{}
+    for stop in first.keys() & second.keys():
+        for ident,new in second[stop].items():
+            old=first[stop].get(ident)
+            if not old or old[0]!=new[0] or not 10<=new[3]-old[3]<=120:continue
+            if ident not in b or new[3]>b[ident][3]:a[ident],b[ident]=old,new
+    return a,b
+
+def fleet_result(groups,first,second,started,output):
+    a,b=fleet_merge(first,second)
+    coverage={}
+    cells=core.aggregate(a,b,coverage)
+    active={r[0] for sweep in (first,second) for rows in sweep.values() for r in rows.values()}
+    vehicles={ident for sweep in (first,second) for rows in sweep.values() for ident in rows}
+    both=first.keys() & second.keys()
+    coverage.update(target_lines=len(set().union(*groups.values())),target_terminals=len(groups),
+                    responded_terminals=len(first.keys() | second.keys()),paired_terminals=len(both),
+                    queried_lines=len({line for stop in both for line in groups[stop]}),
+                    active_lines=len(active),fresh_vehicles=len(vehicles),requests=len(first)+len(second),
+                    errors=0,skipped_requests=2*len(groups)-len(first)-len(second))
+    if len(both)!=len(groups):raise ValueError("Incomplete fleet sweep; do not publish")
+    result={"schema":1,"city":"Ankara","observed_at":started.isoformat(),"coverage":coverage,"cells":cells}
+    output.write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
+    print("Fleet snapshot coverage:",json.dumps(coverage),"anonymous cells:",len(cells))
+    return coverage
+
+def fleet_snapshot(pairs,grid,started,output,rate,workers,probe=fetch):
+    # A full-fleet sweep has a separate provider-approved rate and volume budget.
+    groups=terminal_groups(pairs)
+    if not groups or not 0<rate<=5 or not 1<=workers<=4 or len(groups)/rate>75:
+        raise ValueError("Approved rate cannot complete a bounded fleet sweep")
+    lock=threading.Lock()
+    halted=threading.Event()
+    next_call=0.0
+    def request(item,deadline):
+        nonlocal next_call
+        stop,lines=item
+        try:
+            with lock:
+                if halted.is_set():raise RuntimeError("Collection stopped")
+                delay=max(0,next_call-time.monotonic())
+                if time.monotonic()+delay>=deadline:raise RuntimeError("Sweep deadline")
+                if delay:time.sleep(delay)
+                if halted.is_set():raise RuntimeError("Collection stopped")
+                next_call=time.monotonic()+1/rate
+            if halted.is_set():raise RuntimeError("Collection stopped")
+            doc=probe(None,stop)
+            return stop,parse_terminal(doc,lines,time.time(),grid)
+        except Exception:
+            halted.set()
+            raise
+    def sweep():
+        deadline=time.monotonic()+90
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            futures=[pool.submit(request,item,deadline) for item in groups.items()]
+            try:return dict(f.result() for f in concurrent.futures.as_completed(futures))
+            except Exception:
+                halted.set()
+                for f in futures:f.cancel()
+                raise
+    before=time.monotonic()
+    first=sweep()
+    time.sleep(max(0,30-(time.monotonic()-before)))
+    second=sweep()
+    return fleet_result(groups,first,second,started,output)
+
 def main():
-    p=argparse.ArgumentParser();p.add_argument("mode",choices=["plan","sample","smoke"]);p.add_argument("--output",type=pathlib.Path);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("mode",choices=["plan","sample","smoke","fleet"]);p.add_argument("--output",type=pathlib.Path);args=p.parse_args()
     pairs,missing=terminals()
     print("Catalogue lines:",len(pairs)+len(missing),"terminal pairs:",len(pairs),"missing:",len(missing),"distinct last stops:",len({s for _,s in pairs}))
     if args.mode=="plan":return
     if not args.output:raise ValueError("output required")
     now=dt.datetime.now(core.TZ)
+    if args.mode=="fleet":
+        if os.environ.get("ANKARA_FLEET_APPROVED")!="true":raise ValueError("Separate fleet provider approval required")
+        if now.weekday()!=2 or not 6<=now.hour<24:raise ValueError("outside observation window")
+        if missing:raise ValueError("Missing terminal catalogue entries")
+        fleet_snapshot(pairs,stop_grid(),now,args.output,float(os.environ["ANKARA_FLEET_RPS"]),int(os.environ.get("ANKARA_FLEET_WORKERS","4")))
+        return
     if args.mode=="sample":
         if now.weekday()!=2 or not 6<=now.hour<24:raise ValueError("outside observation window")
         slot=((now.hour-6)%6)*4+now.minute//15
