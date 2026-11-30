@@ -2,7 +2,7 @@ name: Ankara traffic data OTA test
 on:
   push:
     branches: [main]
-    paths: ["tools/ankara_traffic_weekly.py", "tests/weekly_traffic_test.py", ".github/workflows/ankara-traffic-test.yml"]
+    paths: ["tools/ankara_traffic_weekly.py", "tools/ankara_terminal_probes.py", "tests/weekly_traffic_test.py", ".github/workflows/ankara-traffic-test.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,8 +12,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Test 40 synthetic active lines and 120 vehicles
+      - name: Test terminal coverage, GPS pairing and 120 synthetic vehicles
         run: python3 tests/weekly_traffic_test.py
+      - name: Verify every available terminal is assigned to a collection slot
+        run: python3 tools/ankara_terminal_probes.py plan
       - name: Inspect existing static Ankara catalogue coverage
         run: |
           python3 - <<'PY'
