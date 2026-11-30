@@ -122,19 +122,21 @@ def collect(pairs,grid,started,output,probe=fetch):
     responded=set()
     active=set()
     observed_vehicles=set()
-    skipped=0
     attempts=0
     failures=0
     deadline=min(started+dt.timedelta(minutes=10),started.replace(minute=(started.minute//15)*15,second=0,microsecond=0)+dt.timedelta(minutes=15))
     # Groups of five keep repeat observation intervals bounded; no concurrency.
     for i in range(0,len(pairs),5):
+        if dt.datetime.now(core.TZ)>=deadline-dt.timedelta(seconds=18):break
         group=pairs[i:i+5]
         local={}
         for repeat in (0,1):
-            if repeat:time.sleep(30)
+            if repeat:
+                if dt.datetime.now(core.TZ)>=deadline-dt.timedelta(seconds=48):break
+                time.sleep(30)
             for line,stop in group:
                 if dt.datetime.now(core.TZ)>=deadline-dt.timedelta(seconds=18):
-                    skipped+=1;continue
+                    break
                 try:
                     attempts+=1
                     rows=parse(probe(line,stop),line,time.time(),grid)
@@ -157,11 +159,12 @@ def collect(pairs,grid,started,output,probe=fetch):
                 time.sleep(5)
     coverage={}
     cells=core.aggregate(first,second,coverage)
-    coverage.update(target_lines=len({line for line,_ in pairs}),target_terminals=len(pairs),responded_terminals=len(responded),queried_lines=len({line for line,_ in ok}),paired_terminals=len(ok),active_lines=len(active),fresh_vehicles=len(observed_vehicles),requests=attempts,errors=failures,skipped_requests=skipped)
+    coverage.update(target_lines=len({line for line,_ in pairs}),target_terminals=len(pairs),responded_terminals=len(responded),queried_lines=len({line for line,_ in ok}),paired_terminals=len(ok),active_lines=len(active),fresh_vehicles=len(observed_vehicles),requests=attempts,errors=failures,skipped_requests=2*len(pairs)-attempts)
     if not ok:raise ValueError("No terminal completed both observations")
     result={"schema":1,"city":"Ankara","observed_at":started.isoformat(),"coverage":coverage,"cells":cells}
     output.write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
     print("Terminal probe coverage:",json.dumps(coverage),"anonymous cells:",len(cells))
+    return coverage
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("mode",choices=["plan","sample","smoke"]);p.add_argument("--output",type=pathlib.Path);args=p.parse_args()
@@ -178,6 +181,8 @@ def main():
         pairs=pairs[:1]
         if not pairs:raise ValueError("no terminal")
         if now.minute%15>=13:raise ValueError("retry smoke in next window")
-    collect(pairs,stop_grid(),now,args.output)
+    coverage=collect(pairs,stop_grid(),now,args.output)
+    if args.mode=="smoke" and not coverage["matched_vehicles"]:
+        raise ValueError("Smoke test: no valid moving GPS pair; real speed not verified")
 
 if __name__=="__main__":main()
