@@ -21,7 +21,7 @@ BASE="https://egocptsrvand.ego.gov.tr/mblSrv14/service.asp"
 def terminals():
     pairs=[]
     missing=[]
-    codes=sorted({r["code"] for r in json.loads((ROOT/"data/raw/ankara-lines.json").read_text(encoding="utf8"))})
+    codes=sorted({r["code"] for r in json.loads((ROOT/"data/raw/ankara-lines.json").read_text(encoding="utf8")) if r.get("type")=="Otobüs"})
     for code in codes:
         if not re.fullmatch(r"[A-Za-z0-9-]{1,16}",code):
             missing.append(code);continue
@@ -61,22 +61,38 @@ def near_stop(grid,lat,lon):
                 if math.hypot((lat-a)*111195,(lon-b)*111195*math.cos(math.radians(lat)))<=50:return True
     return False
 
+def source_timestamp(value):
+    stamp=str(value or "").strip()
+    try:
+        parsed=dt.datetime.fromisoformat(stamp.replace("Z","+00:00"))
+        if parsed.tzinfo is None:parsed=parsed.replace(tzinfo=core.TZ)
+        return parsed.timestamp()
+    except ValueError:
+        pass
+    for fmt in ("%d.%m.%Y %H:%M:%S","%d.%m.%Y %H:%M:%S.%f"):
+        try:return dt.datetime.strptime(stamp,fmt).replace(tzinfo=core.TZ).timestamp()
+        except ValueError:pass
+    return None
+
+def batch(pairs,slot):
+    if not 0<=slot<24:raise ValueError("invalid slot")
+    selected=pairs[slot::24]
+    if len(selected)>32:raise ValueError("batch exceeds approved bounded design")
+    return selected
+
 def parse(doc,line,now,grid):
-    if str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>100:
+    if not isinstance(doc,dict) or str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>100:
         raise ValueError("EGO response schema/status")
     result={}
     for row in doc["table"]:
         try:
+            if not isinstance(row,dict):continue
             ident=str(row.get("arac_no") or "").strip()
             if not ident or ident=="-" or len(ident)>80:continue
             codes={str(row.get(k) or "").strip() for k in ("hat_kisa_kod","hat_no","hat_kod")}
-            if line not in codes:continue
+            if line.casefold() not in {code.casefold() for code in codes}:continue
             lat=float(str(row["lat"]).replace(",","."));lon=float(str(row["lng"]).replace(",","."))
-            stamp=str(row.get("konum_tarihi") or "")
-            observed=None
-            for fmt in ("%Y-%m-%d %H:%M:%S","%d.%m.%Y %H:%M:%S","%Y-%m-%dT%H:%M:%S"):
-                try:observed=dt.datetime.strptime(stamp,fmt).replace(tzinfo=core.TZ).timestamp();break
-                except ValueError:pass
+            observed=source_timestamp(row.get("konum_tarihi"))
             if observed is None or not 0<=now-observed<=120 or not (39<=lat<=41 and 31<=lon<=34.5):continue
             if near_stop(grid,lat,lon):continue
             if ident not in result or observed>result[ident][3]:result[ident]=(line,lat,lon,observed)
@@ -103,9 +119,13 @@ def merge(target,rows):
 def collect(pairs,grid,started,output,probe=fetch):
     first,second={},{}
     ok=set()
+    responded=set()
+    active=set()
+    observed_vehicles=set()
+    skipped=0
     attempts=0
     failures=0
-    deadline=started.replace(minute=(started.minute//15)*15,second=0,microsecond=0)+dt.timedelta(minutes=15)
+    deadline=min(started+dt.timedelta(minutes=10),started.replace(minute=(started.minute//15)*15,second=0,microsecond=0)+dt.timedelta(minutes=15))
     # Groups of five keep repeat observation intervals bounded; no concurrency.
     for i in range(0,len(pairs),5):
         group=pairs[i:i+5]
@@ -113,12 +133,21 @@ def collect(pairs,grid,started,output,probe=fetch):
         for repeat in (0,1):
             if repeat:time.sleep(30)
             for line,stop in group:
-                if dt.datetime.now(core.TZ)>=deadline-dt.timedelta(seconds=18):break
+                if dt.datetime.now(core.TZ)>=deadline-dt.timedelta(seconds=18):
+                    skipped+=1;continue
                 try:
                     attempts+=1
                     rows=parse(probe(line,stop),line,time.time(),grid)
+                    responded.add((line,stop))
+                    if rows:active.add(line);observed_vehicles.update(rows)
                     if repeat and (line,stop) in local:
-                        merge(first,local[(line,stop)]);merge(second,rows);ok.add(line)
+                        # Preserve matched pairs together when a bus appears in multiple queries.
+                        for ident,new in rows.items():
+                            old=local[(line,stop)].get(ident)
+                            if not old or not 10<=new[3]-old[3]<=120:continue
+                            if ident not in second or new[3]>second[ident][3]:
+                                first[ident]=old;second[ident]=new
+                        ok.add((line,stop))
                     elif not repeat:local[(line,stop)]=rows
                 except urllib.error.HTTPError as e:
                     failures+=1
@@ -128,7 +157,8 @@ def collect(pairs,grid,started,output,probe=fetch):
                 time.sleep(5)
     coverage={}
     cells=core.aggregate(first,second,coverage)
-    coverage.update(target_lines=len(pairs),queried_lines=len(ok),requests=attempts,errors=failures)
+    coverage.update(target_lines=len({line for line,_ in pairs}),target_terminals=len(pairs),responded_terminals=len(responded),queried_lines=len({line for line,_ in ok}),paired_terminals=len(ok),active_lines=len(active),fresh_vehicles=len(observed_vehicles),requests=attempts,errors=failures,skipped_requests=skipped)
+    if not ok:raise ValueError("No terminal completed both observations")
     result={"schema":1,"city":"Ankara","observed_at":started.isoformat(),"coverage":coverage,"cells":cells}
     output.write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
     print("Terminal probe coverage:",json.dumps(coverage),"anonymous cells:",len(cells))
@@ -143,8 +173,7 @@ def main():
     if args.mode=="sample":
         if now.weekday()!=2 or not 6<=now.hour<24:raise ValueError("outside observation window")
         slot=((now.hour-6)%6)*4+now.minute//15
-        pairs=pairs[slot::24]
-        if len(pairs)>32:raise ValueError("batch exceeds approved bounded design")
+        pairs=batch(pairs,slot)
     else:
         pairs=pairs[:1]
         if not pairs:raise ValueError("no terminal")
