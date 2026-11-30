@@ -1,5 +1,7 @@
 """Bounded, anonymous weekly bus-speed observations from an explicitly approved bulk feed."""
 import argparse
+import base64
+import hashlib
 import datetime as dt
 import json
 import math
@@ -115,6 +117,21 @@ def index(root, day, output):
     output.write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
     print("Index cells:",len(result["cells"]),"sample windows:",len(seen))
 
+def pack(source, output):
+    doc=json.loads(source.read_text(encoding="utf8"))
+    if doc["schema"]!=1 or doc["city"]!="Ankara" or doc["valid_for_days"]!=7:
+        raise ValueError("Invalid weekly index")
+    periods={"morning":0,"noon":1,"evening":2}
+    cells=sorted(doc["cells"],key=lambda row:(-row["windows"],row["slot"],row["cell"]))[:4096]
+    if not cells:
+        raise ValueError("No sufficiently sampled cells; retain previous index")
+    payload={"schema":1,"city":0,"day":doc["sample_day"],"cells":[[periods[row["slot"]],*row["cell"],round(row["speed_kmh"]*10),row["windows"]] for row in cells]}
+    raw=json.dumps(payload,separators=(",",":")).encode("ascii")
+    if len(raw)>196608:
+        raise ValueError("Index size limit")
+    output.write_text(json.dumps({"sha256":hashlib.sha256(raw).hexdigest(),"payload":base64.b64encode(raw).decode("ascii")},separators=(",",":"))+"\n",encoding="ascii")
+    print("Packed cells:",len(cells))
+
 def self_test():
     a={str(i):("1",39.9,32.8,1000) for i in range(3)}
     b={str(i):("1",39.9,32.802,1030) for i in range(3)}
@@ -129,8 +146,10 @@ if __name__=="__main__":
     sub=parser.add_subparsers(dest="cmd",required=True)
     s=sub.add_parser("sample");s.add_argument("--url",required=True);s.add_argument("--output",type=pathlib.Path,required=True)
     i=sub.add_parser("index");i.add_argument("--input",type=pathlib.Path,required=True);i.add_argument("--day",required=True);i.add_argument("--output",type=pathlib.Path,required=True)
+    p=sub.add_parser("pack");p.add_argument("--input",type=pathlib.Path,required=True);p.add_argument("--output",type=pathlib.Path,required=True)
     sub.add_parser("self-test")
     args=parser.parse_args()
     if args.cmd=="sample":sample(args.url,args.output)
     elif args.cmd=="index":index(args.input,args.day,args.output)
+    elif args.cmd=="pack":pack(args.input,args.output)
     else:self_test()

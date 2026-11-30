@@ -42,6 +42,12 @@ jobs:
     if: github.event_name == 'schedule' && github.event.schedule == '27 21 * * 3' && vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: ankara-weekly-index-publish
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
       - name: Download this Wednesday's anonymous samples
@@ -64,3 +70,15 @@ jobs:
           name: ankara-weekly-index-${{ env.SAMPLE_DAY }}
           path: weekly-index.json
           retention-days: 14
+      - name: Publish approved compact weekly index
+        if: vars.ANKARA_PROBE_PUBLISH_APPROVED == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p data/traffic
+          python3 tools/ankara_traffic_weekly.py pack --input weekly-index.json --output data/traffic/ankara-weekly.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/traffic/ankara-weekly.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "data: update approved Ankara weekly bus speed index"
+          git push origin HEAD:main
