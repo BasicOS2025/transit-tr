@@ -5,6 +5,11 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
   Güncel Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0"><strong>v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz</strong></a>
 </p>
 <p align="center">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases">
+    <img src="https://img.shields.io/badge/APK-%C4%B0ndir-3DDC84?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="APK İndir">
+  </a>
+</p>
+<p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0">
     <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
   </a>
@@ -31,7 +36,7 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 
 ## v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz
 
-[**Android ve Wear OS APK'larını indir**](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0) · [Derleme sonuçları](https://github.com/BasicOS2025/transit-tr/actions/runs/46436745827)
+[**Android ve Wear OS APK'larını indir**](https://github.com/BasicOS2025/transit-tr/releases) · [Derleme sonuçları](https://github.com/BasicOS2025/transit-tr/actions/runs/46436745827)
 
 ### Yeni özellikler
 
