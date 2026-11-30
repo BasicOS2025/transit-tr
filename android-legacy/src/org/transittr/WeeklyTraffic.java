@@ -13,7 +13,13 @@ public final class WeeklyTraffic {
  private static final int MAX=196608,MAX_ENVELOPE=270000,MAX_API=420000;
  private static boolean busy;
  public interface Result {void done(String message);}
- private final HashMap<Long,Integer> cells=new HashMap<Long,Integer>();private long start,end;private String day;
+ private final HashMap<Long,Integer> cells=new HashMap<Long,Integer>();private final ArrayList<Cell> display=new ArrayList<Cell>();private long start,end;private String day;
+ public static final class Cell {public final int period,direction,windows;public final double lat,lon,kmh;Cell(int t,int y,int x,int d,int v,int n){period=t;lat=(y+.5)/400;lon=(x+.5)/400;direction=d;kmh=v/10.0;windows=n;}}
+ public List<Cell> displayCells(){return Collections.unmodifiableList(display);}
+ public boolean validAt(long at){return at>=start+86400000L&&at<end;}
+ public String measurementDay(){return day;}
+ public static int periodAt(long at){int h=calendar(at).get(Calendar.HOUR_OF_DAY);return h<6?-1:h<12?0:h<18?1:2;}
+ public static String periodName(int p){return p==0?"06–12":p==1?"12–18":p==2?"18–24":"00–06 · ölçüm yok";}
  private static long key(int period,int lat,int lon,int dir){return (((long)period*20000+lat)*20000+lon)*8+dir;}
  private static Calendar calendar(long at){Calendar c=Calendar.getInstance(TimeZone.getTimeZone("GMT+03:00"));c.setTimeInMillis(at);return c;}
  private static long date(String day)throws Exception{if(!day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))throw new IOException("date");SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd",Locale.US);f.setLenient(false);f.setTimeZone(TimeZone.getTimeZone("GMT+03:00"));return f.parse(day).getTime();}
@@ -21,7 +27,7 @@ public final class WeeklyTraffic {
  private static WeeklyTraffic parse(byte[] envelope,long now,boolean fresh)throws Exception{
   if(envelope.length>MAX_ENVELOPE)throw new IOException("index limit");JSONObject outer=new JSONObject(new String(envelope,"UTF-8"));byte[] data=Base64.decode(outer.getString("payload"),Base64.DEFAULT);if(data.length>MAX||!sha(data).equals(outer.getString("sha256")))throw new IOException("index SHA-256");JSONObject p=new JSONObject(new String(data,"UTF-8"));if(p.getInt("schema")!=1||p.getInt("city")!=0)throw new IOException("index schema");
   WeeklyTraffic w=new WeeklyTraffic();w.day=p.getString("day");w.start=date(w.day);w.end=w.start+8*86400000L;if(calendar(w.start).get(Calendar.DAY_OF_WEEK)!=Calendar.WEDNESDAY||w.start+86400000L>now||(fresh&&now>=w.end))throw new IOException("index date");
-  JSONArray rows=p.getJSONArray("cells");if(rows.length()==0||rows.length()>4096)throw new IOException("cell count");for(int i=0;i<rows.length();i++){JSONArray a=rows.getJSONArray(i);if(a.length()!=6)throw new IOException("cell shape");int t=a.getInt(0),y=a.getInt(1),x=a.getInt(2),d=a.getInt(3),v=a.getInt(4),n=a.getInt(5);if(t<0||t>2||y<15600||y>16400||x<12400||x>13800||d<0||d>7||v<50||v>1000||n<3||n>24)throw new IOException("cell value");if(w.cells.put(Long.valueOf(key(t,y,x,d)),Integer.valueOf(v))!=null)throw new IOException("duplicate");}return w;
+  JSONArray rows=p.getJSONArray("cells");if(rows.length()==0||rows.length()>4096)throw new IOException("cell count");for(int i=0;i<rows.length();i++){JSONArray a=rows.getJSONArray(i);if(a.length()!=6)throw new IOException("cell shape");int t=a.getInt(0),y=a.getInt(1),x=a.getInt(2),d=a.getInt(3),v=a.getInt(4),n=a.getInt(5);if(t<0||t>2||y<15600||y>16400||x<12400||x>13800||d<0||d>7||v<50||v>1000||n<3||n>24)throw new IOException("cell value");if(w.cells.put(Long.valueOf(key(t,y,x,d)),Integer.valueOf(v))!=null)throw new IOException("duplicate");w.display.add(new Cell(t,y,x,d,v,n));}return w;
  }
  private static File file(Context c){return new File(c.getFilesDir(),"ankara-weekly-traffic.json");}
  private static byte[] read(File f)throws Exception{if(!f.isFile()||f.length()<=0||f.length()>MAX_ENVELOPE)throw new IOException("no index");byte[] b=new byte[(int)f.length()];DataInputStream in=new DataInputStream(new FileInputStream(f));try{in.readFully(b);if(in.read()!=-1)throw new IOException("size");}finally{in.close();}return b;}
