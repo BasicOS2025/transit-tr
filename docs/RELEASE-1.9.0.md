@@ -1,0 +1,3 @@
+# Transit TR 1.9.0 — Android test build
+
+Version name 1.9.0, version code 23. Handheld legacy/modern/android12plus plus Wear CI builds; OTA handset only. Android TV, iOS, Windows and web distribution versions unchanged. See README for features. Test CI signs with an ephemeral key, not suitable for public update distribution. Production signing in the separate private repository requires a persistent key; do not uninstall existing app before verifying supported backup and migration. Public release review remains pending (legal/public-release.json). No public release or tag created by this preparation. Real device RAM/OTA validation pending.

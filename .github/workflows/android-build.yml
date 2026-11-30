@@ -1,8 +1,8 @@
-name: Transit TR 1.8.0 Android test APKs
+name: Transit TR 1.9.0 Android test APKs
 
 on:
   push:
-    branches: ["main", "release/1.8.0"]
+    branches: ["main", "release/1.9.0"]
     paths:
       - "android-legacy/**"
       - "tests/java/**"
@@ -96,7 +96,8 @@ jobs:
           apk=$(find dist -maxdepth 1 -name "*-${ANDROID_VARIANT}.apk" -print -quit)
           test -s "$apk"
           "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionName='1.8.0'" "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionName='1.9.0'" "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionCode='23'" "$RUNNER_TEMP/apk-info.txt"
           grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
           if [ "$ANDROID_VARIANT" = "wear" ]; then
             grep -F "package: name='org.transittr.wear'" "$RUNNER_TEMP/apk-info.txt"

@@ -29,6 +29,15 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
+## 1.9.0 geliştirme / test derlemesi
+
+- Android OTA: açılışta otomatik kontrol, ayarlarda manuel güncellemeyi denetle / indir, kalıcı uyarı kapatma seçeneği ve APK imza/SHA-256 doğrulaması.
+- Yaklaşma ve titreşimli iniş uyarıları, olası kaçırılan otobüs için rota önerisi, yerel tarifeye bağlı son sefer/aktarma riski.
+- GPS güncellik göstergesi, güzergâh yön okları ve iyileştirilmiş çevrimdışı aktarma araması.
+- Android 6+ varsayılan 20 saniye sorgu aralığı, kademeli zoom ve sınırlı otobüs animasyonu.
+
+1.9.0 kaynak kodu ve CI test APK'ları; kalıcı üretim imzası, gerçek cihaz OTA testi ve yayın incelemesi tamamlanmadan public Release olarak kabul edilmez. Aşağıdaki indirme bağlantıları mevcut yayımlanmış sürümü göstermektedir.
+
 ## 1.8.0 yenilikleri
 
 - **Navigasyon:** GPS ile başlangıç konumu, hedef veya adres arama, Photon/OpenStreetMap yer arama, otomatik otobüs ve raylı sistem rotaları.
