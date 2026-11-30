@@ -19,6 +19,10 @@ public class JourneyPlannerTest {
   if(TrackingInterval.delay(true,60000,0,0,false)!=20000||TrackingInterval.delay(true,60000,5000,0,false)!=5000||TrackingInterval.delay(false,60000,0,0,false)!=60000||TrackingInterval.delay(true,60000,15000,0,false)!=15000||TrackingInterval.delay(true,60000,0,1,false)!=30000||TrackingInterval.delay(true,60000,0,2,false)!=60000||TrackingInterval.delay(true,60000,0,1,true)<120000)throw new AssertionError("Foreground refresh/backoff");
   if(!"v1.9.0".equals(UpdateVersion.releaseVersion("v1.9.0-Android"))||UpdateVersion.compare("v1.10.0","1.9.9")<=0||UpdateVersion.parse("1.9.0-beta")!=null||UpdateVersion.rank("transit-tr-v1.9.0-android12plus.apk","v1.9.0",23)!=0||UpdateVersion.rank("transit-tr-v1.9.0-android12plus.apk","1.9.0",31)!=3||UpdateVersion.rank("Transit-TR-v1.9.0-android6-plus.apk","1.9.0",23)!=2||UpdateVersion.rank("Transit-TR-v1.9.0-android-tv.apk","1.9.0",31)!=0||UpdateVersion.rank("transit-tr-v1.9.0-legacy.apk","1.9.1",8)!=0)throw new AssertionError("OTA selection");
   if(JourneyWarnings.possiblyMissed(100000,189999,300)||!JourneyWarnings.possiblyMissed(100000,190000,300)||JourneyWarnings.lastRisk(0,100000)||!JourneyWarnings.lastRisk(600000,400000))throw new AssertionError("Journey warnings");
+  long midnight=ArrivalPlan.target(1796040000000L,1,0,0);
+  if(ArrivalPlan.leaveAt(midnight,601)!=midnight-21*60000L||ArrivalPlan.leaveAt(midnight,Double.NaN)!=-1||ArrivalPlan.future(midnight,midnight))throw new AssertionError("arrival time estimate");
+  JourneyData.Station distant=new JourneyData.Station("origin",39.9,32.792);
+  if(JourneyPlanner.find(options,distant,options.stops.get(2),JourneyPlanner.DEFAULT_COSTS,500,150).size()!=0||JourneyPlanner.find(options,distant,options.stops.get(2)).isEmpty())throw new AssertionError("walking preference");
   System.out.println("JourneyPlanner: four transfers and directed routing OK");
  }
 }

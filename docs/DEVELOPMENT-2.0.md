@@ -1,0 +1,5 @@
+# Transit TR 2.0 development — phase 1 (unreleased)
+
+Android handheld and Wear source: target arrival today/tomorrow (Turkey time), estimated departure = target minus rounded journey duration minus ten-minute margin. Future planning uses offline defaults, not current traffic or GPS. Not timetable-based future routing and not a guarantee of availability. A single optional inexact local reminder five minutes before departure replaces the previous departure reminder, can be cancelled from Plan ayarı, does not store route or coordinates, and does not survive reboot. Notification permissions and Android battery scheduling apply.
+
+Route preference: fastest discovered plan, fewest transfers among discovered plans, or stricter 500 m access/egress and 150 m transfer walking limits (straight-line distance); not a globally optimal multiobjective router. No fare comparison without verified tariffs. No bulk OSM tile downloading. Actual offline maps, real walking graph, fares, disruption feeds, accessibility, crowding, low-memory measurements and other platforms remain separate work. No version bump, release or tag. 30 MB total PSS is a target, not a verified measurement.

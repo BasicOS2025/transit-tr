@@ -1,0 +1,10 @@
+package org.transittr;
+import android.app.*;import android.content.*;import android.os.Build;
+/** One user-requested, local, inexact departure reminder; no location or destination persisted. */
+public final class DepartureReminder extends BroadcastReceiver {
+ private static final int ID=17304;
+ private static PendingIntent alarm(Context c,long departure){Intent i=new Intent(c,DepartureReminder.class).putExtra("departure",departure);return PendingIntent.getBroadcast(c,ID,i,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?0x04000000:0));}
+ public static void schedule(Context c,long at,long departure){if(at<=System.currentTimeMillis()||departure<=at)throw new IllegalArgumentException("time");((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.RTC_WAKEUP,at,alarm(c,departure));}
+ public static void cancel(Context c){PendingIntent p=alarm(c,0);((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(p);p.cancel();}
+ @SuppressWarnings("deprecation") public void onReceive(Context c,Intent i){long departure=i.getLongExtra("departure",0);if(departure<=0)return;java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("HH:mm",java.util.Locale.US);f.setTimeZone(java.util.TimeZone.getTimeZone("GMT+03:00"));String title="Hareket saati hatırlatması",body="Tahmini hareket: "+f.format(new java.util.Date(departure))+". Güncel seferleri kontrol et.";Intent open=new Intent(c,TransitActivity.class);try{if(Build.VERSION.SDK_INT>=23){Class.forName("org.transittr.ModernApproach").getMethod("postDeparture",Context.class,String.class,String.class,Intent.class).invoke(null,c,title,body,open);return;}}catch(Exception ignored){}Notification n=new Notification(android.R.drawable.ic_dialog_info,title,System.currentTimeMillis());n.flags|=Notification.FLAG_AUTO_CANCEL;n.defaults|=Notification.DEFAULT_SOUND;PendingIntent p=PendingIntent.getActivity(c,ID,open,PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?0x04000000:0));n.setLatestEventInfo(c,title,body,p);((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(ID,n);}
+}
