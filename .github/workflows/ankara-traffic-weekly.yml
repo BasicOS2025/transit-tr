@@ -1,0 +1,66 @@
+name: Ankara weekly traffic research
+on:
+  push:
+    branches: [main]
+    paths: ["tools/ankara_traffic_weekly.py", ".github/workflows/ankara-traffic-weekly.yml"]
+  schedule:
+    - cron: '7,22,37,52 3-20 * * 3'
+    - cron: '27 21 * * 3'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  synthetic-test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/ankara_traffic_weekly.py self-test
+  collect:
+    if: github.event_name == 'schedule' && github.event.schedule == '7,22,37,52 3-20 * * 3' && vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    concurrency:
+      group: ankara-bulk-sample
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - name: Collect bounded anonymous sample
+        env:
+          FEED_URL: ${{ vars.ANKARA_BULK_FEED_URL }}
+        run: |
+          echo "SAMPLE_DAY=$(TZ=Europe/Istanbul date +%F)" >> "$GITHUB_ENV"
+          python3 tools/ankara_traffic_weekly.py sample --url "$FEED_URL" --output sample.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ankara-probe-${{ env.SAMPLE_DAY }}-${{ github.run_id }}
+          path: sample.json
+          retention-days: 8
+  index:
+    if: github.event_name == 'schedule' && github.event.schedule == '27 21 * * 3' && vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download this Wednesday's anonymous samples
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          day=$(TZ=Europe/Istanbul date -d yesterday +%F)
+          echo "SAMPLE_DAY=$day" >> "$GITHUB_ENV"
+          mkdir -p samples
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false) | [.name, .workflow_run.id] | @tsv' > artifact-list.tsv
+          while IFS=$'\t' read -r name id; do
+            if [[ "$name" == "ankara-probe-$day-"* && "$id" =~ ^[0-9]+$ && "$name" =~ ^ankara-probe-[0-9-]+$ ]]; then
+              gh run download "$id" --name "$name" --dir "samples/$name"
+            fi
+          done < artifact-list.tsv
+          python3 tools/ankara_traffic_weekly.py index --input samples --day "$day" --output weekly-index.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ankara-weekly-index-${{ env.SAMPLE_DAY }}
+          path: weekly-index.json
+          retention-days: 14
