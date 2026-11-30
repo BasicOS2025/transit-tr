@@ -100,6 +100,7 @@ def index(root, day, output):
     groups = defaultdict(list)
     seen = set()
     windows = set()
+    period_coverage = defaultdict(lambda: defaultdict(int))
     for p in sorted(root.glob("**/sample.json")):
         doc=json.loads(p.read_text(encoding="utf8"))
         at=dt.datetime.fromisoformat(doc["observed_at"]).astimezone(TZ)
@@ -109,7 +110,16 @@ def index(root, day, output):
         if key in seen:
             continue
         seen.add(key)
-        windows.add(slot(at.hour))
+        period=slot(at.hour)
+        windows.add(period)
+        report=period_coverage[period]
+        report["sample_windows"]+=1
+        for key in ("target_terminals","responded_terminals","paired_terminals","requests","errors","skipped_requests"):
+            value=doc.get("coverage",{}).get(key,0)
+            if isinstance(value,int) and 0<=value<=10000:report[key]+=value
+        for key in ("active_lines","fresh_vehicles","matched_lines","matched_vehicles"):
+            value=doc.get("coverage",{}).get(key,0)
+            if isinstance(value,int) and 0<=value<=10000:report["peak_"+key]=max(report["peak_"+key],value)
         for cell in doc["cells"]:
             c=tuple(cell["cell"])
             v=float(cell["speed_kmh"])
@@ -120,6 +130,7 @@ def index(root, day, output):
     result={"schema":1,"city":"Ankara","sample_day":day,"valid_for_days":7,
             "kind":"weekly historical bus movement proxy, not live road traffic",
             "slots_observed":sorted(windows),"sample_windows":len(seen),
+            "expected_windows":72,"coverage_by_period":{period:dict(period_coverage[period]) for period in ("morning","noon","evening")},
             "cells":[{"slot":period,"cell":list(c),"speed_kmh":round(statistics.median(v),1),"windows":len(v)}
                      for (period,c),v in sorted(groups.items()) if len(v)>=3]}
     output.write_text(json.dumps(result,separators=(",",":"))+"\n",encoding="utf8")
