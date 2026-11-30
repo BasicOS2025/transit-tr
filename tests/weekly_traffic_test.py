@@ -7,8 +7,10 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"tools"))
 import ankara_traffic_weekly as traffic
+import ankara_terminal_probes as terminal
 
 class Pipeline(unittest.TestCase):
     def test_all_active_lines_pipeline(self):
@@ -51,6 +53,41 @@ class Pipeline(unittest.TestCase):
             self.assertLess(len(payload),196608)
             modified=bytearray(payload);modified[-1]^=1
             self.assertNotEqual(hashlib.sha256(modified).hexdigest(),outer["sha256"])
+
+    def test_terminal_catalogue_partition(self):
+        pairs,missing=terminal.terminals()
+        self.assertGreater(len(pairs),0)
+        self.assertEqual(len(pairs),len(set(pairs)))
+        partitions=[terminal.batch(pairs,i) for i in range(24)]
+        self.assertEqual(sorted(p for part in partitions for p in part),sorted(pairs))
+        self.assertTrue(all(len(part)<=32 for part in partitions))
+        print("Catalogue terminal pairs:",len(pairs),"missing:",len(missing))
+
+    def test_terminal_parser_and_collection(self):
+        at=dt.datetime(2026,11,25,8,7,tzinfo=traffic.TZ)
+        stamp=at.timestamp()
+        def response(offset,seconds):
+            date=(at+dt.timedelta(seconds=seconds)).isoformat()
+            return {"status":"TRUE","table":[
+                {"arac_no":str(i),"hat_no":"101","lat":"39,901",
+                 "lng":str(32.801+offset),"konum_tarihi":date} for i in range(3)
+            ]+[{"arac_no":"-","hat_no":"101","lat":39.9,"lng":32.8,"konum_tarihi":date},
+               {"arac_no":"wrong","hat_no":"999","lat":39.9,"lng":32.8,"konum_tarihi":date}]}
+        self.assertEqual(len(terminal.parse(response(0,0),"101",stamp,{})),3)
+        self.assertFalse(terminal.parse(response(0,0),"101",stamp+121,{}))
+        self.assertFalse(terminal.parse(response(0,0),"101",stamp,{(39901,32801):[(39.901,32.801)]}))
+        self.assertEqual(terminal.source_timestamp("25.11.2026 08:07:00"),stamp)
+        with tempfile.TemporaryDirectory() as d:
+            out=pathlib.Path(d)/"sample.json"
+            with patch.object(terminal.time,"sleep"),patch.object(terminal.time,"time",side_effect=[stamp,stamp+30]),patch.object(terminal.dt,"datetime",wraps=dt.datetime) as clock:
+                clock.now.return_value=at
+                replies=iter([response(0,0),response(.001,30)])
+                terminal.collect([("101","14045")],{},at,out,probe=lambda line,stop:next(replies))
+            result=json.loads(out.read_text())
+            self.assertEqual(result["coverage"]["paired_terminals"],1)
+            self.assertEqual(result["coverage"]["matched_vehicles"],3)
+            self.assertEqual(result["coverage"]["requests"],2)
+            self.assertEqual(len(result["cells"]),1)
 
     def test_reject_invalid_and_sparse(self):
         row={"id":"test","line":"test","lat":39.9,"lon":32.8,"observed_at":1000,"near_stop":False,"estimated":False}
