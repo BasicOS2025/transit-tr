@@ -40,7 +40,7 @@ jobs:
           path: smoke.json
           retention-days: 3
   collect:
-    if: github.event_name == 'schedule' && github.event.schedule == '7,22,37,52 3-20 * * 3' && (vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
+    if: github.event_name == 'schedule' && github.event.schedule == '7,22,37,52 3-20 * * 3' && (vars.ANKARA_FLEET_APPROVED == 'true' || vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     concurrency:
@@ -52,9 +52,14 @@ jobs:
         env:
           FEED_URL: ${{ vars.ANKARA_BULK_FEED_URL }}
           TERMINAL_APPROVED: ${{ vars.ANKARA_TERMINAL_PROBE_APPROVED }}
+          ANKARA_FLEET_APPROVED: ${{ vars.ANKARA_FLEET_APPROVED }}
+          ANKARA_FLEET_RPS: ${{ vars.ANKARA_FLEET_RPS }}
+          ANKARA_FLEET_WORKERS: ${{ vars.ANKARA_FLEET_WORKERS || '4' }}
         run: |
           echo "SAMPLE_DAY=$(TZ=Europe/Istanbul date +%F)" >> "$GITHUB_ENV"
-          if [[ "$TERMINAL_APPROVED" == "true" ]]; then
+          if [[ "$ANKARA_FLEET_APPROVED" == "true" ]]; then
+            python3 tools/ankara_terminal_probes.py fleet --output sample.json
+          elif [[ "$TERMINAL_APPROVED" == "true" ]]; then
             python3 tools/ankara_terminal_probes.py sample --output sample.json
           else
             python3 tools/ankara_traffic_weekly.py sample --url "$FEED_URL" --output sample.json
@@ -65,7 +70,7 @@ jobs:
           path: sample.json
           retention-days: 8
   index:
-    if: github.event_name == 'schedule' && github.event.schedule == '27 21 * * 3' && (vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
+    if: github.event_name == 'schedule' && github.event.schedule == '27 21 * * 3' && (vars.ANKARA_FLEET_APPROVED == 'true' || vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
