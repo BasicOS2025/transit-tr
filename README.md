@@ -2,16 +2,16 @@
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 <p align="center">
-  Güncel Android sürümü: [1.8.0 — Navigasyon ve Arayüz Güncellemesi](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0)
+  Güncel Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0"><strong>v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz</strong></a>
 </p>
 <p align="center">
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0">
     <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License">
   </a>
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0">
     <img src="https://img.shields.io/badge/Android-2.2%2B-3DDC84?logo=android" alt="Android">
   </a>
   <a href="https://transit-tr.vercel.app">
@@ -29,14 +29,30 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
-## 1.9.0 geliştirme / test derlemesi
+## v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz
 
-- Android OTA: açılışta otomatik kontrol, ayarlarda manuel güncellemeyi denetle / indir, kalıcı uyarı kapatma seçeneği ve APK imza/SHA-256 doğrulaması.
-- Yaklaşma ve titreşimli iniş uyarıları, olası kaçırılan otobüs için rota önerisi, yerel tarifeye bağlı son sefer/aktarma riski.
-- GPS güncellik göstergesi, güzergâh yön okları ve iyileştirilmiş çevrimdışı aktarma araması.
-- Android 6+ varsayılan 20 saniye sorgu aralığı, kademeli zoom ve sınırlı otobüs animasyonu.
+[**Android ve Wear OS APK'larını indir**](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0) · [Derleme sonuçları](https://github.com/BasicOS2025/transit-tr/actions/runs/46436745827)
 
-1.9.0 kaynak kodu ve CI test APK'ları; kalıcı üretim imzası, gerçek cihaz OTA testi ve yayın incelemesi tamamlanmadan public Release olarak kabul edilmez. Aşağıdaki indirme bağlantıları mevcut yayımlanmış sürümü göstermektedir.
+### Yeni özellikler
+
+- **OTA güncelleme:** Açılışta GitHub Releases kontrolü, Android sürümüne uygun APK seçimi, uygulama içinden indirme, SHA-256 ve imza doğrulaması.
+- **Güncelleme yönetimi:** Güncelle / Güncelleme seçenekleri, “Bir daha bu uyarıyı gösterme” kutusu ve Ayarlar → Güncellemeyi denetle / indir.
+- **Akıllı yolculuk:** Doğrulanabilir durak varış tahminine göre yaklaşma bildirimi, iniş durağına GPS yakınlığında titreşimli uyarı ve otomatik aktarma takibi.
+- **Alternatif güzergâh:** Otobüsün kaçırılmış olabileceği durumda çevrimdışı alternatif rota hesaplanır; rota değişikliği kullanıcı onayıyla yapılır.
+- **Son sefer ve aktarma uyarıları:** Geçerli yerel tarife kayıtlarına ve tahmini yolculuk/yürüme sürelerine bağlı risk bildirimi.
+- **Harita:** Güzergâh yön okları, kaynak GPS zamanına dayalı güncellik göstergesi ve iyileştirilmiş araç hareket animasyonu.
+- **Çevrimdışı navigasyon:** Yakın duraklar arasındaki aktarma araması iyileştirildi. Yerel hat-durak verileriyle rota hesaplanabilir.
+
+### Arayüz ve performans
+
+- Modern, yuvarlatılmış popup'lar ve açık/koyu/AMOLED temaya uyumlu butonlar; Android 2.2–4.4 için yerel sistem pencereleri korunur.
+- Hafif OpenStreetMap haritası, kademeli zoom, sınırlı araç animasyonu ve gereksiz çizimlerin azaltılması.
+- Android 6+ telefonlarda varsayılan 20 saniyelik canlı takip aralığı; eski Android ve saatlerde kaynak temelli aralık.
+- WebView, AndroidX veya yeni ağır arayüz kütüphanesi yok. Toplam RAM hedefi 30 MB altında; 1.9.0 için gerçek cihaz PSS ölçümü henüz doğrulanmadı.
+
+**VersionName:** `1.9.0` · **VersionCode:** `23`
+
+> OTA yalnız telefon APK'larında ve aynı imzalama sertifikasına sahip sürümler arasında çalışır. Mevcut paketlerin imza eşleşmesi ve gerçek cihaz OTA kurulumu henüz doğrulanmamıştır. Uygulamayı kaldırmadan önce desteklenen favori ve sorgu kayıtlarını yedekleyin. Navigasyon uyarıları ön planda çalışır; canlı bilgiler ve son sefer kapsamı kaynak verisine bağlıdır. Üçüncü taraf veri yayın incelemesi [henüz tamamlanmamıştır](legal/README.md).
 
 ## 1.8.0 yenilikleri
 
@@ -53,20 +69,20 @@ Rota planlama mevcut sıralı hat-durak ilişkilerine bağlıdır. Yürüme çiz
 
 | Platform | Sürüm | Paket / bağlantı |
 |---|---|---|
-| Android 2.2+ (API 8) | 1.8.0 | [Legacy APK — 5,53 MB](https://github.com/BasicOS2025/transit-tr/releases/download/1.8.0/transit-tr-v1.8.0-legacy.apk) |
-| Android 6+ (API 23) | 1.8.0 | [Modern APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/1.8.0/transit-tr-v1.8.0-modern.apk) |
-| Android 12+ (API 31) | 1.8.0 | [Android 12+ APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/1.8.0/transit-tr-v1.8.0-android12plus.apk) |
+| Android 2.2+ (API 8) | 1.9.0 | [Legacy APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-legacy.apk) |
+| Android 6+ (API 23) | 1.9.0 | [Modern APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-modern.apk) |
+| Android 12+ (API 31) | 1.9.0 | [Android 12+ APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-android12plus.apk) |
 | Web / PWA | 1.8.0 kaynak kodu | [Web uygulaması](https://transit-tr.vercel.app) · [API](#transit-tr-rest-api-v2) |
 | Android TV | 1.7.0 | [TV APK](https://github.com/BasicOS2025/transit-tr/releases/download/v1.7.0/Transit-TR-v1.7.0-android-tv.apk) |
-| Wear OS | 1.7.0 | [Wear OS APK](https://github.com/BasicOS2025/transit-tr/releases/download/v1.7.0/Transit-TR-v1.7.0-wear-os.apk) |
+| Wear OS (API 23+) | 1.9.0 | [Wear OS APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-wear.apk) |
 | iOS | 1.1 beta | [İmzasız IPA](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.1-ios) |
 | Windows 7 SP1+ | 1.0 demo | [Kurulum ve ZIP](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.0-windows) |
 
-**Wear OS 1.8.0 kaynak kodu:** Saatte bağımsız otobüs, metro, navigasyon, katalog, favoriler ve ayarlar ekranları eklendi. [Wear OS geliştirme notları](docs/WEAR-1.8.0.md). Yeni APK CI ve cihaz doğrulamasına tabidir; yukarıdaki Wear OS indirme bağlantısı mevcut yayımlanmış 1.7.0 paketine aittir. iOS, Android TV ve Windows güncellemeleri üzerinde çalışmalar devam ediyor. iOS ve Windows paketleri geliştirme aşamasındadır.
+**Wear OS 1.9.0:** Bağımsız otobüs, metro, navigasyon, katalog, favoriler ve ayarlar ekranları. [Wear OS geliştirme notları](docs/WEAR-1.8.0.md). 1.9.0 saat APK'sı yayımlandı; fiziksel saat testi henüz doğrulanmadı. Android TV, iOS, Windows ve web sürümleri ayrı geliştirilir.
 
-[1.8.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0) · [Tüm sürümler](https://github.com/BasicOS2025/transit-tr/releases)
+[1.9.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0) · [1.8.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0) · [Tüm sürümler](https://github.com/BasicOS2025/transit-tr/releases)
 
-Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza eşleşmediğinde doğrudan üzerine kurulum yapılamayabilir; kaldırmadan önce favorileri yedekleyin. Yayın varlıklarının adları ve boyutları GitHub Releases üzerinden alınmıştır; imzaları ve tüm paketlerin fiziksel cihazdaki işleyişleri bağımsız doğrulanmamıştır. Android 12+ ve modern varlıklarının boyutları aynı olduğundan paket içeriği/minSdk ayrıca kontrol edilmelidir.
+Android paketleri aynı uygulama kimliğini kullanır. Mevcut uygulamayla imza eşleşmediğinde doğrudan üzerine kurulum yapılamayabilir; kaldırmadan önce favorileri yedekleyin. Yayın varlıklarının adları ve boyutları GitHub Releases üzerinden alınmıştır; imzaları ve tüm paketlerin fiziksel cihazdaki işleyişleri bağımsız doğrulanmamıştır. Android 12+, modern ve Wear OS varlıklarının boyutları aynı, ancak GitHub SHA-256 değerleri farklıdır. Yayımlanan APK'ların paket kimlikleri, minSdk ve imzaları ayrıca doğrulanmalıdır.
 
 ## Ekran görüntüleri
 
@@ -158,7 +174,7 @@ Yeni sürümde katalog APK’dan akış halinde okunur; ilk açılışta ikinci 
 - En fazla 200 yıldızlı katalog kaydı ve 12 widget sorgusu.
 - APK yaklaşık **5,5 MB**. Android’in ART/Dalvik dosyaları ayrıca ölçülür.
 
-Android 6 emülatöründe APK, ART, veri ve önbellek dahil sistem ölçümü yaklaşık **9,75 MB**, dolu önbellek rezerviyle yaklaşık **9,83 MB** çıktı. Android 2.2 depolama testi de 10.000.000 bayt sınırının altında geçti. Bunlar test edilen emülatörlerin ölçümleridir; başka Android sürümlerinin ürettiği derlenmiş kod boyutu değişebilir. Bu değerler 1.4.0 testine aittir; 1.8.0 için yeniden ölçülmemiştir.
+Android 6 emülatöründe APK, ART, veri ve önbellek dahil sistem ölçümü yaklaşık **9,75 MB**, dolu önbellek rezerviyle yaklaşık **9,83 MB** çıktı. Android 2.2 depolama testi de 10.000.000 bayt sınırının altında geçti. Bunlar test edilen emülatörlerin ölçümleridir; başka Android sürümlerinin ürettiği derlenmiş kod boyutu değişebilir. Bu değerler 1.4.0 testine aittir; 1.9.0 için yeniden ölçülmemiştir.
 
 ## Kurulum
 
@@ -170,7 +186,7 @@ Yukarıdaki [İndir](#indir) tablosundan cihazınıza uygun paketi seçin.
 | Modern | 23 | 28 |
 | Android 12+ | 31 | 28 |
 
-Üç paket aynı `org.transittr` uygulama kimliğini kullanır. Play Store dağıtımı hazırlanmadı. CI derlemeleri test anahtarıyla imzalanır; yayımlanan APK'ların imza eşleşmesi ayrıca kontrol edilmelidir.
+Üç telefon paketi aynı `org.transittr` uygulama kimliğini kullanır. Wear OS ayrı `org.transittr.wear` paketidir. Play Store dağıtımı hazırlanmadı. CI derlemeleri test anahtarıyla imzalanır; yayımlanan APK'ların imza eşleşmesi ayrıca kontrol edilmelidir.
 
 ## Kullanım
 
@@ -294,9 +310,11 @@ $env:ANDROID_VARIANT='android12plus'
 python tools/build_android.py
 ```
 
-Çıktılar `dist/transit-tr-v1.8.0-modern.apk`, `dist/transit-tr-v1.8.0-legacy.apk` ve `dist/transit-tr-v1.8.0-android12plus.apk` olur. Test APK’sında `ANDROID_TESTS=1` kullanılır; normal derlemede bu değişken kaldırılmalıdır. `backend` ve eski `web/app.js` / `core.js` dosyaları önceki Go/PWA prototipine aittir; güncel web servisini `web-service/server.mjs` çalıştırır.
+Telefon çıktıları `dist/transit-tr-v1.9.0-modern.apk`, `dist/transit-tr-v1.9.0-legacy.apk` ve `dist/transit-tr-v1.9.0-android12plus.apk` olur. `ANDROID_VARIANT=wear` ile ayrı Wear OS paketi derlenir. Test APK’sında `ANDROID_TESTS=1` kullanılır; normal derlemede bu değişken kaldırılmalıdır. `backend` ve eski `web/app.js` / `core.js` dosyaları önceki Go/PWA prototipine aittir; güncel web servisini `web-service/server.mjs` çalıştırır.
 
 ## Testler
+
+1.9.0 için [dört Android/Wear OS CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46436745827) başarıyla tamamlandı: legacy, modern, android12plus ve wear. Çevrimdışı rota testleri ve APK sürüm/minSdk kontrolleri geçti. Yayımlanan APK'ların CI çıktılarıyla birebir eşleşmesi, kalıcı üretim imzası, gerçek cihaz OTA kurulumu ve 30 MB toplam RAM hedefi ayrıca doğrulanmalıdır.
 
 1.8.0 için [üç Android CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46274814780) başarılı oldu. Dört aktarmalı beş hatlı rota ve ters yön kontrolü sentetik ağ testinden geçti. Android 16 gerçek cihazında 1.8.0 otobüs, metro, navigasyon, katalog ve şehir seçimi ekranlarının çalıştığı yukarıdaki ekran görüntüleriyle gösterildi. Kapsamlı cihaz uyumluluğu, RAM/depolama ölçümü ve yeni web dağıtımı henüz doğrulanmadı. Önceki sürüm testleri aşağıdadır.
 
