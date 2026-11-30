@@ -89,6 +89,43 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(result["coverage"]["requests"],2)
             self.assertEqual(len(result["cells"]),1)
 
+    def test_full_fleet_snapshot(self):
+        pairs,missing=terminal.terminals()
+        self.assertFalse(missing)
+        groups=terminal.terminal_groups(pairs)
+        self.assertEqual(sum(len(lines) for lines in groups.values()),len(pairs))
+        at=dt.datetime(2026,11,25,8,7,tzinfo=traffic.TZ)
+        stamp=at.timestamp()
+        def docs(offset,seconds):
+            snapshot={}
+            for stop,lines in groups.items():
+                rows=[{"arac_no":line+":"+str(i),"hat_no":line,"lat":39.901,
+                       "lng":32.801+offset,"konum_tarihi":(at+dt.timedelta(seconds=seconds)).isoformat()}
+                      for line in sorted(lines) for i in range(3)]
+                snapshot[stop]=terminal.parse_terminal({"status":"TRUE","table":rows},lines,stamp+seconds,{})
+            return snapshot
+        first,second=docs(0,0),docs(.001,60)
+        with tempfile.TemporaryDirectory() as d:
+            output=pathlib.Path(d)/"sample.json"
+            coverage=terminal.fleet_result(groups,first,second,at,output)
+            self.assertEqual(coverage["target_lines"],len(pairs))
+            self.assertEqual(coverage["paired_terminals"],len(groups))
+            self.assertEqual(coverage["matched_vehicles"],len(pairs)*3)
+            self.assertEqual(coverage["requests"],len(groups)*2)
+            self.assertNotIn("arac_no",output.read_text())
+            self.assertGreater(len(json.loads(output.read_text())["cells"]),0)
+            with self.assertRaises(ValueError):
+                terminal.fleet_result(groups,first,{},at,output)
+        print("Full fleet mock snapshot:",len(pairs),"lines,",len(groups),"terminals,",len(pairs)*3,"vehicles")
+
+    def test_fleet_pair_dedup(self):
+        a=("101",39.9,32.8,1000)
+        b=("101",39.9,32.801,1030)
+        c=("101",39.9,32.802,1060)
+        first,second=terminal.fleet_merge({"11111":{"bus":a},"22222":{"bus":b}},{"11111":{"bus":b},"22222":{"bus":c}})
+        self.assertEqual(first,{"bus":b})
+        self.assertEqual(second,{"bus":c})
+
     def test_reject_invalid_and_sparse(self):
         row={"id":"test","line":"test","lat":39.9,"lon":32.8,"observed_at":1000,"near_stop":False,"estimated":False}
         for bad in (dict(row,near_stop=True),dict(row,estimated=True),dict(row,observed_at=800),dict(row,observed_at=1001),dict(row,lat=0)):
