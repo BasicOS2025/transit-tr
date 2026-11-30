@@ -2,11 +2,16 @@ name: Ankara weekly traffic research
 on:
   push:
     branches: [main]
-    paths: ["tools/ankara_traffic_weekly.py", ".github/workflows/ankara-traffic-weekly.yml"]
+    paths: ["tools/ankara_traffic_weekly.py", "tools/ankara_terminal_probes.py", ".github/workflows/ankara-traffic-weekly.yml"]
   schedule:
     - cron: '7,22,37,52 3-20 * * 3'
     - cron: '27 21 * * 3'
   workflow_dispatch:
+    inputs:
+      terminal_smoke:
+        description: 'Approved one-line real EGO data smoke test (two requests maximum)'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -18,10 +23,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python3 tools/ankara_traffic_weekly.py self-test
-  collect:
-    if: github.event_name == 'schedule' && github.event.schedule == '7,22,37,52 3-20 * * 3' && vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''
+      - run: python3 tools/ankara_terminal_probes.py plan
+  terminal-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.terminal_smoke && vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    concurrency:
+      group: ankara-bulk-sample
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/ankara_terminal_probes.py smoke --output smoke.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ankara-terminal-smoke-${{ github.run_id }}
+          path: smoke.json
+          retention-days: 3
+  collect:
+    if: github.event_name == 'schedule' && github.event.schedule == '7,22,37,52 3-20 * * 3' && (vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     concurrency:
       group: ankara-bulk-sample
       cancel-in-progress: false
@@ -30,16 +51,21 @@ jobs:
       - name: Collect bounded anonymous sample
         env:
           FEED_URL: ${{ vars.ANKARA_BULK_FEED_URL }}
+          TERMINAL_APPROVED: ${{ vars.ANKARA_TERMINAL_PROBE_APPROVED }}
         run: |
           echo "SAMPLE_DAY=$(TZ=Europe/Istanbul date +%F)" >> "$GITHUB_ENV"
-          python3 tools/ankara_traffic_weekly.py sample --url "$FEED_URL" --output sample.json
+          if [[ "$TERMINAL_APPROVED" == "true" ]]; then
+            python3 tools/ankara_terminal_probes.py sample --output sample.json
+          else
+            python3 tools/ankara_traffic_weekly.py sample --url "$FEED_URL" --output sample.json
+          fi
       - uses: actions/upload-artifact@v5
         with:
           name: ankara-probe-${{ env.SAMPLE_DAY }}-${{ github.run_id }}
           path: sample.json
           retention-days: 8
   index:
-    if: github.event_name == 'schedule' && github.event.schedule == '27 21 * * 3' && vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''
+    if: github.event_name == 'schedule' && github.event.schedule == '27 21 * * 3' && (vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
