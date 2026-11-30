@@ -11,7 +11,7 @@ public final class JourneyPlanner {
  }
  static final class Label{final int id;final double seconds;final Label previous;final Line line;final int from,to;Label(int id,double t,Label p,Line l,int a,int b){this.id=id;seconds=t;previous=p;line=l;from=a;to=b;}}
  public static final class Leg{public final String code,name;public final boolean rail;public double waitSeconds,rideSeconds,meters;public final ArrayList<JourneyData.Station> stops=new ArrayList<JourneyData.Station>();Leg(Line l){code=l.code;name=l.name;rail=l.rail;}}
- public static final class Plan{public final ArrayList<Leg> legs=new ArrayList<Leg>();public double seconds,walkMeters,rideMeters,waitSeconds,rideSeconds,walkSeconds,transferSeconds; public double totalMeters(){return walkMeters+rideMeters;}public int transfers;public JourneyData.Station origin,destination;}
+ public static final class Plan{public final ArrayList<Leg> legs=new ArrayList<Leg>();public double seconds,walkMeters,rideMeters,waitSeconds,rideSeconds,walkSeconds,transferSeconds; public double totalMeters(){return walkMeters+rideMeters;}public int transfers;public boolean historicalTraffic;public JourneyData.Station origin,destination;}
  public static boolean valid(JourneyData.Station s){return s!=null&&s.lat>=35&&s.lat<=43&&s.lon>=25&&s.lon<=45;}
  public static double distance(JourneyData.Station a,JourneyData.Station b){double x=(a.lon-b.lon)*Math.cos((a.lat+b.lat)*Math.PI/360),y=a.lat-b.lat;return Math.sqrt(x*x+y*y)*111195;}
  static void put(HashMap<Integer,Label> map,Label v){Integer key=Integer.valueOf(v.id);Label old=map.get(key);if(old==null||v.seconds<old.seconds)map.put(key,v);}
