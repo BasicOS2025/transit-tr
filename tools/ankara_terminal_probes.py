@@ -83,8 +83,8 @@ def batch(pairs,slot):
     if len(selected)>32:raise ValueError("batch exceeds approved bounded design")
     return selected
 
-def parse(doc,line,now,grid):
-    if not isinstance(doc,dict) or str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>100:
+def parse(doc,line,now,grid,max_rows=100):
+    if not isinstance(doc,dict) or str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>max_rows:
         raise ValueError("EGO response schema/status")
     result={}
     for row in doc["table"]:
@@ -177,11 +177,11 @@ def terminal_groups(pairs):
     return dict(sorted(groups.items()))
 
 def parse_terminal(doc,lines,now,grid):
-    if not isinstance(doc,dict) or str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>100:
-        raise ValueError("EGO response schema/status or possible truncation")
+    if not isinstance(doc,dict) or str(doc.get("status","")).upper()!="TRUE" or not isinstance(doc.get("table"),list) or len(doc["table"])>1000:
+        raise ValueError("EGO multi-line response schema/status or size")
     rows={}
     for line in sorted(lines):
-        for ident,fix in parse(doc,line,now,grid).items():
+        for ident,fix in parse(doc,line,now,grid,max_rows=1000).items():
             old=rows.get(ident)
             if old is None or fix[3]>old[3]:rows[ident]=fix
     return rows
