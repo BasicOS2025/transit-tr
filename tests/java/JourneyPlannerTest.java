@@ -23,6 +23,7 @@ public class JourneyPlannerTest {
   if(ArrivalPlan.leaveAt(midnight,601)!=midnight-21*60000L||ArrivalPlan.leaveAt(midnight,Double.NaN)!=-1||ArrivalPlan.future(midnight,midnight))throw new AssertionError("arrival time estimate");
   JourneyData.Station distant=new JourneyData.Station("origin",39.9,32.792);
   if(JourneyPlanner.find(options,distant,options.stops.get(2),JourneyPlanner.DEFAULT_COSTS,500,150).size()!=0||JourneyPlanner.find(options,distant,options.stops.get(2)).isEmpty())throw new AssertionError("walking preference");
+  StringBuilder csv=new StringBuilder("hour,mon,tue,wed,thu,fri,sat,sun\n");for(int hour=0;hour<24;hour++){csv.append(hour);for(int day=0;day<7;day++)csv.append(hour==8?",30":",15");csv.append("\n");}HistoricalTraffic history=HistoricalTraffic.parse(csv.toString());long at=ArrivalPlan.target(1796040000000L,1,8,0);if(history.minutesAt(at)!=30||history.factor(at)<=1||history.factor(at)>1.5||history.factor(at+3600000)!=1)throw new AssertionError("historical traffic hour");JourneyPlanner.Plan hp=JourneyPlanner.find(options,options.stops.get(1),options.stops.get(2),traffic).get(0);double before=hp.seconds;history.adjust(hp,at);if(!hp.historicalTraffic||hp.seconds!=before)throw new AssertionError("rail unaffected");boolean invalid=false;try{HistoricalTraffic.parse("0,1");}catch(IllegalArgumentException e){invalid=true;}if(!invalid)throw new AssertionError("incomplete profile");
   System.out.println("JourneyPlanner: four transfers and directed routing OK");
  }
 }

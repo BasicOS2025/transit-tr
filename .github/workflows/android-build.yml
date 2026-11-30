@@ -41,7 +41,7 @@ jobs:
       - name: Check offline route planning
         run: |
           mkdir -p "$RUNNER_TEMP/planner-test"
-          javac -d "$RUNNER_TEMP/planner-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/BusMotion.java android-legacy/src/org/transittr/MapAnimation.java android-legacy/src/org/transittr/TrackingInterval.java android-legacy/src/org/transittr/UpdateVersion.java android-legacy/src/org/transittr/JourneyWarnings.java android-legacy/src/org/transittr/ArrivalPlan.java tests/java/JourneyPlannerTest.java
+          javac -d "$RUNNER_TEMP/planner-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/BusMotion.java android-legacy/src/org/transittr/MapAnimation.java android-legacy/src/org/transittr/TrackingInterval.java android-legacy/src/org/transittr/UpdateVersion.java android-legacy/src/org/transittr/JourneyWarnings.java android-legacy/src/org/transittr/ArrivalPlan.java android-legacy/src/org/transittr/HistoricalTraffic.java tests/java/JourneyPlannerTest.java
           java -cp "$RUNNER_TEMP/planner-test" org.transittr.JourneyPlannerTest
       - name: Install Android tools
         shell: bash
