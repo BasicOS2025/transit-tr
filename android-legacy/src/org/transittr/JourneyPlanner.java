@@ -29,6 +29,8 @@ public final class JourneyPlanner {
   }
   if(!valid(previous))return -1;return boardingReady(at,distance(previous,p.destination),false);
  }
+ /** Compare complete remaining trip estimates, only switch before boarding on fresh alternative data. */
+ public static boolean worthwhileSwitch(double current,double alternative,boolean fresh,long sinceSwitch){return fresh&&sinceSwitch>=180000L&&!Double.isNaN(current)&&!Double.isInfinite(current)&&!Double.isNaN(alternative)&&!Double.isInfinite(alternative)&&alternative>=0&&current-alternative>=120&&alternative<=current*.85;}
  public static boolean valid(JourneyData.Station s){return s!=null&&s.lat>=35&&s.lat<=43&&s.lon>=25&&s.lon<=45;}
  public static double distance(JourneyData.Station a,JourneyData.Station b){double x=(a.lon-b.lon)*Math.cos((a.lat+b.lat)*Math.PI/360),y=a.lat-b.lat;return Math.sqrt(x*x+y*y)*111195;}
  static void put(HashMap<Integer,Label> map,Label v){Integer key=Integer.valueOf(v.id);Label old=map.get(key);if(old==null||v.seconds<old.seconds)map.put(key,v);}
