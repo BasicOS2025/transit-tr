@@ -172,7 +172,7 @@ public final class RouteJourneyScreen implements LocationListener {
   if(rail||destination<0||board<0||(!waitingForBoard()&&!active)){exitEta.setVisibility(View.GONE);return;}
   exitEta.setVisibility(View.VISIBLE);long now=SystemClock.elapsedRealtime(),live=liveExitSeconds();
   if(live>=0&&(active?ridingBus.length()>0:candidateBus.length()>0&&candidateBoardAt>=readyElapsed()&&exitAt>=candidateBoardAt)){
-   exitEta.setText("İniş: "+clock(System.currentTimeMillis()+live*1000L)+" · "+duration(live)+" kaldı · API tahmini · "+Math.max(0,(now-exitSampleAt)/1000)+" sn önce");return;}
+   exitEta.setText("İniş: "+clock(System.currentTimeMillis()+live*1000L)+" · "+duration(live)+" kaldı · Canlı tahmin · "+Math.max(0,(now-exitSampleAt)/1000)+" sn önce");return;}
   long ride=modelMinutes(active?current:board);if(ride<0){exitEta.setText("İniş tahmini alınamadı");return;}
   long depart=now;String label="yerel yolculuk tahmini";
   if(!active){if(freshWait()){depart=waitAt+liveWait*1000L;label="API biniş + yerel süre";}else if(localDeparture>=readyWall()){depart=now+localDeparture-System.currentTimeMillis();label="yerel tarife + süre";}else if(planned!=null&&plannedIndex>=0){depart=readyElapsed()+Math.round(planned.legs.get(plannedIndex).waitSeconds*1000);label="varsayım";}else{exitEta.setText("İniş saati için biniş verisi bekleniyor");return;}}
