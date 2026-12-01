@@ -12,6 +12,10 @@ on:
         description: 'Approved one-line real EGO data smoke test (two requests maximum)'
         type: boolean
         default: false
+      fleet_smoke:
+        description: 'Approved full-terminal live test; no production publication'
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -38,6 +42,26 @@ jobs:
         with:
           name: ankara-terminal-smoke-${{ github.run_id }}
           path: smoke.json
+          retention-days: 3
+  fleet-smoke:
+    if: github.event_name == 'workflow_dispatch' && inputs.fleet_smoke && vars.ANKARA_FLEET_APPROVED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    concurrency:
+      group: ankara-bulk-sample
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test approved live fleet without publishing
+        env:
+          ANKARA_FLEET_APPROVED: ${{ vars.ANKARA_FLEET_APPROVED }}
+          ANKARA_FLEET_RPS: ${{ vars.ANKARA_FLEET_RPS }}
+          ANKARA_FLEET_WORKERS: ${{ vars.ANKARA_FLEET_WORKERS || '4' }}
+        run: python3 tools/ankara_terminal_probes.py fleet-smoke --output fleet-smoke.json
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ankara-fleet-smoke-${{ github.run_id }}
+          path: fleet-smoke.json
           retention-days: 3
   collect:
     if: github.event_name == 'schedule' && github.event.schedule == '7,22,37,52 3-20 * * 3' && (vars.ANKARA_FLEET_APPROVED == 'true' || vars.ANKARA_TERMINAL_PROBE_APPROVED == 'true' || (vars.ANKARA_PROBE_APPROVED == 'true' && vars.ANKARA_BULK_FEED_URL != ''))
