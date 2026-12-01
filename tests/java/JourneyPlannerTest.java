@@ -75,6 +75,13 @@ public class JourneyPlannerTest {
   if(JourneyPlanner.destinationArrival(full,0,leaveBus,leaveBus+10000L)!=leaveBus+840000L)throw new AssertionError("Ignore unreachable metro");
   if(JourneyPlanner.destinationArrival(full,1,leaveBus,-1)!=leaveBus)throw new AssertionError("Destination after last leg");
   System.out.println("PASS: door-to-door ETA, reachable transfer and missed train fallback");
+  JourneyData.Station wa=new JourneyData.Station("Start",39.9,32.80),wb=new JourneyData.Station("Corner",39.9,32.803),wc=new JourneyData.Station("End",39.903,32.803);
+  WalkGuide guide=new WalkGuide();guide.points.add(wa);guide.points.add(wb);guide.points.add(wc);guide.turns.add(new WalkGuide.Turn(wb,WalkGuide.instruction("turn","left","Sokak",0)));guide.seconds=500;guide.routed=true;guide.prepare();
+  WalkGuide.Progress beforeTurn=guide.progress(wa,0),afterTurn=guide.progress(wb,beforeTurn.along);
+  if(!beforeTurn.instruction.contains("Sola dön")||beforeTurn.remaining<=afterTurn.remaining||afterTurn.seconds>=beforeTurn.seconds)throw new AssertionError("Walking turn and progress");
+  WalkGuide.Progress endWalk=guide.progress(wc,afterTurn.along);if(endWalk.remaining>1||endWalk.seconds>1)throw new AssertionError("Final pedestrian arrival");
+  if(WalkGuide.direct(wa,wc).routed)throw new AssertionError("Offline direct guide is not a routed path");
+  System.out.println("PASS: pedestrian route, turn instructions, GPS progress, final arrival and honest offline fallback");
   System.out.println("JourneyPlanner: unlimited mixed transfers and directed routing OK");
  }
 }
