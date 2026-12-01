@@ -13,5 +13,5 @@ public final class EgoRealtime {
   Collections.sort(out.rows,new Comparator<JourneyData.Vehicle>(){public int compare(JourneyData.Vehicle a,JourneyData.Vehicle b){return a.etaSeconds<b.etaSeconds?-1:a.etaSeconds>b.etaSeconds?1:0;}});
   int age=root.optInt("snapshotAgeSeconds",-1);out.sourceAgeSeconds=age;out.message="Dakikalar EGO Cepte'nin durak için hesapladığı tahminlerdir."+(age>=0?" Kaynak görüntüsünün yaşı: "+age+" sn.":"");if(out.rows.isEmpty())out.emptyMessage="EGO bu durak için yaklaşan araç tahmini döndürmedi.";return out;
  }catch(JSONException e){throw new IOException("EGO varış yanıtı okunamadı");}}
- public static JourneyData.Snapshot query(String stop,String filter,JourneyData.Snapshot gps)throws IOException{if(!stop.matches("[0-9]{5}"))throw new IOException("5 haneli durak gerekli");return parse(ApiHttp.get("https://egocptngapi.ego.gov.tr/api/arrivals?stopId="+stop),filter,gps);}
+ public static JourneyData.Snapshot query(String stop,String filter,JourneyData.Snapshot gps)throws IOException{if(!stop.matches("[0-9]{5}"))throw new IOException("5 haneli durak gerekli");JourneyData.Snapshot out=parse(ApiHttp.get("https://egocptngapi.ego.gov.tr/api/arrivals?stopId="+stop),filter,gps);for(JourneyData.Vehicle v:out.rows)v.arrivalStop=stop;return out;}
 }
