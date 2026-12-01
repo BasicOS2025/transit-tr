@@ -62,7 +62,7 @@ if (source/'res').exists():
   widget.write_text(widget.read_text(encoding='utf-8').replace('/>','android:resizeMode="horizontal|vertical" android:minResizeWidth="180dp" android:minResizeHeight="50dp" />'),encoding='utf-8')
  resources+=['-S',res]
 run(bt/('aapt'+exe),'package','-f','-0','dbz','-M',manifest,'-I',modern_jar if modern else jar,*resources,'-F',unsigned)
-with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED) as z:z.write(dex/'classes.dex','classes.dex')
+with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED,compresslevel=9) as z:z.write(dex/'classes.dex','classes.dex')
 aligned=work/'aligned.apk';run(bt/('zipalign'+exe),'-f','4',unsigned,aligned)
 version=re.search(r'android:versionName="([^"]+)"',text).group(1)
 apk=dist/('transit-tr-v'+version+'-'+('tests' if tests_mode else 'wear' if wear else 'tv' if tv else 'android12plus' if android12plus else 'modern' if modern else 'legacy')+'.apk');minimum='31' if android12plus else '23' if modern else '8'
