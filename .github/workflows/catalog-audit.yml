@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Validate collector syntax
         run: python3 -m py_compile tools/catalog_refresh.py
+      - name: Probe public search and route directions
+        run: python3 -u tools/catalog_api_smoke.py | tee catalogue-smoke.txt
       - name: Check provider route coverage
         shell: bash
         run: |
@@ -29,6 +31,8 @@ jobs:
         uses: actions/upload-artifact@v5
         with:
           name: catalogue-audit
-          path: catalogue-audit.txt
+          path: |
+            catalogue-audit.txt
+            catalogue-smoke.txt
           if-no-files-found: warn
           retention-days: 14
