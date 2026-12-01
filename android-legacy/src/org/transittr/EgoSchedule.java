@@ -43,6 +43,20 @@ public final class EgoSchedule {
    }
   }catch(Exception ignored){}
  }
+ /** Estimate stop time from cached terminal timetable and ordered stops; not a live prediction. */
+ public static long nextStopDeparture(Context context,String line,String stop,long now){
+  try{
+   JSONObject value=cached(context,line);if(value==null)return -1;
+   JSONArray stops=value.getJSONArray("stops");int index=-1;for(int i=0;i<stops.length();i++)if(stop.equals(stops.getJSONObject(i).getString("code"))){if(index>=0)return -1;index=i;}
+   int trip=value.optInt("duration_minutes",0);if(index<0||stops.length()<2||trip<=0||trip>1440||index==stops.length()-1)return -1;
+   long offset=Math.round(trip*60.0*index/(stops.length()-1));long best=-1;
+   Calendar midnight=Calendar.getInstance(TimeZone.getTimeZone("GMT+03:00"));midnight.setTimeInMillis(now);midnight.set(Calendar.HOUR_OF_DAY,0);midnight.set(Calendar.MINUTE,0);midnight.set(Calendar.SECOND,0);midnight.set(Calendar.MILLISECOND,0);
+   for(int d=-1;d<=1;d++){Calendar date=(Calendar)midnight.clone();date.add(Calendar.DATE,d);int weekday=date.get(Calendar.DAY_OF_WEEK);JSONArray times=value.getJSONArray("days").getJSONArray(weekday==Calendar.SATURDAY?1:weekday==Calendar.SUNDAY?2:0);
+    for(int i=0;i<times.length();i++){String t=times.getString(i);if(!t.matches("[0-9]{2}:[0-9]{2}"))continue;int h=Integer.parseInt(t.substring(0,2)),m=Integer.parseInt(t.substring(3,5));if(h>=24||m>=60)continue;long at=date.getTimeInMillis()+(h*3600L+m*60L+offset)*1000L;if(at>=now&&at-now<=86400000L&&(best<0||at<best))best=at;}
+   }
+   return best;
+  }catch(Exception ignored){return -1;}
+ }
  public static String description(JSONObject value,int day)throws IOException{
   try{JSONArray entries=value.getJSONArray("days").getJSONArray(day);StringBuilder text=new StringBuilder(new String[]{"Hafta içi","Cumartesi","Pazar"}[day]+"\n"+value.optString("name")).append("\n\n");for(int i=0;i<entries.length();i++)text.append(entries.getString(i)).append('\n');if(entries.length()==0)text.append("Kaynak bu gün için saat yayımlamıyor.");return text.toString();}catch(JSONException e){throw new IOException("Saat sütunu okunamadı");}
  }
