@@ -2,7 +2,7 @@
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 <p align="center">
-  Güncel Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0"><strong>v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz</strong></a>
+  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0"><strong>v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz</strong></a>
 </p>
 <p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/releases">
@@ -33,6 +33,20 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
   </a>
 </p>
 
+
+## v2.0.0 — Kapsamlı ulaşım güncellemesi (sürüm adayı)
+
+**VersionName:** `2.0.0` · **VersionCode:** `24`
+
+- Navigasyon, aktarma takibi ve alternatif güzergâh geliştirmeleri; GPS ve mevcut doğrulanmış hat-durak ilişkileri kullanılır.
+- Keşfet ekranında konuma dayalı çevre araması ve navigasyon bağlantıları.
+- Katalogda mevcut belediye sağlayıcılarından sıralı durak ayrıntısı; genişletilmiş şehir ve hat araması.
+- Ankara trafik verisinin haftalık toplanması ve OTA veri dağıtımı için altyapı; tam filo kapsamı ve gerçek trafik katmanı henüz doğrulanmadı.
+- Kayseri resmi hat sayfaları için çift yönlü katalog denetimi eklendi; tam Kayseri kataloğu henüz APK içinde değildir.
+- Android 2.2+, 6+, 12+ ve Wear OS için ayrı APK derlemeleri; yeni kalıcı imza sertifikası doğrulaması. Önceki imzadan geçişte bir kez temiz kurulum gerekebilir; önce desteklenen kayıtları yedekleyin.
+- RAM hedefi 30 MB altında; bu sürümün fiziksel cihaz ölçümü henüz doğrulanmadı.
+
+**Yayın durumu:** v2.0.0 derleme ve imzalama aşamasındadır; aşağıdaki indirme tablosu son yayımlanan sürümleri gösterir. Web/PWA, iOS, Windows ve Android TV için yeni bir 2.0.0 paketi bu Android derlemesinin parçası değildir.
 
 ## v1.9.0 — OTA, Akıllı Navigasyon ve Modern Arayüz
 
