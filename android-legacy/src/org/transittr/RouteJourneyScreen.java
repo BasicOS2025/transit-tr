@@ -21,7 +21,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private final Handler main=new Handler();
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  private final OsmMapView map;
- private final TextView heading,remaining,detail,phase,summaryWalk,summaryWait,summaryRide,exitEta;private final LinearLayout metrics;private final ProgressBar progress;private boolean expanded;
+ private final TextView heading,remaining,detail,phase,summaryWalk,summaryWait,summaryRide,exitEta,destinationEta;private final LinearLayout metrics;private final ProgressBar progress;private boolean expanded;
  private final Button boardButton,destButton,startButton,nextButton,originButton,targetButton;private final LinearLayout manualSelectors;
  private int plannedIndex=-1,boardingHits;private long waitAt,liveWait=-1,waitRequestedAt,arrivedAt,trafficCheckedAt;private boolean waitPending,trafficPending,manualWaiting;private String candidateBus="",ridingBus="";private long candidateBoardAt=-1,exitAt=-1,exitSampleAt,exitRequestedAt;private boolean exitPending;private long localDeparture=-1,boardingReadyElapsed,previewRequestedAt,previewDeparture=-1,previewReady;private boolean previewPending;private String previewSource="";private String localWaitSource="";private int waitToken;private String suggestedRoute="";private double distanceToBoard=-1;private JourneyData.Station originPlace,targetPlace;private JourneyPlanner.Plan planned;private boolean locatingOrigin;private long arrivalTarget;private int routePreference;private Button planOptions;
  private final LocationManager locations;
@@ -57,7 +57,7 @@ public final class RouteJourneyScreen implements LocationListener {
   phase=text("ROTA PLANLA",11,theme.blue);phase.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(phase);
   if(!watch){final TextView toggle=text("Ayrıntılar ⌄",12,theme.blue);toggle.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);panel.addView(toggle,new LinearLayout.LayoutParams(-1,dp(32)));toggle.setOnClickListener(new View.OnClickListener(){public void onClick(View v){expanded=!expanded;detail.setMaxLines(expanded?9:3);toggle.setText(expanded?"Ayrıntıları daralt ⌃":"Ayrıntılar ⌄");}});}
   
-  remaining=text("— durak · — dk",24,theme.ink);remaining.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(remaining);exitEta=text("",14,theme.ink);exitEta.setVisibility(View.GONE);panel.addView(exitEta);
+  remaining=text("— durak · — dk",24,theme.ink);remaining.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(remaining);exitEta=text("",14,theme.ink);exitEta.setVisibility(View.GONE);panel.addView(exitEta);destinationEta=text("",13,theme.muted);destinationEta.setVisibility(View.GONE);panel.addView(destinationEta);
   metrics=new LinearLayout(a);metrics.setOrientation(watch?1:0);panel.addView(metrics,new LinearLayout.LayoutParams(-1,-2));summaryWalk=metric(metrics,"Yürüme");summaryWait=metric(metrics,"Bekleme");summaryRide=metric(metrics,"Araç içi");metrics.setVisibility(View.GONE);
   progress=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);progress.setVisibility(View.GONE);panel.addView(progress,new LinearLayout.LayoutParams(-1,dp(8)));
   detail=text("Başlangıç ve hedef seç; uygun hatları bul.",13,theme.muted);detail.setMaxLines(watch?10:3);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setPadding(0,dp(4),0,dp(4));panel.addView(detail);
@@ -172,11 +172,29 @@ public final class RouteJourneyScreen implements LocationListener {
   if(rail||destination<0||board<0||(!waitingForBoard()&&!active)){exitEta.setVisibility(View.GONE);return;}
   exitEta.setVisibility(View.VISIBLE);long now=SystemClock.elapsedRealtime(),live=liveExitSeconds();
   if(live>=0&&(active?ridingBus.length()>0:candidateBus.length()>0&&candidateBoardAt>=readyElapsed()&&exitAt>=candidateBoardAt)){
-   exitEta.setText("İniş: "+clock(System.currentTimeMillis()+live*1000L)+" · "+duration(live)+" kaldı · API tahmini");return;}
+   exitEta.setText("İniş: "+clock(System.currentTimeMillis()+live*1000L)+" · "+duration(live)+" kaldı · API tahmini · "+Math.max(0,(now-exitSampleAt)/1000)+" sn önce");return;}
   long ride=modelMinutes(active?current:board);if(ride<0){exitEta.setText("İniş tahmini alınamadı");return;}
   long depart=now;String label="yerel yolculuk tahmini";
   if(!active){if(freshWait()){depart=waitAt+liveWait*1000L;label="API biniş + yerel süre";}else if(localDeparture>=readyWall()){depart=now+localDeparture-System.currentTimeMillis();label="yerel tarife + süre";}else if(planned!=null&&plannedIndex>=0){depart=readyElapsed()+Math.round(planned.legs.get(plannedIndex).waitSeconds*1000);label="varsayım";}else{exitEta.setText("İniş saati için biniş verisi bekleniyor");return;}}
   long total=Math.max(0,(depart-now+999)/1000)+ride*60;exitEta.setText("İniş: "+clock(System.currentTimeMillis()+total*1000L)+" · "+duration(total)+" kaldı · "+label);
+ }
+ private long currentExitWall(){
+  long now=System.currentTimeMillis(),elapsed=SystemClock.elapsedRealtime(),live=liveExitSeconds();
+  if(!rail&&live>=0&&(active?ridingBus.length()>0:candidateBus.length()>0&&candidateBoardAt>=readyElapsed()&&exitAt>=candidateBoardAt))return now+live*1000L;
+  long ride=modelMinutes(active?current:board);if(ride<0)return -1;
+  long depart=now;if(!active){if(freshWait())depart=now+Math.max(0,waitAt+liveWait*1000L-elapsed);else if(localDeparture>=readyWall())depart=localDeparture;else if(planned!=null&&plannedIndex>=0)depart=readyWall()+(long)Math.ceil(planned.legs.get(plannedIndex).waitSeconds*1000);else return -1;}
+  return depart+ride*60000L;
+ }
+ private void renderDestinationEta(){
+  if(planned==null||plannedIndex<0||(!active&&!waitingForBoard())){destinationEta.setVisibility(View.GONE);return;}
+  destinationEta.setVisibility(View.VISIBLE);long exit=currentExitWall(),now=System.currentTimeMillis(),next=-1;int index=planned.nextLeg(plannedIndex);
+  if(index>=0&&active&&hasNextMetro()){long ready=metroReady();if(ready>=0&&previewDeparture>=ready&&Math.abs(ready-previewReady)<=120000)next=previewDeparture;}
+  long arrival=JourneyPlanner.destinationArrival(planned,plannedIndex,exit,next);
+  if(arrival<now){destinationEta.setText("Hedef varış tahmini hesaplanıyor…");return;}
+  String label="Hedef: "+planned.destination.name+" · "+clock(arrival)+" · ≈ "+((arrival-now+59999)/60000)+" dk";
+  if(index>=0){JourneyPlanner.Leg leg=planned.legs.get(index);label+="\nSıradaki aktarma: "+leg.code+" · "+leg.stops.get(0).name;}
+  if(arrivalTarget>0){long diff=arrival-arrivalTarget;label+="\nHedef saate göre "+(diff>0?"≈ "+((diff+59999)/60000)+" dk gecikme":"≈ "+((-diff)/60000)+" dk pay");}
+  destinationEta.setText(label+" · tahmini");
  }
  private JourneyData.Snapshot exitSnapshot(String stop,String line,String direction)throws Exception{
   if(city==0)return EgoRealtime.query(stop,line,null);
@@ -233,7 +251,7 @@ public final class RouteJourneyScreen implements LocationListener {
    n.flags|=Notification.FLAG_AUTO_CANCEL;n.defaults|=Notification.DEFAULT_SOUND;((NotificationManager)activity.getSystemService(Context.NOTIFICATION_SERVICE)).notify(17303,n);
   }catch(Exception ignored){}
  }
- private void render(){updateMetrics();renderExitEta();manualSelectors.setVisibility(route!=null&&planned==null?View.VISIBLE:View.GONE);heading.setText(lineName.length()==0?"Nereye gidiyorsun?":lineName);boardButton.setText(board<0?"Biniş durağı":stops.get(board).name);destButton.setText(destination<0?"İniş durağı":stops.get(destination).name);boardButton.setEnabled(!active);destButton.setEnabled(!active);startButton.setText(active?"Yolculuğu bitir":waitingForBoard()?"Bindim · başlat":"Yolculuğu başlat");startButton.setEnabled(board>=0&&destination>=0);nextButton.setEnabled(active||waitingForBoard()&&arrivedAt==0);nextButton.setText(AppLanguage.text(activity,active?"Durağı geçtim":rail?"İstasyondayım":"Duraktayım"));
+ private void render(){updateMetrics();renderExitEta();renderDestinationEta();manualSelectors.setVisibility(route!=null&&planned==null?View.VISIBLE:View.GONE);heading.setText(lineName.length()==0?"Nereye gidiyorsun?":lineName);boardButton.setText(board<0?"Biniş durağı":stops.get(board).name);destButton.setText(destination<0?"İniş durağı":stops.get(destination).name);boardButton.setEnabled(!active);destButton.setEnabled(!active);startButton.setText(active?"Yolculuğu bitir":waitingForBoard()?"Bindim · başlat":"Yolculuğu başlat");startButton.setEnabled(board>=0&&destination>=0);nextButton.setEnabled(active||waitingForBoard()&&arrivedAt==0);nextButton.setText(AppLanguage.text(activity,active?"Durağı geçtim":rail?"İstasyondayım":"Duraktayım"));
   if(board<0||destination<0){if(planned!=null&&plannedIndex<0){remaining.setText(km(planned.totalMeters())+" · ≈ "+duration(planned.seconds));detail.setText("Yürüyüş "+duration(planned.walkSeconds)+" · Bekleme "+duration(planned.waitSeconds)+" · Araç "+duration(planned.rideSeconds));startButton.setText("Rotayı başlat");startButton.setEnabled(true);return;}remaining.setText("— durak · — dk");detail.setText("Başlangıç ve hedef seç veya manuel hat aç.");return;}
   int from=active||arrivalSent?current:board;int left=Math.abs(destination-from);long minutes=estimateMinutes(from);remaining.setText(left+" durak · "+(minutes<0?"—":minutes==0?"0 dk":"≈ "+minutes+" dk"));
   String status=active?(fix!=null&&System.currentTimeMillis()-lastFix<15000?"GPS yakınlık takibi":clockProgress&&timetable?"Tarife tahmini · GPS yok":"GPS bekleniyor · gerekirse elle ilerlet"):arrivalSent?(progressSource==2?"Tahmini varış · durağı kontrol et":"Yolculuk tamamlandı"):"Bindiğinde yolculuğu başlat.";
