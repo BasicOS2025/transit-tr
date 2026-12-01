@@ -46,6 +46,12 @@ public class JourneyPlannerTest {
    if(!JourneyPlanner.find(chain,end,origin).isEmpty())throw new AssertionError("Reverse route invented");
    System.out.println("PASS: "+count+" mixed legs, "+plan.transfers+" transfers, complete progression");
   }
+  long busExit=1000000L,ready=JourneyPlanner.boardingReady(busExit,240,true);
+  if(ready!=busExit+260000L)throw new AssertionError("Transfer walk and station allowance");
+  if(JourneyPlanner.waitAfterReady(busExit+120000L,ready)!=-1)throw new AssertionError("Unreachable train must be excluded");
+  if(JourneyPlanner.waitAfterReady(busExit+440000L,ready)!=180)throw new AssertionError("Metro wait starts after reaching station");
+  if(JourneyPlanner.waitAfterReady(busExit+440000L,busExit+300000L)!=140)throw new AssertionError("Recalculate actual station arrival");
+  System.out.println("PASS: bus exit, transfer walk, reachable metro departure and platform waiting");
   System.out.println("JourneyPlanner: unlimited mixed transfers and directed routing OK");
  }
 }
