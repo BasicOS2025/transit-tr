@@ -1,0 +1,23 @@
+name: Kayseri public catalogue audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/kayseri_catalog.py', '.github/workflows/kayseri-catalog.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m py_compile tools/kayseri_catalog.py
+      - run: |
+          set -o pipefail
+          python3 -u tools/kayseri_catalog.py | tee kayseri-audit.txt
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: kayseri-audit
+          path: kayseri-audit.txt
