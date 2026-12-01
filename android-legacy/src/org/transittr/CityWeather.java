@@ -1,0 +1,9 @@
+package org.transittr;
+import java.util.*;import org.json.*;import android.os.SystemClock;import java.io.IOException;
+/** Keyless Open-Meteo model snapshot for the selected public city centre. No GPS or disk cache. */
+final class CityWeather {
+ private static int lastCity=-1;private static String cached="";private static long cachedAt;
+ static String label(int code){switch(code){case 0:return "Açık";case 1:return "Az bulutlu";case 2:return "Parçalı bulutlu";case 3:return "Bulutlu";case 45:case 48:return "Sisli";case 51:case 53:case 55:case 56:case 57:return "Çisenti";case 61:case 63:case 65:case 66:case 67:return "Yağmurlu";case 71:case 73:case 75:case 77:return "Karlı";case 80:case 81:case 82:return "Sağanak";case 85:case 86:return "Kar sağanağı";case 95:case 96:case 99:return "Gök gürültülü sağanak";default:return "Durum bilinmiyor";}}
+ static String parse(String json)throws Exception{JSONObject c=new JSONObject(json).getJSONObject("current");double t=c.getDouble("temperature_2m");if(Double.isNaN(t)||Double.isInfinite(t)||t<-90||t>65)throw new IOException("Sıcaklık verisi geçersiz");String time=c.optString("time","");if(time.length()<16)throw new IOException("Hava veri zamanı yok");return Math.round(t)+" °C · "+label(c.getInt("weather_code"))+"\nOpen-Meteo · model tahmini · "+time.replace('T',' ');}
+ static synchronized String get(int city)throws Exception{long now=SystemClock.elapsedRealtime();if(city==lastCity&&cached.length()>0&&now-cachedAt<900000)return cached;CityRegistry.City c=CityRegistry.get(city);String url=String.format(Locale.US,"https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current=temperature_2m,weather_code&timezone=Europe%%2FIstanbul&forecast_days=1",c.lat,c.lon);String text=parse(new String(MapHttp.request(url,null,"",16384),"UTF-8"));lastCity=city;cached=text;cachedAt=SystemClock.elapsedRealtime();return text;}
+}
