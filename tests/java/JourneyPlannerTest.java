@@ -24,6 +24,28 @@ public class JourneyPlannerTest {
   JourneyData.Station distant=new JourneyData.Station("origin",39.9,32.792);
   if(JourneyPlanner.find(options,distant,options.stops.get(2),JourneyPlanner.DEFAULT_COSTS,500,150).size()!=0||JourneyPlanner.find(options,distant,options.stops.get(2)).isEmpty())throw new AssertionError("walking preference");
   StringBuilder csv=new StringBuilder("hour,mon,tue,wed,thu,fri,sat,sun\n");for(int hour=0;hour<24;hour++){csv.append(hour);for(int day=0;day<7;day++)csv.append(hour==8?",30":",15");csv.append("\n");}HistoricalTraffic history=HistoricalTraffic.parse(csv.toString());long at=ArrivalPlan.target(1796040000000L,1,8,0);if(history.minutesAt(at)!=30||history.factor(at)<=1||history.factor(at)>1.5||history.factor(at+3600000)!=1)throw new AssertionError("historical traffic hour");JourneyPlanner.Plan hp=JourneyPlanner.find(options,options.stops.get(1),options.stops.get(2),traffic).get(0);double before=hp.seconds;history.adjust(hp,at);if(!hp.historicalTraffic||hp.seconds!=before)throw new AssertionError("rail unaffected");boolean invalid=false;try{HistoricalTraffic.parse("0,1");}catch(IllegalArgumentException e){invalid=true;}if(!invalid)throw new AssertionError("incomplete profile");
-  System.out.println("JourneyPlanner: four transfers and directed routing OK");
+  for(int count:new int[]{2,8,32,64}){
+   JourneyPlanner.Network chain=new JourneyPlanner.Network();
+   for(int i=0;i<count;i++){
+    int id=2*i+1;double lon=30.0+i*.025;
+    chain.stop(id,"Board "+i,"b"+i,39.9,lon);
+    chain.stop(id+1,"Exit "+i,"e"+i,39.9,lon+.024);
+    chain.line("Mix"+i,"Line "+i,i%2==1,new int[]{id,id+1});
+   }
+   JourneyPlanner.Station origin=chain.stops.get(1),end=chain.stops.get(2*count);
+   java.util.ArrayList<JourneyPlanner.Plan> mixed=JourneyPlanner.find(chain,origin,end);
+   if(mixed.isEmpty())throw new AssertionError("No mixed route for "+count+" legs");
+   JourneyPlanner.Plan plan=mixed.get(0);
+   if(plan.legs.size()!=count||plan.transfers!=count-1)throw new AssertionError("Transfer chain truncated: "+plan.transfers);
+   int index=0,visited=0;while(index>=0){
+    if(!plan.legs.get(index).code.equals("Mix"+visited)||plan.legs.get(index).rail!=(visited%2==1))throw new AssertionError("Leg sequence");
+    if(plan.remainingTransfers(index)!=count-1-visited)throw new AssertionError("Remaining transfers");
+    visited++;index=plan.nextLeg(index);
+   }
+   if(visited!=count||plan.transferSeconds<0||plan.waitSeconds<=0||plan.walkMeters<=0)throw new AssertionError("Transfer completion");
+   if(!JourneyPlanner.find(chain,end,origin).isEmpty())throw new AssertionError("Reverse route invented");
+   System.out.println("PASS: "+count+" mixed legs, "+plan.transfers+" transfers, complete progression");
+  }
+  System.out.println("JourneyPlanner: unlimited mixed transfers and directed routing OK");
  }
 }
