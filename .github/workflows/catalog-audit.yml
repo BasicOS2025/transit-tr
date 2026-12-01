@@ -2,7 +2,7 @@ name: City catalogue coverage audit
 on:
   push:
     branches: [main]
-    paths: ['tools/catalog_refresh.py', '.github/workflows/catalog-audit.yml', 'tests/catalog_refresh_test.py']
+    paths: ['tools/catalog_refresh.py', 'tools/catalog_api_smoke.py', '.github/workflows/catalog-audit.yml', 'tests/catalog_refresh_test.py']
   schedule:
     - cron: '15 3 * * 1'
   workflow_dispatch:
@@ -18,10 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Validate collector syntax
-        run: python3 -m py_compile tools/catalog_refresh.py
+        run: python3 -m py_compile tools/catalog_refresh.py tools/catalog_api_smoke.py
       - name: Probe public search and route directions
         run: python3 -u tools/catalog_api_smoke.py | tee catalogue-smoke.txt
-      - name: Check provider route coverage
+      - name: Check provider search availability (not full coverage)
         shell: bash
         run: |
           set -o pipefail

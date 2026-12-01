@@ -25,6 +25,7 @@ def main():
  for city,name in cities():
   if city not in regions: print(name,"unresolved region");continue
   p={"region":regions[city],"authType":4}
+  empty=probe(name+" empty search","api/trip/search",dict(p,keyword=""))
   d=probe(name+" search","api/trip/search",dict(p,keyword="1"))
   rows=d.get("routeList",[])
   if isinstance(rows,list) and rows and isinstance(rows[0],dict):

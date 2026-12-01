@@ -13,7 +13,7 @@ def get(path,params=None):
   raw=r.read(4194305)
  if len(raw)>4194304: raise ValueError("response limit")
  d=json.loads(raw)
- if not isinstance(d,dict) or ("result" in d and isinstance(d["result"],dict) and str(d["result"].get("code"))!="0"): raise ValueError("source error")
+ if not isinstance(d,dict) or ("result" in d and isinstance(d["result"],dict) and str(d["result"].get("code"))!="0"): raise ValueError("source error (code %s)" % (d.get("result",{}).get("code","unknown") if isinstance(d,dict) and isinstance(d.get("result"),dict) else "unknown"))
  return d
 def rows(d,key,limit):
  a=d.get(key)
@@ -90,8 +90,15 @@ def main():
    if city not in regions:raise ValueError("region not confirmed")
    if a.collect:publish(city,collect(city,regions[city]))
    else:
-    r=rows(get("web/nearest/find",{"region":regions[city],"lang":"tr"}),"routeList",4000)
-    print(name,regions[city],len(r),"source routes (coverage not verified)")
+    d=get("api/trip/search",{"region":regions[city],"authType":4,"keyword":""})
+    r=d.get("routeList");st=d.get("stopList")
+    if not isinstance(r,list) or not isinstance(st,list):raise ValueError("search schema")
+    if not r:
+     d=get("api/trip/search",{"region":regions[city],"authType":4,"keyword":"1"})
+     r=d.get("routeList");st=d.get("stopList")
+     if not isinstance(r,list) or not isinstance(st,list):raise ValueError("search schema")
+    if not r and not st:raise ValueError("no records in sample")
+    print(name,regions[city],len(r),"sample routes",len(st),"sample stops (not full coverage)")
   except Exception as e:failed+=1;print(name,"FAILED",str(e))
  if failed:raise SystemExit(1)
 if __name__=="__main__":main()
