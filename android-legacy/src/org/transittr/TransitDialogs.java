@@ -14,7 +14,7 @@ public final class TransitDialogs {
  private static int dp(Context c,int n){return (int)(n*c.getResources().getDisplayMetrics().density+.5f);}
  private static Context themed(Context c){if(Build.VERSION.SDK_INT<21)return c;int id=c.getResources().getIdentifier(ThemeColors.of(c).dark?"Theme.Material":"Theme.Material.Light","style","android");return id==0?c:new ContextThemeWrapper(c,id);}
  private static GradientDrawable shape(Context c,int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(c,radius));return d;}
- public static String version(Context c){try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception ignored){return "1.9.0";}}
+ public static String version(Context c){try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception ignored){return "2.0.0";}}
  public static final class Builder extends AlertDialog.Builder {
   private final Context original;
   public Builder(Context c){super(themed(c));original=c;}
