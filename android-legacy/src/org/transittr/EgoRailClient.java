@@ -15,6 +15,20 @@ public final class EgoRailClient {
   JSONObject root=new JSONObject(json);if(!"TRUE".equalsIgnoreCase(root.optString("status")))throw new IOException("EGO tarife yanıtı başarısız");JSONArray rows=root.optJSONArray("table");if(rows==null||rows.length()>300)throw new IOException("EGO tarife biçimi değişmiş");JSONObject station=null;for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);if(stationCode.equalsIgnoreCase(row.optString("kod",""))){station=row;break;}}
   if(station==null)throw new IOException("EGO istasyonu bulunamadı");long start=RailEstimator.serviceStart(now);if(!dayMatches(station.optString("tur",""),start))throw new IOException("EGO tarife günü eşleşmiyor");String times=station.optString("saat","");if(times.length()>30000)throw new IOException("EGO saat listesi çok uzun");Matcher m=Pattern.compile("(?<![0-9])([01]?[0-9]|2[0-3]):([0-5][0-9])(?![0-9])").matcher(times);TreeSet<Long> sorted=new TreeSet<Long>();int count=0;while(m.find()){if(++count>1200)throw new IOException("EGO saat sınırı");int h=Integer.parseInt(m.group(1)),minute=Integer.parseInt(m.group(2));long sec=h*3600L+minute*60L;if(h<6)sec+=86400;long at=start+sec*1000;if(!futureOnly||at+60000>now)sorted.add(Long.valueOf(at));}return new ArrayList<Long>(sorted);
  }catch(JSONException e){throw new IOException("EGO saat listesi okunamadı");}}
+ public static final class Departure {public long at=-1;public boolean cached;}
+ public static synchronized Departure nextDeparture(JourneyData.RailLine line,String station,String next,long now){
+  Departure out=new Departure();usedOffline=false;oldestCache=0;
+  if(line==null||line.city!=0)return out;int a=-1,b=-1;
+  for(int i=0;i<line.stations.size();i++){String n=line.stations.get(i).name;if(n.equals(station))a=i;if(n.equals(next))b=i;}
+  if(a<0||b<0||Math.abs(a-b)!=1)return out;boolean forward=b>a,first;String prefix;
+  if(line.id.equals("M1")||line.id.equals("M3")||line.id.equals("M123")){prefix="M1";first=forward;}
+  else if(line.id.equals("M2")){prefix="M1";first=!forward;}
+  else if(line.id.equals("M4")){prefix="M4";first=!forward;}
+  else if(line.id.equals("A1")||line.id.equals("B1")){prefix=line.id;first=forward;}
+  else return out;
+  try{String id=stationCode(line,station,!first);if(id.length()==0)return out;String document=fetch(prefix+(first?"-D":"-G"));out.cached=usedOffline;for(Long at:parseTimes(document,id,now))if(at.longValue()>=now){out.at=at.longValue();break;}}catch(IOException ignored){}
+  return out;
+ }
  public static synchronized LineResult query(JourneyData.RailLine line,String station,long now){usedOffline=false;oldestCache=0;LineResult out=new LineResult();String[] codes,destinations;if(line==null||line.city!=0){out.text="Ankara metro hattı seç.";return out;}
   if(line.id.equals("M1")||line.id.equals("M2")||line.id.equals("M3")||line.id.equals("M123")){codes=new String[]{"M1-D","M1-G"};destinations=new String[]{"OSB-Törekent","Koru"};}else if(line.id.equals("M4")){codes=new String[]{"M4-D","M4-G"};destinations=new String[]{"15 Temmuz Kızılay","Şehitler"};}else if(line.id.equals("A1")){codes=new String[]{"A1-D","A1-G"};destinations=new String[]{"Dikimevi","AŞTİ"};}else if(line.id.equals("B1")){codes=new String[]{"B1-D","B1-G"};destinations=new String[]{"Sincan","Kayaş"};}else{out.text="Bu hatta EGO istasyon saatleri yok.";return out;}
   StringBuilder b=new StringBuilder("EGO Cepte istasyon tarifesi · planlı geçişler\nCanlı tren konumu değildir; gecikme ve iptaller değişebilir.\n\n");
