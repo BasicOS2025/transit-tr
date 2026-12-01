@@ -254,17 +254,18 @@ def fleet_snapshot(pairs,grid,started,output,rate,workers,probe=fetch):
     return fleet_result(groups,first,second,started,output)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("mode",choices=["plan","sample","smoke","fleet"]);p.add_argument("--output",type=pathlib.Path);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("mode",choices=["plan","sample","smoke","fleet","fleet-smoke"]);p.add_argument("--output",type=pathlib.Path);args=p.parse_args()
     pairs,missing=terminals()
     print("Catalogue lines:",len(pairs)+len(missing),"terminal pairs:",len(pairs),"missing:",len(missing),"distinct last stops:",len({s for _,s in pairs}))
     if args.mode=="plan":return
     if not args.output:raise ValueError("output required")
     now=dt.datetime.now(core.TZ)
-    if args.mode=="fleet":
+    if args.mode in ("fleet","fleet-smoke"):
         if os.environ.get("ANKARA_FLEET_APPROVED")!="true":raise ValueError("Separate fleet provider approval required")
-        if now.weekday()!=2 or not 6<=now.hour<24:raise ValueError("outside observation window")
+        if args.mode=="fleet" and (now.weekday()!=2 or not 6<=now.hour<24):raise ValueError("outside observation window")
         if missing:raise ValueError("Missing terminal catalogue entries")
-        fleet_snapshot(pairs,stop_grid(),now,args.output,float(os.environ["ANKARA_FLEET_RPS"]),int(os.environ.get("ANKARA_FLEET_WORKERS","4")))
+        coverage=fleet_snapshot(pairs,stop_grid(),now,args.output,float(os.environ["ANKARA_FLEET_RPS"]),int(os.environ.get("ANKARA_FLEET_WORKERS","4")))
+        if args.mode=="fleet-smoke" and not coverage["matched_vehicles"]:raise ValueError("No real moving GPS pairs; fleet speed not verified")
         return
     if args.mode=="sample":
         if now.weekday()!=2 or not 6<=now.hour<24:raise ValueError("outside observation window")
