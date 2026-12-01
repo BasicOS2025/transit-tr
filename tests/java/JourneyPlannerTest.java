@@ -63,6 +63,18 @@ public class JourneyPlannerTest {
   correct.signalAgeSeconds=15;arrivals.sourceAgeSeconds=181;if(JourneyWarnings.sameBusArrival(arrivals,"ego:123","14045","413","413","",sourceNow,sourceNow)!=-1)throw new AssertionError("Stale snapshot");
   other.id="asis:3:0";if(!JourneyWarnings.stableVehicleId(other).equals(""))throw new AssertionError("Unstable row identity");
   System.out.println("PASS: identical bus live exit ETA, reject earlier different bus, stale and wrong stop");
+  JourneyPlanner.Plan full=new JourneyPlanner.Plan();
+  JourneyData.Station interchange=new JourneyData.Station("Interchange",39.9,32.8),destination=new JourneyData.Station("Destination",39.9,32.83);
+  JourneyPlanner.Leg busLeg=new JourneyPlanner.Leg(new JourneyPlanner.Line("B","Bus",false,new int[0]));
+  busLeg.stops.add(interchange);full.legs.add(busLeg);
+  JourneyPlanner.Leg metroLeg=new JourneyPlanner.Leg(new JourneyPlanner.Line("M","Metro",true,new int[0]));
+  metroLeg.stops.add(interchange);metroLeg.stops.add(destination);metroLeg.waitSeconds=180;metroLeg.rideSeconds=600;full.legs.add(metroLeg);full.destination=destination;
+  long leaveBus=2000000L;
+  if(JourneyPlanner.destinationArrival(full,0,leaveBus,-1)!=leaveBus+840000L)throw new AssertionError("Whole trip ETA includes transfer allowance, wait and ride");
+  if(JourneyPlanner.destinationArrival(full,0,leaveBus,leaveBus+120000L)!=leaveBus+720000L)throw new AssertionError("Use reachable next metro departure");
+  if(JourneyPlanner.destinationArrival(full,0,leaveBus,leaveBus+10000L)!=leaveBus+840000L)throw new AssertionError("Ignore unreachable metro");
+  if(JourneyPlanner.destinationArrival(full,1,leaveBus,-1)!=leaveBus)throw new AssertionError("Destination after last leg");
+  System.out.println("PASS: door-to-door ETA, reachable transfer and missed train fallback");
   System.out.println("JourneyPlanner: unlimited mixed transfers and directed routing OK");
  }
 }
