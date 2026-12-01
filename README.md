@@ -152,7 +152,7 @@ Görüntüler AMOLED koyu temadaki gerçek uygulama arayüzünü gösterir. Şeh
 
 ## Şehirler ve kaynak desteği
 
-Şehir seçiminde **39 şehir/işletme kaydı** bulunur. Bu liste il, ilçe ve işletme kayıtlarını içerir. Katalog verisi alınamayan 28 ASİS kaydı seçimden çıkarılmıştır; eski favorilerdeki şehir kimlikleri korunur. Bir kaydın seçilebilir olması canlı dakika veya GPS desteğini garanti etmez.
+Şehir listesi il, ilçe ve işletme kayıtlarını içerir. Iğdır (ASİS 76, uygulama 1076) deneysel olarak seçilebilir. Katalog ve canlı servis doğrulaması birbirinden bağımsızdır.
 
 | Şehir / kaynak | Canlı bilgi | Rota / katalog |
 |---|---|---|
@@ -169,6 +169,21 @@ Görüntüler AMOLED koyu temadaki gerçek uygulama arayüzünü gösterir. Şeh
 [ASİS şehirlerinin ayrıntılı destek tablosu](docs/ASIS-CITIES-v140.md). Bir şehrin listede veya katalogda bulunması tüm canlı servislerinin çalıştığı anlamına gelmez. Veri alınamayan şehirde araç, dakika veya koordinat uydurulmaz. Bursa’nın ayrı hat filosu servisi testin bir bölümünde HTTP 400 döndürdü; bu durumda seçili durağa ait dakika ve GPS kayıtları korunur.
 
 Ankara rotaları şematiktir: koordinatı bilinen duraklar sırayla kesintisiz bağlanır. Eksik durağa koordinat atanmaz; bu çizgi gerçek yol geometrisi değildir. Kaynakta dakika yoksa GPS veya kalan durak sayısı dakikaya çevrilmez.
+
+
+### Şehir durumları — 1 Aralık 2026
+
+| Durum | Şehir / işletme |
+|---|---|
+| Tam çalışan (tüm özellikler ve cihaz testi doğrulanmış) | Henüz bu ölçütle doğrulanan şehir yok. |
+| Eksikleri olan — Kentkart örnek çift yön testi başarılı | Adana, Alanya, Burdur, Çanakkale, Düzce, Edirne, Ereğli (Zonguldak), Kırklareli, Kocaeli, Mardin, Muğla, Niğde, Ordu, Osmaniye, Sivas. Tam katalog ve canlı GPS doğrulanmadı. |
+| Eksikleri olan — ASİS hat ve durak kaydı mevcut | Aydın, Balıkesir, Denizli, Diyarbakır, Hatay, Kastamonu, Kütahya, Malatya, Sakarya, Samsun, Tekirdağ, Trabzon, Van. Canlı GPS ve tüm güzergâhlar doğrulanmadı. |
+| Eksikleri olan — ASİS yalnız hat kaydı mevcut | Adıyaman, Ağrı, Ankara - Teiaş, Batman, Bayburt Belediyesi, Çorum, Elazığ, Erzincan, Hakkari, Karabük, Kırıkkale, Muş - S.S.51 Koop., Şanlıurfa, Şırnak, Yalova, Yalova - Subaşı, Yalova - Taşköprü, Yalova - Tavşanlı, Zile. Durak kataloğu eksik. |
+| Eksikleri olan — diğer kaynaklar | Ankara, İstanbul, İzmir, Konya, Bursa, Kayseri; Antalya (güzergâh testi eksik), Safranbolu (örnek dönüş hatası), Alaplı ve Lüleburgaz (örnek durak araması mevcut). |
+| Kataloğu olmayan — ASİS kayıtları | Afyon, Afyon-Çobanlar, Afyon-İscehisar, Ağrı - Doğubeyazıt, Ağrı-Patnos, Bartın, Batman Beşiri, Bingöl, Cizre Koop., Çanakkkale - Umurbey, Gölhisar, Gümüşhane, Gümüşhane-ÖHO, Iğdır, Karaman, Kırşehir, Malatya-Akçadağ, Muş - S.S.55 Koop., Nijerya - Uyo, Siirt, Silopi, Sivas-Divriği, Şırnak - Cizre, Tunceli, Turhal, Üzümören, Yalova-Çınarcık, Zonguldak-Kilimli. Iğdır deneysel olarak seçilebilir; gerçek durak koduyla varış sorgusu ve sunucunun bildirdiği hatlarla GPS denemesi yapılabilir. Canlı sonuç doğrulanmadı. |
+| Hiç çalışmayan / testte veri alınamayan | Isparta (bölge kodu doğrulanamadı), Yozgat (örnek arama boş). Bu sonuçlar tüm servislerin kalıcı olarak kapalı olduğunu kanıtlamaz. |
+
+Kaynaklar: [Kentkart gerçek API örnek testi](https://github.com/BasicOS2025/transit-tr/actions/runs/46699520850), [ASİS katalog sayımları (10 Kasım)](docs/ASIS-CITIES-v140.md). Veri alınamayan özellikler çalışıyor olarak gösterilmez.
 
 ## Depolama
 
