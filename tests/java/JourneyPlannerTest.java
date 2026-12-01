@@ -32,7 +32,7 @@ public class JourneyPlannerTest {
     chain.stop(id+1,"Exit "+i,"e"+i,39.9,lon+.024);
     chain.line("Mix"+i,"Line "+i,i%2==1,new int[]{id,id+1});
    }
-   JourneyPlanner.Station origin=chain.stops.get(1),end=chain.stops.get(2*count);
+   JourneyData.Station origin=chain.stops.get(1),end=chain.stops.get(2*count);
    java.util.ArrayList<JourneyPlanner.Plan> mixed=JourneyPlanner.find(chain,origin,end);
    if(mixed.isEmpty())throw new AssertionError("No mixed route for "+count+" legs");
    JourneyPlanner.Plan plan=mixed.get(0);
