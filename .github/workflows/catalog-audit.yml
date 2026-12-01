@@ -1,0 +1,34 @@
+name: City catalogue coverage audit
+on:
+  push:
+    branches: [main]
+    paths: ['tools/catalog_refresh.py', '.github/workflows/catalog-audit.yml', 'tests/catalog_refresh_test.py']
+  schedule:
+    - cron: '15 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalogue-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Validate collector syntax
+        run: python3 -m py_compile tools/catalog_refresh.py
+      - name: Check provider route coverage
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 -u tools/catalog_refresh.py 2>&1 | tee catalogue-audit.txt
+      - name: Upload coverage results even on provider failure
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: catalogue-audit
+          path: catalogue-audit.txt
+          if-no-files-found: warn
+          retention-days: 14
