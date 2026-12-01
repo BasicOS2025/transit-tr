@@ -49,6 +49,28 @@ public final class RailEstimator {
    }clock+=leg+(step<count-2?wait:0);
   }return null;
  }
+ /** Next modelled station departure in the requested travel direction, not live train data. */
+ public static long nextDeparture(Context context,int city,String line,JourneyData.Station board,JourneyData.Station next,ArrayList<JourneyData.RailLine> lines,long now){
+  try{
+   String id=city==0&&(line.equals("M1")||line.equals("M2")||line.equals("M3"))?"M123":line;
+   JourneyData.RailLine route=id.equals("M123")?corridor(lines):find(lines,id);
+   if(route==null||route.stations.size()<2)return -1;
+   int a=-1,b=-1;for(int i=0;i<route.stations.size();i++){String n=route.stations.get(i).name;if(n.equals(board.name)){if(a>=0)return -1;a=i;}if(n.equals(next.name)){if(b>=0)return -1;b=i;}}
+   if(a<0||b<0||Math.abs(a-b)!=1)return -1;
+   int dir=b>a?0:1;long[] segments=journeySeconds(context,city,id,route.stations,dir==0?1:-1);if(segments==null)return -1;
+   long offset=0;if(dir==0){for(int i=0;i<a;i++)offset+=segments[i];}else{for(int i=segments.length-1;i>=a;i--)offset+=segments[i];}
+   JSONArray profiles=data(context).getJSONArray("profiles");JSONObject profile=null;for(int i=0;i<profiles.length();i++){JSONObject p=profiles.getJSONObject(i);if(p.getInt("city")==city&&p.getString("id").equals(id)){profile=p;break;}}
+   if(profile==null)return -1;
+   long best=-1,base=serviceStart(now);
+   for(int d=-1;d<=2;d++){
+    long start=base+d*86400000L;ArrayList<Integer> times=new ArrayList<Integer>();
+    if("departures".equals(profile.getString("kind"))){JSONArray rows=profile.getJSONArray("departures").getJSONArray(dir).getJSONArray(day(start));for(int i=0;i<rows.length();i++)times.add(Integer.valueOf(rows.getInt(i)));}
+    else{int first=profile.getInt("startSeconds"),last=profile.getInt("endSeconds"),head=profile.getInt("headwaySeconds");if(head<=0||first<0||last>172800)return -1;for(int t=first;t<=last;t+=head)times.add(Integer.valueOf(t));if(profile.optBoolean("nightWeekend",false)&&night(start))for(int t=86400;t<108000;t+=1800)times.add(Integer.valueOf(t));}
+    for(Integer t:times){long at=start+(t.intValue()+offset)*1000L;if(at>=now&&at-now<=86400000L&&(best<0||at<best))best=at;}
+   }
+   return best;
+  }catch(Exception ignored){return -1;}
+ }
  public static Result estimate(Context context,int city,JourneyData.RailLine selected,ArrayList<JourneyData.RailLine> lines,long now){Result out=new Result();if(selected==null){out.explanation="Tahmini trenleri görmek için bir metro hattı seç.";return out;}try{
   JSONObject root=data(context);String id=city==0&&(selected.id.equals("M1")||selected.id.equals("M2")||selected.id.equals("M3"))?"M123":selected.id;JSONObject profile=null;JSONArray profiles=root.getJSONArray("profiles");for(int i=0;i<profiles.length();i++){JSONObject p=profiles.getJSONObject(i);if(p.getInt("city")==city&&p.getString("id").equals(id)){profile=p;break;}}
   if(profile==null){out.explanation="Bu hat için saat modeli yok; istasyon ağı gösteriliyor.";return out;}
