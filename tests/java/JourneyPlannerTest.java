@@ -52,6 +52,17 @@ public class JourneyPlannerTest {
   if(JourneyPlanner.waitAfterReady(busExit+440000L,ready)!=180)throw new AssertionError("Metro wait starts after reaching station");
   if(JourneyPlanner.waitAfterReady(busExit+440000L,busExit+300000L)!=140)throw new AssertionError("Recalculate actual station arrival");
   System.out.println("PASS: bus exit, transfer walk, reachable metro departure and platform waiting");
+  long sourceNow=1000000L;
+  JourneyData.Snapshot arrivals=new JourneyData.Snapshot();arrivals.sourceAgeSeconds=20;
+  JourneyData.Vehicle correct=new JourneyData.Vehicle();correct.id="ego:123";correct.line="413";correct.arrivalStop="14045";correct.etaIsStopArrival=true;correct.etaSeconds=900;correct.signalAgeSeconds=15;arrivals.rows.add(correct);
+  JourneyData.Vehicle other=new JourneyData.Vehicle();other.id="ego:999";other.line="413";other.arrivalStop="14045";other.etaIsStopArrival=true;other.etaSeconds=60;other.signalAgeSeconds=15;arrivals.rows.add(other);
+  if(JourneyWarnings.sameBusArrival(arrivals,"ego:123","14045","413","413","",sourceNow,sourceNow+180000)!=sourceNow+900000)throw new AssertionError("Same bus exit ETA, not earlier different bus");
+  if(JourneyWarnings.sameBusArrival(arrivals,"ego:123","14045","413","413","",sourceNow,sourceNow+901000)!=-1)throw new AssertionError("Exit before boarding");
+  if(JourneyWarnings.sameBusArrival(arrivals,"ego:123","12345","413","413","",sourceNow,sourceNow)!=-1)throw new AssertionError("Wrong exit stop");
+  correct.signalAgeSeconds=181;if(JourneyWarnings.sameBusArrival(arrivals,"ego:123","14045","413","413","",sourceNow,sourceNow)!=-1)throw new AssertionError("Stale exit ETA");
+  correct.signalAgeSeconds=15;arrivals.sourceAgeSeconds=181;if(JourneyWarnings.sameBusArrival(arrivals,"ego:123","14045","413","413","",sourceNow,sourceNow)!=-1)throw new AssertionError("Stale snapshot");
+  other.id="asis:3:0";if(!JourneyWarnings.stableVehicleId(other).equals(""))throw new AssertionError("Unstable row identity");
+  System.out.println("PASS: identical bus live exit ETA, reject earlier different bus, stale and wrong stop");
   System.out.println("JourneyPlanner: unlimited mixed transfers and directed routing OK");
  }
 }
