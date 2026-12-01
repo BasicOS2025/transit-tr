@@ -16,6 +16,19 @@ public final class JourneyPlanner {
  public static long boardingReady(long now,double walkMeters,boolean transfer){if(Double.isNaN(walkMeters)||Double.isInfinite(walkMeters)||walkMeters<0)return now;return now+(long)Math.ceil((walkMeters/1.2+(transfer?60:0))*1000);}
  /** Exclude departures that occur before the traveller can reach the boarding point. */
  public static long waitAfterReady(long departure,long ready){return departure<ready?-1:(departure-ready+999)/1000;}
+ /** Project the final destination from the current leg exit, including every remaining transfer and final walk.
+     nextDeparture is an optional, reachable, direction-matched planned departure of the immediate next leg. */
+ public static long destinationArrival(Plan p,int index,long exit,long nextDeparture){
+  if(p==null||index<0||index>=p.legs.size()||exit<0||!valid(p.destination))return -1;
+  Leg current=p.legs.get(index);if(current.stops.isEmpty())return -1;JourneyData.Station previous=current.stops.get(current.stops.size()-1);
+  long at=exit;
+  for(int i=index+1;i<p.legs.size();i++){Leg leg=p.legs.get(i);if(leg.stops.isEmpty()||!valid(previous)||!valid(leg.stops.get(0))||Double.isNaN(leg.rideSeconds)||Double.isInfinite(leg.rideSeconds)||leg.rideSeconds<0||Double.isNaN(leg.waitSeconds)||Double.isInfinite(leg.waitSeconds)||leg.waitSeconds<0)return -1;
+   long ready=boardingReady(at,distance(previous,leg.stops.get(0)),true);
+   at=i==index+1&&nextDeparture>=ready?nextDeparture:ready+(long)Math.ceil(leg.waitSeconds*1000);
+   at+=(long)Math.ceil(leg.rideSeconds*1000);previous=leg.stops.get(leg.stops.size()-1);
+  }
+  if(!valid(previous))return -1;return boardingReady(at,distance(previous,p.destination),false);
+ }
  public static boolean valid(JourneyData.Station s){return s!=null&&s.lat>=35&&s.lat<=43&&s.lon>=25&&s.lon<=45;}
  public static double distance(JourneyData.Station a,JourneyData.Station b){double x=(a.lon-b.lon)*Math.cos((a.lat+b.lat)*Math.PI/360),y=a.lat-b.lat;return Math.sqrt(x*x+y*y)*111195;}
  static void put(HashMap<Integer,Label> map,Label v){Integer key=Integer.valueOf(v.id);Label old=map.get(key);if(old==null||v.seconds<old.seconds)map.put(key,v);}
