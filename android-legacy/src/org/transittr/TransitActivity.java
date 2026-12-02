@@ -95,8 +95,12 @@ public class TransitActivity extends Activity {
    int hour=local.get(Calendar.HOUR_OF_DAY),day=local.get(Calendar.DAY_OF_WEEK);
    boolean weekday=day!=Calendar.SATURDAY&&day!=Calendar.SUNDAY;
    boolean peak=weekday&&((hour>=7&&hour<10)||(hour>=16&&hour<20));
-   String crowd=peak?"Yüksek · oturma ihtimali düşük":hour<6||hour>=22?"Düşük · oturma ihtimali yüksek":"Orta · oturma ihtimali orta";
-   vehicleMetric(info,"Doluluk / oturma ihtimali",crowd+" · saat/gün tahmini, düşük güven",MUTED);
+   int level=peak?2:hour<6||hour>=22?0:1;
+   String route=(v.name+" "+v.routeCode).toLowerCase(new Locale("tr","TR"));
+   boolean rural=route.matches(".*(?:köyü|köy hattı|kırsal|mahalle servisi|köy servisi).*");
+   if(rural)level=Math.max(0,level-1);
+   String[] labels={"Düşük · oturma ihtimali yüksek","Orta · oturma ihtimali orta","Yüksek · oturma ihtimali düşük","Çok yoğun · oturma ihtimali çok düşük"};
+   vehicleMetric(info,"Doluluk / oturma ihtimali",labels[level]+" · "+(rural?"kırsal hat adı + saat/gün varsayımı":"saat/gün varsayımı")+"; düşük güven, yolcu sayımı değil",MUTED);
   }
   vehicleMetric(info,"Klima",v.airConditioning.length()>0?v.airConditioning+" · API bildirimi":"Veri yok",MUTED);
   vehicleMetric(info,"Erişilebilirlik",v.accessibility.length()>0?v.accessibility+" · API bildirimi, güncel durum teyidi değil":estimatedAccessibility(modelDetail),MUTED);if(v.fleetNumber.length()>0)vehicleMetric(info,"Araç / kapı no",v.fleetNumber,INK);String speed="Kaynakta yok";if(!Double.isNaN(v.sourceSpeedKmh))speed=String.format(Locale.US,"%.1f km/sa",v.sourceSpeedKmh)+(VehicleTelemetry.freshSpeed(v,System.currentTimeMillis())?"":" · eski / zamanı belirsiz");else if(v.speedRaw.length()>0)speed=v.speedRaw+" · birim doğrulanmadı";vehicleMetric(info,"Kaynak hız",speed,INK);vehicleMetric(info,"GPS ölçümü",v.sourceTime.length()>0?v.sourceTime:"Zaman belirtilmedi",MUTED);if(v.routeCode.length()>0)vehicleMetric(info,"Güzergâh",v.routeCode,INK);if(v.etaIsStopArrival&&v.arrivalStop.length()>0)info.addView(text("Varış süresi yalnız "+v.arrivalStop+" durağı içindir.",12,MUTED));content.addView(scroll,new LinearLayout.LayoutParams(-1,dp(watchLayout()?180:compact?220:310)));content.addView(button("Güzergâhı göster",true,new View.OnClickListener(){public void onClick(View view){d.dismiss();if(screen==0)showLiveRoute(v.line,v.routeCode,v.name);}}),new LinearLayout.LayoutParams(-1,dp(44)));if(v.hasPosition())content.addView(button("Aracı haritada göster",false,new View.OnClickListener(){public void onClick(View view){d.dismiss();if(map!=null&&screen==0)map.center(v.lat,v.lon,16);}}),new LinearLayout.LayoutParams(-1,dp(44)));content.addView(button("Kapat",false,new View.OnClickListener(){public void onClick(View view){d.dismiss();}}),new LinearLayout.LayoutParams(-1,dp(44)));d.show();}
