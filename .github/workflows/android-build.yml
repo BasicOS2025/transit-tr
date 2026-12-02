@@ -68,6 +68,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/battery-test"
           javac -d "$RUNNER_TEMP/battery-test" android-legacy/src/org/transittr/BatteryThrottle.java tests/java/BatteryThrottleTest.java
           java -cp "$RUNNER_TEMP/battery-test" org.transittr.BatteryThrottleTest
+      - name: Check nearby stop selection and local report expiry
+        run: |
+          mkdir -p "$RUNNER_TEMP/experience-test"
+          javac -d "$RUNNER_TEMP/experience-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/NearbyStopAdvisor.java android-legacy/src/org/transittr/LocalReportPolicy.java tests/java/ExperienceExtrasTest.java
+          java -cp "$RUNNER_TEMP/experience-test" org.transittr.ExperienceExtrasTest
       - name: Install Android tools
         shell: bash
         run: |
