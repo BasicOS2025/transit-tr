@@ -11,6 +11,21 @@ public final class RailEstimator {
   public final ArrayList<JourneyData.Vehicle> trains=new ArrayList<JourneyData.Vehicle>();
   public String explanation="",source="";
  }
+ private static final HashMap<String,ArrayList<Long>> terminalCache=new HashMap<String,ArrayList<Long>>();
+ private static final HashMap<String,Long> terminalAttempt=new HashMap<String,Long>();
+ private static synchronized ArrayList<Long> downloaded(final Context context,final JourneyData.RailLine line,final int direction,final long now){
+  if(line.city!=0||!"B1".equals(line.id))return null;
+  final String key=line.city+":"+line.id+":"+direction+":"+serviceStart(now);
+  Long attempt=terminalAttempt.get(key);
+  if(attempt==null||now-attempt.longValue()>900000L){
+   terminalAttempt.put(key,Long.valueOf(now));
+   new Thread(new Runnable(){public void run(){try{
+    ArrayList<Long> times=EgoRailClient.terminalTimes(line,direction,now);
+    synchronized(RailEstimator.class){if(terminalCache.size()>12)terminalCache.clear();terminalCache.put(key,times);}
+   }catch(Exception ignored){}}},"rail-timetable").start();
+  }
+  return terminalCache.get(key);
+ }
  private static JSONObject data;
  private static synchronized JSONObject data(Context context)throws Exception{
   if(data==null){InputStream in=context.getAssets().open("rail-estimates.json");ByteArrayOutputStream out=new ByteArrayOutputStream();try{byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>262144)throw new IOException("Metro model sınırı");out.write(b,0,n);}}finally{in.close();}data=new JSONObject(new String(out.toByteArray(),"UTF-8"));EgoSchedule.applyRail(context,data);}return data;
@@ -83,9 +98,11 @@ public final class RailEstimator {
   for(int direction=0;direction<2;direction++){int duration=profile.getJSONArray("tripSeconds").getInt(direction);ArrayList<Integer> departures=new ArrayList<Integer>();
    if(scheduled){JSONArray times=profile.getJSONArray("departures").getJSONArray(direction).getJSONArray(day);for(int i=0;i<times.length();i++)departures.add(Integer.valueOf(times.getInt(i)));}
    else{int first=profile.getInt("startSeconds"),last=profile.getInt("endSeconds"),headway=profile.getInt("headwaySeconds");for(int t=first;t<=last;t+=headway)departures.add(Integer.valueOf(t));if(profile.optBoolean("nightWeekend",false)&&night(start))for(int t=86400;t<108000;t+=1800)if(!departures.contains(Integer.valueOf(t)))departures.add(Integer.valueOf(t));}
+   ArrayList<Long> actual=downloaded(context,route,direction,now);
+   if(actual!=null){departures.clear();for(Long at:actual)departures.add(Integer.valueOf((int)((at.longValue()-start)/1000L)));}
    for(Integer time:departures){double elapsed=seconds-time.intValue();JourneyData.Vehicle v=position(route,direction,elapsed,duration,dwell);if(v==null)continue;
     if(id.equals("M123")&&!(allowed.contains(v.fromStation)&&allowed.contains(v.toStation)))continue;
-    v.id="estimate:"+city+":"+id+":"+start+":"+direction+":"+time;v.line=selected.id.equals("M123")?"M1-M2-M3":selected.id;v.estimateDetail+="\n\n"+out.explanation;out.trains.add(v);if(out.trains.size()>=128)return out;
+    v.id="estimate:"+city+":"+id+":"+start+":"+direction+":"+time;v.line=selected.id.equals("M123")?"M1-M2-M3":selected.id;v.estimateDetail+="\n\n"+(actual!=null?"EGO indirilen planlı terminal saatleri; yolculuk süresi tahmini.":out.explanation);out.trains.add(v);if(out.trains.size()>=128)return out;
    }
   }
  }catch(Exception e){out.explanation="Saat modeli okunamadı; yalnızca istasyon ağı gösteriliyor.";}return out;}
