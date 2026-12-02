@@ -15,6 +15,14 @@ public final class EgoRailClient {
   JSONObject root=new JSONObject(json);if(!"TRUE".equalsIgnoreCase(root.optString("status")))throw new IOException("EGO tarife yanıtı başarısız");JSONArray rows=root.optJSONArray("table");if(rows==null||rows.length()>300)throw new IOException("EGO tarife biçimi değişmiş");JSONObject station=null;for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);if(stationCode.equalsIgnoreCase(row.optString("kod",""))){station=row;break;}}
   if(station==null)throw new IOException("EGO istasyonu bulunamadı");long start=RailEstimator.serviceStart(now);if(!dayMatches(station.optString("tur",""),start))throw new IOException("EGO tarife günü eşleşmiyor");String times=station.optString("saat","");if(times.length()>30000)throw new IOException("EGO saat listesi çok uzun");Matcher m=Pattern.compile("(?<![0-9])([01]?[0-9]|2[0-3]):([0-5][0-9])(?![0-9])").matcher(times);TreeSet<Long> sorted=new TreeSet<Long>();int count=0;while(m.find()){if(++count>1200)throw new IOException("EGO saat sınırı");int h=Integer.parseInt(m.group(1)),minute=Integer.parseInt(m.group(2));long sec=h*3600L+minute*60L;if(h<6)sec+=86400;long at=start+sec*1000;if(!futureOnly||at+60000>now)sorted.add(Long.valueOf(at));}return new ArrayList<Long>(sorted);
  }catch(JSONException e){throw new IOException("EGO saat listesi okunamadı");}}
+ /** Terminal timetable, downloaded using the existing validated and persisted EGO client. */
+ public static synchronized ArrayList<Long> terminalTimes(JourneyData.RailLine line,int direction,long now)throws IOException{
+  if(line.city!=0||!"B1".equals(line.id)||line.stations.size()<2)throw new IOException("Hat desteklenmiyor");
+  String station=line.stations.get(direction==0?0:line.stations.size()-1).name;
+  // B1-D is Sincan-bound, B1-G is Kayaş-bound.
+  String code=stationCode(line,station,direction==0);
+  return parseTimes(fetch(direction==0?"B1-G":"B1-D"),code,now,false);
+ }
  public static final class Departure {public long at=-1;public boolean cached;}
  public static synchronized Departure nextDeparture(JourneyData.RailLine line,String station,String next,long now){
   Departure out=new Departure();usedOffline=false;oldestCache=0;
