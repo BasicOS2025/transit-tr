@@ -26,13 +26,14 @@ final class GtfsRealtime {
   if(differential||stamp<=0||stamp>now/1000+5||now/1000-stamp>180)throw new IOException("stale or differential GTFS-RT");
   JourneyData.Snapshot s=new JourneyData.Snapshot();s.source="GTFS-Realtime";s.sourceAgeSeconds=(int)Math.max(0,now/1000-stamp);s.separateMapRows=true;HashSet<String> seen=new HashSet<String>();
   for(P e:entities){Update u=null;JourneyData.Vehicle v=null;boolean deleted=false;while(e.i<e.end){int k=(int)e.v();if(k==16)deleted=e.v()!=0;else if(k==26)u=update(e.msg());else if(k==34)v=position(e.msg(),now);else e.skip(k&7);}if(deleted)continue;
-   if(v!=null&&seen.add(v.id)&&s.mapRows.size()<4000)s.mapRows.add(v);
+   if(v!=null&&seen.add(v.id)){if(s.mapRows.size()>=4000)throw new IOException("fleet limit");s.mapRows.add(v);}
    if(u==null||u.trip.relationship==3||u.trip.route.length()==0||u.id.length()==0||u.at<=0||u.at>now/1000+5||now/1000-u.at>180||line.length()>0&&!line.equals(u.trip.route))continue;
-   for(Stop st:u.stops){if(!stop.equals(st.id)||st.rel!=0||st.at<now/1000||st.at-now/1000>=86400)continue;JourneyData.Vehicle a=new JourneyData.Vehicle();a.id="gtfs:"+u.id;a.line=u.trip.route;a.routeCode=u.trip.route;a.arrivalStop=stop;a.etaIsStopArrival=true;a.etaSeconds=st.at-now/1000;a.eta=((a.etaSeconds+59)/60)+" dk";a.signalAgeSeconds=(int)Math.max(0,now/1000-u.at);s.rows.add(a);if(s.rows.size()>=500)break;}if(s.rows.size()>=500)break;
+   for(Stop st:u.stops){if(s.rows.size()>=500)break;if(!stop.equals(st.id)||st.rel!=0||st.at<now/1000||st.at-now/1000>=86400)continue;JourneyData.Vehicle a=new JourneyData.Vehicle();a.id="gtfs:"+u.id;a.line=u.trip.route;a.routeCode=u.trip.route;a.arrivalStop=stop;a.etaIsStopArrival=true;a.etaSeconds=st.at-now/1000;a.eta=((a.etaSeconds+59)/60)+" dk";a.signalAgeSeconds=(int)Math.max(0,now/1000-u.at);s.rows.add(a);if(s.rows.size()>=500)break;}
   }return s;
  }
  static String endpoint(Context c,int city){return c.getSharedPreferences("gtfs-rt",0).getString("feed:"+city,"");}
  static void configure(Context c,int city,String url){if(url.length()>0&&(!url.startsWith("https://")||url.length()>500||url.contains("@")||url.contains("#")))throw new IllegalArgumentException("HTTPS feed gerekli");c.getSharedPreferences("gtfs-rt",0).edit().putString("feed:"+city,url).commit();}
+ static boolean usableStop(Context c,int city,String stop,String line){return endpoint(c,city).length()>0&&stop!=null&&stop.length()>0&&stop.length()<=128&&line!=null&&line.length()>0&&line.length()<=128;}
  private static String lastUrl="";private static byte[] cached;private static long cachedAt;
  static synchronized JourneyData.Snapshot fetch(Context c,int city,String stop,String line)throws IOException{String url=endpoint(c,city);if(url.length()==0)throw new IOException("GTFS-RT feed yok");long now=System.currentTimeMillis();if(cached==null||!url.equals(lastUrl)||now-cachedAt>=20000||now<cachedAt){cached=MapHttp.request(url,null,"",4194304);cachedAt=System.currentTimeMillis();lastUrl=url;}return parse(cached,stop,line,System.currentTimeMillis());}
 }

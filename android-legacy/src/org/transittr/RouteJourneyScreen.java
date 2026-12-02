@@ -122,7 +122,7 @@ public final class RouteJourneyScreen implements LocationListener {
     String[] parts=l.code.split("_");String line=parts[0],dir=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
     String key=st.code+"|"+l.code;long[] times=cache.get(key);
     if(times==null){
-     if(cache.size()>=24||closed||SystemClock.elapsedRealtime()>deadline||!WidgetFavorites.valid(city,st.code,line,dir))return Double.POSITIVE_INFINITY;
+     if(cache.size()>=24||closed||SystemClock.elapsedRealtime()>deadline||!WidgetFavorites.valid(city,st.code,line,dir)&&!GtfsRealtime.usableStop(activity,city,st.code,line))return Double.POSITIVE_INFINITY;
      times=new long[0];
      try{JourneyData.Snapshot snap=exitSnapshot(st.code,line,dir);long now=System.currentTimeMillis();ArrayList<Long> found=new ArrayList<Long>();for(JourneyData.Vehicle v:snap.rows)if(JourneyWarnings.freshArrival(snap,v,st.code,line,l.code,dir,now))found.add(Long.valueOf(now+v.etaSeconds*1000L));times=new long[found.size()];for(int i=0;i<times.length;i++)times[i]=found.get(i).longValue();Arrays.sort(times);}catch(Exception ignored){}
      cache.put(key,times);
@@ -141,7 +141,7 @@ public final class RouteJourneyScreen implements LocationListener {
    JourneyData.Station st=l.stops.get(0);long ready=JourneyPlanner.boardingReady(at,meters(prev,st),i>0);
    if(!l.rail){
     String[] parts=l.code.split("_");String line=parts[0],dir=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
-    if(!WidgetFavorites.valid(city,st.code,line,dir))return false;
+    if(!WidgetFavorites.valid(city,st.code,line,dir)&&!GtfsRealtime.usableStop(activity,city,st.code,line))return false;
     long departure=Long.MAX_VALUE;
     try{JourneyData.Snapshot snap=exitSnapshot(st.code,line,dir);long received=System.currentTimeMillis();for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,st.code,line,l.code,dir,received))continue;long t=received+v.etaSeconds*1000L;if(t>=Math.max(ready,received)&&t<departure)departure=t;}}catch(Exception e){return false;}
     if(departure==Long.MAX_VALUE)return false;
@@ -238,7 +238,7 @@ public final class RouteJourneyScreen implements LocationListener {
   destinationEta.setText(label+" · tahmini");
  }
  private JourneyData.Snapshot exitSnapshot(String stop,String line,String direction)throws Exception{
-  if(GtfsRealtime.endpoint(activity,city).length()>0)try{JourneyData.Snapshot rt=GtfsRealtime.fetch(activity,city,stop,line);if(!rt.rows.isEmpty())return rt;}catch(Exception ignored){}
+  if(GtfsRealtime.endpoint(activity,city).length()>0)try{JourneyData.Snapshot rt=GtfsRealtime.fetch(activity,city,stop,line);return rt;}catch(Exception ignored){}
   if(city==0)return EgoRealtime.query(stop,line,null);
   WidgetFavorites.Entry e=new WidgetFavorites.Entry();e.city=city;e.stop=stop;e.line=line;e.direction=direction;return WidgetArrivals.fetch(e);
  }
@@ -246,7 +246,7 @@ public final class RouteJourneyScreen implements LocationListener {
   if(closed||paused||rail||!active||exitPending||ridingBus.length()==0||route==null)return;
   long now=SystemClock.elapsedRealtime();if(exitRequestedAt>0&&now-exitRequestedAt<(Build.VERSION.SDK_INT>=23&&!watch?20000:60000))return;
   final String code=route.code,stop=stops.get(destination).code,id=ridingBus;final String[] parts=code.split("_");final String line=parts[0],direction=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
-  if(!WidgetFavorites.valid(city,stop,line,direction))return;
+  if(!WidgetFavorites.valid(city,stop,line,direction)&&!GtfsRealtime.usableStop(activity,city,stop,line))return;
   exitPending=true;exitRequestedAt=now;final int token=waitToken;
   worker.execute(new Runnable(){public void run(){long found=-1;try{JourneyData.Snapshot snap=exitSnapshot(stop,line,direction);long wall=System.currentTimeMillis();long at=JourneyWarnings.sameBusArrival(snap,id,stop,line,code,direction,wall,wall);if(at>=wall)found=SystemClock.elapsedRealtime()+at-wall;}catch(Exception ignored){}final long eta=found;final long sampled=SystemClock.elapsedRealtime();main.post(new Runnable(){public void run(){if(token!=waitToken)return;exitPending=false;if(closed||paused||!active||!id.equals(ridingBus))return;if(eta>=0){exitAt=eta;exitSampleAt=sampled;}else if(liveExitSeconds()<0){exitAt=-1;}render();}});}});
  }
@@ -261,7 +261,7 @@ public final class RouteJourneyScreen implements LocationListener {
    main.post(new Runnable(){public void run(){if(closed||paused||token!=waitToken||!waitingForBoard())return;localDeparture=local;localWaitSource=label;render();}});
    if(isRail&&city==0){try{JourneyData.RailLine chosen=null;for(JourneyData.RailLine r:localRails)if(code.equals(r.id)){chosen=r;break;}if(chosen==null&&code.equals("M123"))chosen=RailEstimator.combinedAnkara(localRails);final EgoRailClient.Departure official=EgoRailClient.nextDeparture(chosen,station.name,next.name,Math.max(ready,System.currentTimeMillis()));if(official.at>=0)main.post(new Runnable(){public void run(){if(closed||paused||token!=waitToken||!waitingForBoard())return;localDeparture=official.at;localWaitSource=official.cached?"EGO önbellek":"EGO API tarifesi";render();}});}catch(Exception ignored){}}
    long best=Long.MAX_VALUE;long received=SystemClock.elapsedRealtime(),target=-1,targetSample=0;String chosenId="";
-   if(!isRail&&WidgetFavorites.valid(city,station.code,line,direction))try{WidgetFavorites.Entry e=new WidgetFavorites.Entry();e.city=city;e.stop=station.code;e.line=line;e.direction=direction;JourneyData.Snapshot snap=exitSnapshot(station.code,line,direction);long wall=System.currentTimeMillis();received=SystemClock.elapsedRealtime();BusMotion.RECENT.observe(city,snap,wall);
+   if(!isRail&&(WidgetFavorites.valid(city,station.code,line,direction)||GtfsRealtime.usableStop(activity,city,station.code,line)))try{WidgetFavorites.Entry e=new WidgetFavorites.Entry();e.city=city;e.stop=station.code;e.line=line;e.direction=direction;JourneyData.Snapshot snap=exitSnapshot(station.code,line,direction);long wall=System.currentTimeMillis();received=SystemClock.elapsedRealtime();BusMotion.RECENT.observe(city,snap,wall);
     for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,station.code,line,code,direction,wall)||wall+v.etaSeconds*1000L<ready)continue;if(v.etaSeconds<best){best=v.etaSeconds;chosenId=JourneyWarnings.stableVehicleId(v);}}
     if(chosenId.length()>0&&WidgetFavorites.valid(city,exitStop.code,line,direction))try{JourneyData.Snapshot exits=exitSnapshot(exitStop.code,line,direction);long exitWall=System.currentTimeMillis();long boardingAt=wall+best*1000L;long found=JourneyWarnings.sameBusArrival(exits,chosenId,exitStop.code,line,code,direction,exitWall,boardingAt);if(found>=0){target=SystemClock.elapsedRealtime()+found-exitWall;targetSample=SystemClock.elapsedRealtime();}}catch(Exception ignored){}
    }catch(Exception ignored){}
