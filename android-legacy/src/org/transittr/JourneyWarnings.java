@@ -15,7 +15,7 @@ public final class JourneyWarnings {
   if(v==null||v.id==null)return "";String id=v.id.trim();int colon=id.indexOf(':');if(colon<1||colon==id.length()-1||id.length()>100)return "";
   String prefix=id.substring(0,colon),value=id.substring(colon+1).trim();
   if(value.length()==0||value.equals("-")||value.equalsIgnoreCase("null")||value.equals("0")||value.indexOf(':')>=0)return "";
-  return prefix.equals("ego")||prefix.equals("iett")||prefix.equals("eshot")||prefix.equals("atus")||prefix.equals("bursa")?id:"";
+  return prefix.equals("gtfs")||prefix.equals("ego")||prefix.equals("iett")||prefix.equals("eshot")||prefix.equals("atus")||prefix.equals("bursa")?id:"";
  }
  public static long sameBusArrival(JourneyData.Snapshot snap,String id,String stop,String line,String route,String direction,long now,long earliest){
   if(id.length()==0)return -1;long best=-1;

@@ -238,6 +238,7 @@ public final class RouteJourneyScreen implements LocationListener {
   destinationEta.setText(label+" · tahmini");
  }
  private JourneyData.Snapshot exitSnapshot(String stop,String line,String direction)throws Exception{
+  if(GtfsRealtime.endpoint(activity,city).length()>0)try{JourneyData.Snapshot rt=GtfsRealtime.fetch(activity,city,stop,line);if(!rt.rows.isEmpty())return rt;}catch(Exception ignored){}
   if(city==0)return EgoRealtime.query(stop,line,null);
   WidgetFavorites.Entry e=new WidgetFavorites.Entry();e.city=city;e.stop=stop;e.line=line;e.direction=direction;return WidgetArrivals.fetch(e);
  }
@@ -260,7 +261,7 @@ public final class RouteJourneyScreen implements LocationListener {
    main.post(new Runnable(){public void run(){if(closed||paused||token!=waitToken||!waitingForBoard())return;localDeparture=local;localWaitSource=label;render();}});
    if(isRail&&city==0){try{JourneyData.RailLine chosen=null;for(JourneyData.RailLine r:localRails)if(code.equals(r.id)){chosen=r;break;}if(chosen==null&&code.equals("M123"))chosen=RailEstimator.combinedAnkara(localRails);final EgoRailClient.Departure official=EgoRailClient.nextDeparture(chosen,station.name,next.name,Math.max(ready,System.currentTimeMillis()));if(official.at>=0)main.post(new Runnable(){public void run(){if(closed||paused||token!=waitToken||!waitingForBoard())return;localDeparture=official.at;localWaitSource=official.cached?"EGO önbellek":"EGO API tarifesi";render();}});}catch(Exception ignored){}}
    long best=Long.MAX_VALUE;long received=SystemClock.elapsedRealtime(),target=-1,targetSample=0;String chosenId="";
-   if(!isRail&&WidgetFavorites.valid(city,station.code,line,direction))try{WidgetFavorites.Entry e=new WidgetFavorites.Entry();e.city=city;e.stop=station.code;e.line=line;e.direction=direction;JourneyData.Snapshot snap=WidgetArrivals.fetch(e);long wall=System.currentTimeMillis();received=SystemClock.elapsedRealtime();BusMotion.RECENT.observe(city,snap,wall);
+   if(!isRail&&WidgetFavorites.valid(city,station.code,line,direction))try{WidgetFavorites.Entry e=new WidgetFavorites.Entry();e.city=city;e.stop=station.code;e.line=line;e.direction=direction;JourneyData.Snapshot snap=exitSnapshot(station.code,line,direction);long wall=System.currentTimeMillis();received=SystemClock.elapsedRealtime();BusMotion.RECENT.observe(city,snap,wall);
     for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,station.code,line,code,direction,wall)||wall+v.etaSeconds*1000L<ready)continue;if(v.etaSeconds<best){best=v.etaSeconds;chosenId=JourneyWarnings.stableVehicleId(v);}}
     if(chosenId.length()>0&&WidgetFavorites.valid(city,exitStop.code,line,direction))try{JourneyData.Snapshot exits=exitSnapshot(exitStop.code,line,direction);long exitWall=System.currentTimeMillis();long boardingAt=wall+best*1000L;long found=JourneyWarnings.sameBusArrival(exits,chosenId,exitStop.code,line,code,direction,exitWall,boardingAt);if(found>=0){target=SystemClock.elapsedRealtime()+found-exitWall;targetSample=SystemClock.elapsedRealtime();}}catch(Exception ignored){}
    }catch(Exception ignored){}
