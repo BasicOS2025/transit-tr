@@ -78,6 +78,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/elevation-test"
           javac -d "$RUNNER_TEMP/elevation-test" android-legacy/src/org/transittr/ElevationSample.java tests/java/ElevationSampleTest.java
           java -cp "$RUNNER_TEMP/elevation-test" org.transittr.ElevationSampleTest
+      - name: Check crowding estimate and local vehicle observation expiry
+        run: |
+          mkdir -p "$RUNNER_TEMP/crowding-test"
+          javac -d "$RUNNER_TEMP/crowding-test" android-legacy/src/org/transittr/CrowdingEstimate.java tests/java/CrowdingEstimateTest.java
+          java -cp "$RUNNER_TEMP/crowding-test" org.transittr.CrowdingEstimateTest
       - name: Install Android tools
         shell: bash
         run: |

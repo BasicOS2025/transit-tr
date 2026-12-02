@@ -89,18 +89,21 @@ public class TransitActivity extends Activity {
   if(v.vehicleModel.length()>0)modelDetail=(v.manufacturer+" "+v.vehicleModel+(v.modelYear.length()>0?" · "+v.modelYear:"")).trim()+" · "+v.modelDataSource;
   try{java.io.InputStream data=getAssets().open("vehicle-fleet-models.tsv");try{VehicleModelCatalog.Entry e=VehicleModelCatalog.lookup(new java.io.InputStreamReader(data,"UTF-8"),String.valueOf(city),v.plate,v.fleetNumber);if(e!=null)modelDetail=e.label();}finally{data.close();}}catch(Exception ignored){}
   vehicleMetric(info,"Araç marka / model / yıl",modelDetail,INK);
-  if(v.occupancy.length()>0)vehicleMetric(info,"Doluluk (kaynak bildirimi)",v.occupancy,INK);
-  else {
-   Calendar local=Calendar.getInstance(TimeZone.getTimeZone("GMT+03:00"));
-   int hour=local.get(Calendar.HOUR_OF_DAY),day=local.get(Calendar.DAY_OF_WEEK);
-   boolean weekday=day!=Calendar.SATURDAY&&day!=Calendar.SUNDAY;
-   boolean peak=weekday&&((hour>=7&&hour<10)||(hour>=16&&hour<20));
-   int level=peak?2:hour<6||hour>=22?0:1;
-   String route=(v.name+" "+v.routeCode).toLowerCase(new Locale("tr","TR"));
-   boolean rural=route.matches(".*(?:köyü|köy hattı|kırsal|mahalle servisi|köy servisi).*");
-   if(rural)level=Math.max(0,level-1);
-   String[] labels={"Düşük · oturma ihtimali yüksek","Orta · oturma ihtimali orta","Yüksek · oturma ihtimali düşük","Çok yoğun · oturma ihtimali çok düşük"};
-   vehicleMetric(info,"Doluluk / oturma ihtimali",labels[level]+" · "+(rural?"kırsal hat adı + saat/gün varsayımı":"saat/gün varsayımı")+"; düşük güven, yolcu sayımı değil",MUTED);
+  final String vehicleIdentity=v.plate.length()>0?v.plate:v.id.length()>0?v.id:v.fleetNumber.length()>0?v.fleetNumber:"";
+  String localCrowd=vehicleIdentity.length()>0?LocalVehicleObservation.summary(this,city,vehicleIdentity,System.currentTimeMillis()):"";
+  if(v.occupancy.length()>0)vehicleMetric(info,"Doluluk (belediye API bildirimi)",v.occupancy+" · araç verisi, sahada ayrıca doğrulanmadı",INK);
+  if(localCrowd.length()>0)vehicleMetric(info,"Bu cihazdaki doluluk gözlemi",localCrowd,MUTED);
+  if(v.occupancy.length()==0&&localCrowd.length()==0){
+   Calendar cal=Calendar.getInstance(TimeZone.getTimeZone("GMT+03:00"));
+   vehicleMetric(info,"Doluluk / oturma ihtimali (tahmini)",CrowdingEstimate.explain(v.name+" "+v.routeCode,cal.get(Calendar.DAY_OF_WEEK),cal.get(Calendar.HOUR_OF_DAY)),MUTED);
+  }
+  if(vehicleIdentity.length()>0&&!watchLayout()&&!tvLayout()){
+   info.addView(button("Bu araçta gördüğüm doluluğu kaydet",false,new View.OnClickListener(){public void onClick(View view){
+    new TransitDialogs.Builder(TransitActivity.this).setTitle("Kendi doluluk gözlemim").setMessage("Araç: "+(v.plate.length()>0?v.plate:v.line)+" · 45 dakika yalnız bu cihazda saklanır. Belediyeye veya başka kullanıcılara gönderilmez.").setItems(new String[]{"Boş / oturacak yer var","Orta yoğunluk","Kalabalık / çoğu koltuk dolu","Çok kalabalık / ayakta"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int choice){
+     LocalVehicleObservation.save(TransitActivity.this,city,vehicleIdentity,choice,System.currentTimeMillis());
+     Toast.makeText(TransitActivity.this,"Gözlem yalnız cihazda saklandı.",Toast.LENGTH_SHORT).show();d.dismiss();showVehicleDetail(v);
+    }}).setNegativeButton("Kapat",null).show();
+   }}));
   }
   vehicleMetric(info,"Klima",v.airConditioning.length()>0?v.airConditioning+" · API bildirimi":"Veri yok",MUTED);
   vehicleMetric(info,"Erişilebilirlik",v.accessibility.length()>0?v.accessibility+" · API bildirimi, güncel durum teyidi değil":estimatedAccessibility(modelDetail),MUTED);if(v.fleetNumber.length()>0)vehicleMetric(info,"Araç / kapı no",v.fleetNumber,INK);String speed="Kaynakta yok";if(!Double.isNaN(v.sourceSpeedKmh))speed=String.format(Locale.US,"%.1f km/sa",v.sourceSpeedKmh)+(VehicleTelemetry.freshSpeed(v,System.currentTimeMillis())?"":" · eski / zamanı belirsiz");else if(v.speedRaw.length()>0)speed=v.speedRaw+" · birim doğrulanmadı";vehicleMetric(info,"Kaynak hız",speed,INK);vehicleMetric(info,"GPS ölçümü",v.sourceTime.length()>0?v.sourceTime:"Zaman belirtilmedi",MUTED);if(v.routeCode.length()>0)vehicleMetric(info,"Güzergâh",v.routeCode,INK);if(v.etaIsStopArrival&&v.arrivalStop.length()>0)info.addView(text("Varış süresi yalnız "+v.arrivalStop+" durağı içindir.",12,MUTED));content.addView(scroll,new LinearLayout.LayoutParams(-1,dp(watchLayout()?180:compact?220:310)));content.addView(button("Güzergâhı göster",true,new View.OnClickListener(){public void onClick(View view){d.dismiss();if(screen==0)showLiveRoute(v.line,v.routeCode,v.name);}}),new LinearLayout.LayoutParams(-1,dp(44)));if(v.hasPosition())content.addView(button("Aracı haritada göster",false,new View.OnClickListener(){public void onClick(View view){d.dismiss();if(map!=null&&screen==0)map.center(v.lat,v.lon,16);}}),new LinearLayout.LayoutParams(-1,dp(44)));content.addView(button("Kapat",false,new View.OnClickListener(){public void onClick(View view){d.dismiss();}}),new LinearLayout.LayoutParams(-1,dp(44)));d.show();}
