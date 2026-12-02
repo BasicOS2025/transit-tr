@@ -20,8 +20,8 @@ public final class EgoRailClient {
   if(line.city!=0||!"B1".equals(line.id)||line.stations.size()<2)throw new IOException("Hat desteklenmiyor");
   String station=line.stations.get(direction==0?0:line.stations.size()-1).name;
   // B1-D is Sincan-bound, B1-G is Kayaş-bound.
-  String code=stationCode(line,station,direction==0);
-  return parseTimes(fetch(direction==0?"B1-G":"B1-D"),code,now,false);
+  String code=stationCode(line,station,direction==1);
+  return parseTimes(fetch(direction==0?"B1-D":"B1-G"),code,now,false);
  }
  public static final class Departure {public long at=-1;public boolean cached;}
  public static synchronized Departure nextDeparture(JourneyData.RailLine line,String station,String next,long now){
