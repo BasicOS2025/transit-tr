@@ -1,0 +1,2 @@
+city	plate	fleet	brand	model	year	confidence	source
+# Add only documented records; city must match CityRegistry numeric ID; source must be HTTPS. No guessing from plate.

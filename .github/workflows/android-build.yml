@@ -48,6 +48,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stop-ocr"
           javac -d "$RUNNER_TEMP/stop-ocr" android-legacy/src/org/transittr/StopNumberOcr.java tests/java/StopNumberOcrTest.java
           java -cp "$RUNNER_TEMP/stop-ocr" org.transittr.StopNumberOcrTest
+      - name: Validate comfort scoring and sourced vehicle catalog
+        run: |
+          mkdir -p "$RUNNER_TEMP/comfort-test"
+          javac -d "$RUNNER_TEMP/comfort-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/JourneyComfort.java android-legacy/src/org/transittr/VehicleModelCatalog.java tests/java/JourneyComfortTest.java
+          java -cp "$RUNNER_TEMP/comfort-test" org.transittr.JourneyComfortTest
       - name: Install Android tools
         shell: bash
         run: |

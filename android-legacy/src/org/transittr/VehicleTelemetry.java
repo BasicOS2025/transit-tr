@@ -4,7 +4,18 @@ import java.util.Locale;
 /** Only explicit vehicle plate fields and unit-labelled speeds are normalized. */
 public final class VehicleTelemetry {
  private static String field(JSONObject row,String key){Object value=row.opt(key);return value==null||value==JSONObject.NULL?"":String.valueOf(value).trim();}
+ private static String fieldFirst(JSONObject row,String... keys){for(String key:keys){String value=field(row,key);if(value.length()>0&&value.length()<100)return value;}return "";}
+ private static String safeLabel(String s){return s.replaceAll("[\\r\\n\\t]"," ").trim();}
  public static void read(JourneyData.Vehicle v,JSONObject row,String... plateFields){
+  v.manufacturer=safeLabel(fieldFirst(row,"vehicleMake","manufacturer","marka","ARAC_MARKA"));
+  v.vehicleModel=safeLabel(fieldFirst(row,"vehicleModel","modelName","model_adi","arac_model","ARAC_MODEL"));
+  String year=fieldFirst(row,"modelYear","model_yili","arac_model_yili","MODEL_YILI");
+  if(year.matches("(19[7-9][0-9]|20[0-9][0-9])"))v.modelYear=year;
+  if(v.vehicleModel.length()>0)v.modelDataSource="Belediye API alanı · ayrıca doğrulanmadı";
+  v.occupancy=safeLabel(fieldFirst(row,"occupancyStatus","doluluk_durumu","DOLULUK_DURUMU"));
+  v.airConditioning=safeLabel(fieldFirst(row,"airConditioning","klima_durumu","KLIMA_DURUMU"));
+  v.accessibility=safeLabel(fieldFirst(row,"wheelchairAccessible","engelli_erisimi","ERISILEBILIRLIK"));
+
   for(String key:plateFields){String raw=field(row,key).toUpperCase(Locale.US).replaceAll("[ -]","");if(raw.matches("(0[1-9]|[1-7][0-9]|8[01])[A-Z]{1,3}[0-9]{2,5}")){v.plate=raw;break;}}
   String[] keys={"speedKmh","speed_kmh","SpeedKmh","speedKMH","vehicleSpeedKmh","hizKmh","HizKmh","HIZ_KMH","speedMps","speed_mps","SpeedMps","speed","Speed","vehicleSpeed","VehicleSpeed","hiz","Hiz","HIZ","hız","HIZI","HIZ_DEGERI","SON_HIZ","SpeedValue","speedValue"};
   for(String key:keys){String raw=field(row,key);if(raw.length()==0||raw.length()>32)continue;
