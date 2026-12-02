@@ -8,7 +8,7 @@ public final class PedestrianClient {
   long now=android.os.SystemClock.elapsedRealtime();if(lastRequest>0&&now-lastRequest<60000)throw new IOException("Yaya servisi yeniden sorgulama aralığı");
   lastRequest=now;
   String url=String.format(Locale.US,"https://routing.openstreetmap.de/routed-foot/route/v1/driving/%.5f,%.5f;%.5f,%.5f?overview=full&geometries=geojson&steps=true&alternatives=false",from.lon,from.lat,to.lon,to.lat);
-  return parse(new String(MapHttp.request(url,null,"",524288),"UTF-8"),from,to);
+  WalkGuide guide=parse(new String(MapHttp.request(url,null,"",524288),"UTF-8"),from,to);try{ElevationClient.enrich(guide);}catch(Exception ignored){}return guide;
  }
  private static JourneyData.Station point(JSONArray a)throws JSONException,IOException{JourneyData.Station p=new JourneyData.Station("",a.getDouble(1),a.getDouble(0));if(!JourneyPlanner.valid(p))throw new IOException("Geçersiz yaya koordinatı");return p;}
  public static WalkGuide parse(String json,JourneyData.Station from,JourneyData.Station to)throws Exception{
