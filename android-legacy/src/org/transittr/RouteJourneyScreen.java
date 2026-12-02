@@ -122,31 +122,41 @@ public final class RouteJourneyScreen implements LocationListener {
     String[] parts=l.code.split("_");String line=parts[0],dir=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
     String key=st.code+"|"+l.code;long[] times=cache.get(key);
     if(times==null){
-     if(cache.size()>=24||closed||SystemClock.elapsedRealtime()>deadline||!WidgetFavorites.valid(city,st.code,line,dir)&&!GtfsRealtime.usableStop(activity,city,st.code,line))return Double.POSITIVE_INFINITY;
+     // An API timeout, an unsupported stop, or an empty feed is NOT proof of no service.
+     // Keep the offline route model when a live response is unavailable.
+     if(cache.size()>=24||closed||SystemClock.elapsedRealtime()>deadline||!WidgetFavorites.valid(city,st.code,line,dir))return base.wait(l,st,arrival);
      times=new long[0];
      try{JourneyData.Snapshot snap=exitSnapshot(st.code,line,dir);long now=System.currentTimeMillis();ArrayList<Long> found=new ArrayList<Long>();for(JourneyData.Vehicle v:snap.rows)if(JourneyWarnings.freshArrival(snap,v,st.code,line,l.code,dir,now))found.add(Long.valueOf(now+v.etaSeconds*1000L));times=new long[found.size()];for(int i=0;i<times.length;i++)times[i]=found.get(i).longValue();Arrays.sort(times);}catch(Exception ignored){}
      cache.put(key,times);
     }
     long ready=epoch+(long)Math.ceil(arrival*1000);for(long t:times)if(t>=Math.max(ready,System.currentTimeMillis()))return (t-ready)/1000.0;
-    return Double.POSITIVE_INFINITY;
+    return base.wait(l,st,arrival);
    }
   };
  }
  private boolean liveBoardings(JourneyPlanner.Plan p,long deadline){
-  long wall=System.currentTimeMillis(),at=wall;JourneyData.Station prev=p.origin;
+  long at=System.currentTimeMillis();JourneyData.Station prev=p.origin;
   double oldWait=p.waitSeconds,newWait=0;
+  p.liveBoardings=p.scheduledBoardings=p.estimatedBoardings=0;
   for(int i=0;i<p.legs.size();i++){
-   if(closed||SystemClock.elapsedRealtime()>deadline)return false;
+   if(closed)return false;
    JourneyPlanner.Leg l=p.legs.get(i);if(l.stops.isEmpty())return false;
    JourneyData.Station st=l.stops.get(0);long ready=JourneyPlanner.boardingReady(at,meters(prev,st),i>0);
    if(!l.rail){
     String[] parts=l.code.split("_");String line=parts[0],dir=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
-    if(!WidgetFavorites.valid(city,st.code,line,dir)&&!GtfsRealtime.usableStop(activity,city,st.code,line))return false;
     long departure=Long.MAX_VALUE;
-    try{JourneyData.Snapshot snap=exitSnapshot(st.code,line,dir);long received=System.currentTimeMillis();for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,st.code,line,l.code,dir,received))continue;long t=received+v.etaSeconds*1000L;if(t>=Math.max(ready,received)&&t<departure)departure=t;}}catch(Exception e){return false;}
-    if(departure==Long.MAX_VALUE)return false;
-    l.waitSeconds=(departure-ready)/1000.0;
-   }
+    if(SystemClock.elapsedRealtime()<=deadline&&WidgetFavorites.valid(city,st.code,line,dir)){
+     try{JourneyData.Snapshot snap=exitSnapshot(st.code,line,dir);long received=System.currentTimeMillis();for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,st.code,line,l.code,dir,received))continue;long t=received+v.etaSeconds*1000L;if(t>=Math.max(ready,received)&&t<departure)departure=t;}}catch(Exception ignored){}
+    }
+    if(departure!=Long.MAX_VALUE){l.waitSeconds=Math.max(0,(departure-ready)/1000.0);p.liveBoardings++;}
+    else{
+     // Offline published EGO stop times are labelled as approximate: intermediate-stop
+     // offsets are interpolated, not observed vehicle arrivals.
+     long published=city==0?EgoSchedule.nextStopDeparture(activity,line,st.code,ready):-1;
+     if(published>=ready){l.waitSeconds=(published-ready)/1000.0;p.scheduledBoardings++;}
+     else{l.waitSeconds=Math.max(0,l.waitSeconds);p.estimatedBoardings++;}
+    }
+   }else p.estimatedBoardings++;
    newWait+=l.waitSeconds;at=ready+(long)Math.ceil((l.waitSeconds+l.rideSeconds)*1000);prev=l.stops.get(l.stops.size()-1);
   }
   p.waitSeconds=newWait;p.seconds+=newWait-oldWait;return true;
@@ -159,16 +169,16 @@ public final class RouteJourneyScreen implements LocationListener {
    net.rails(rails);WeatherTravel conditions=null;if(target==0)try{conditions=RoadWeather.fetch(activity,city).travel;}catch(Exception ignored){}final WeatherTravel weather=conditions;final boolean rainMode=weather!=null&&weather.limitedWalking();TrafficFeed traffic=null;if(target==0&&TrafficFeed.endpoint(activity).length()>0)try{traffic=TrafficFeed.load(activity,city);}catch(Exception ignored){}final TrafficFeed feed=traffic;final BusMotion.Costs costs=new BusMotion.Costs(target==0?BusMotion.RECENT.samples(city,System.currentTimeMillis()):new ArrayList<BusMotion.Sample>(),feed==null?JourneyPlanner.DEFAULT_COSTS:feed);final ArrayList<JourneyPlanner.Plan> plans=JourneyPlanner.find(net,from,to,target==0?liveCosts(costs,SystemClock.elapsedRealtime()+45000):costs,Math.min(preference==5?350:preference==2||preference==4?500:1000,weather==null?1000:weather.accessMeters()),Math.min(preference==5?100:preference==2||preference==4?150:300,weather==null?300:weather.transferMeters()));for(JourneyPlanner.Plan p:plans){p.rainMode=rainMode;p.weatherLabel=rainMode?weather.label():"";}final boolean historyAllowed=target>0;final WeeklyTraffic weekly=city==0&&historyAllowed?WeeklyTraffic.load(activity):null;boolean adjusted=false;boolean weeklyMatched=false;if(historyAllowed)for(JourneyPlanner.Plan p:plans){long ref=target>0?ArrivalPlan.leaveAt(target,p.seconds):System.currentTimeMillis();boolean matched=weekly!=null&&weekly.adjust(p,ref);weeklyMatched|=matched;if(!matched&&profile!=null)profile.adjust(p,ref);adjusted|=p.historicalTraffic;}if(target==0){long deadline=SystemClock.elapsedRealtime()+45000;for(Iterator<JourneyPlanner.Plan> it=plans.iterator();it.hasNext();)if(!liveBoardings(it.next(),deadline))it.remove();}final boolean useHistory=adjusted;final boolean useWeekly=weeklyMatched;if(preference==0)Collections.sort(plans,new Comparator<JourneyPlanner.Plan>(){public int compare(JourneyPlanner.Plan a,JourneyPlanner.Plan b){return Double.compare(a.seconds,b.seconds);}});if(preference==1)Collections.sort(plans,new Comparator<JourneyPlanner.Plan>(){public int compare(JourneyPlanner.Plan a,JourneyPlanner.Plan b){return a.transfers!=b.transfers?a.transfers-b.transfers:Double.compare(a.seconds,b.seconds);}});if(preference==2||rainMode&&preference==0)Collections.sort(plans,new Comparator<JourneyPlanner.Plan>(){public int compare(JourneyPlanner.Plan a,JourneyPlanner.Plan b){int c=Double.compare(a.walkMeters,b.walkMeters);return c!=0?c:Double.compare(a.seconds,b.seconds);}});if(preference==3)Collections.sort(plans,new Comparator<JourneyPlanner.Plan>(){public int compare(JourneyPlanner.Plan a,JourneyPlanner.Plan b){int c=JourneyComfort.score(b)-JourneyComfort.score(a);return c!=0?c:Double.compare(a.seconds,b.seconds);}});
    if(preference==4||preference==5)Collections.sort(plans,new Comparator<JourneyPlanner.Plan>(){public int compare(JourneyPlanner.Plan a,JourneyPlanner.Plan b){int c=Double.compare(a.walkMeters,b.walkMeters);return c!=0?c:a.transfers-b.transfers;}});
    final String warning=issue;
-   main.post(new Runnable(){public void run(){if(closed||token!=request)return;map.traffic(feed);map.weeklyTraffic(useWeekly?weekly:null,target>0&&!plans.isEmpty()?WeeklyTraffic.periodAt(ArrivalPlan.leaveAt(target,plans.get(0).seconds)):-1);render();if(weather!=null&&weather.severe())message(weather.label()+". Resmi uyarıları ve yol durumunu kontrol et; su basmış yollara girme. Rota güvenlik garantisi değildir.");if(plans.isEmpty()){message(warning+(target==0?"Canlı API ile doğrulanmış sefer bulunamadı. ":"")+"Mevcut veride rota bulunamadı. Başlangıç/hedef yürüme sınırı "+(preference==2?"500 m":"1 km")+"; aktarma sayısı sınırsız.");return;}
-    String[] options=new String[plans.size()];for(int i=0;i<plans.size();i++){JourneyPlanner.Plan p=plans.get(i);StringBuilder b=new StringBuilder();for(JourneyPlanner.Leg l:p.legs){if(b.length()>0)b.append(" → ");b.append(l.code);}options[i]="Konfor "+JourneyComfort.score(p)+"/100 · ≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma · "+km(p.totalMeters())+" · yürüyüş "+duration(p.walkSeconds)+" · bekleme "+duration(p.waitSeconds)+" · araç "+duration(p.rideSeconds)+(target>0?" · hareket "+clock(ArrivalPlan.leaveAt(target,p.seconds)):"")+"\n"+b;}
-    new TransitDialogs.Builder(activity).setTitle(target==0?(rainMode?weather.label()+" · Open-Meteo · canlı sefer":"Canlı sefer doğrulamalı rota · yolculuk süresi tahmini"):useHistory?"Rota · tarihsel trafik tahmini":target>0?"Hedef varış · süre tahmini":feed==null?(costs.hasSamples()?"Otobüs hareketi destekli rota · tahmini":"Rota seçenekleri · tahmini"):"Trafiğe göre rota seçenekleri · tahmini").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(closed||paused||token!=request)return;if(target>0)arrivalDetails(plans.get(w),target);else showPlan(plans.get(w));}}).show();
+   main.post(new Runnable(){public void run(){if(closed||token!=request)return;map.traffic(feed);map.weeklyTraffic(useWeekly?weekly:null,target>0&&!plans.isEmpty()?WeeklyTraffic.periodAt(ArrivalPlan.leaveAt(target,plans.get(0).seconds)):-1);render();if(weather!=null&&weather.severe())message(weather.label()+". Resmi uyarıları ve yol durumunu kontrol et; su basmış yollara girme. Rota güvenlik garantisi değildir.");if(plans.isEmpty()){message(warning+"Mevcut güzergâh verisinde rota bulunamadı. Başlangıç/hedef yürüme sınırı "+(preference==2?"500 m":"1 km")+"; aktarma sayısı sınırsız.");return;}
+    String[] options=new String[plans.size()];for(int i=0;i<plans.size();i++){JourneyPlanner.Plan p=plans.get(i);StringBuilder b=new StringBuilder();for(JourneyPlanner.Leg l:p.legs){if(b.length()>0)b.append(" → ");b.append(l.code);}options[i]=(target==0?p.evidenceLabel()+" · ":"")+"Konfor "+JourneyComfort.score(p)+"/100 · ≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma · "+km(p.totalMeters())+" · yürüyüş "+duration(p.walkSeconds)+" · bekleme "+duration(p.waitSeconds)+" · araç "+duration(p.rideSeconds)+(target>0?" · hareket "+clock(ArrivalPlan.leaveAt(target,p.seconds)):"")+"\n"+b;}
+    new TransitDialogs.Builder(activity).setTitle(target==0?(rainMode?weather.label()+" · Open-Meteo · karışık veri":"Rota · canlı / tarife / model ayrımı"):useHistory?"Rota · tarihsel trafik tahmini":target>0?"Hedef varış · süre tahmini":feed==null?(costs.hasSamples()?"Otobüs hareketi destekli rota · tahmini":"Rota seçenekleri · tahmini"):"Trafiğe göre rota seçenekleri · tahmini").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(closed||paused||token!=request)return;if(target>0)arrivalDetails(plans.get(w),target);else showPlan(plans.get(w));}}).show();
    }});
   }});
  }
  private void showPlan(final JourneyPlanner.Plan p){tripStarted=0;tripPlan=null;walkConsent=false;stop();route=null;stops.clear();board=destination=current=-1;legSeconds=null;manualSelectors.setVisibility(View.GONE);
-  manualWaiting=false;resetWait();planned=p;plannedIndex=-1;JourneyData.Route full=new JourneyData.Route();full.schematic=true;StringBuilder summary=new StringBuilder("Konfor "+JourneyComfort.score(p)+"/100 · ≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma · "+km(p.totalMeters())+"\nYürüyüş "+duration(p.walkSeconds)+" · bekleme "+duration(p.waitSeconds)+" · araç "+duration(p.rideSeconds)+"\n");
+  manualWaiting=false;resetWait();planned=p;plannedIndex=-1;JourneyData.Route full=new JourneyData.Route();full.schematic=true;StringBuilder summary=new StringBuilder(p.evidenceLabel()+"\\nKonfor "+JourneyComfort.score(p)+"/100 · ≈ "+Math.round(p.seconds/60)+" dk · "+p.transfers+" aktarma · "+km(p.totalMeters())+"\nYürüyüş "+duration(p.walkSeconds)+" · bekleme "+duration(p.waitSeconds)+" · araç "+duration(p.rideSeconds)+"\n");
   JourneyData.Station prev=p.origin;for(JourneyPlanner.Leg l:p.legs){JourneyData.Station first=l.stops.get(0);ArrayList<JourneyData.Station> walk=new ArrayList<JourneyData.Station>();walk.add(prev);walk.add(first);full.parts.add(walk);full.parts.add(l.stops);full.stops.addAll(l.stops);prev=l.stops.get(l.stops.size()-1);summary.append(l.code).append(": ").append(first.name).append(" → ").append(prev.name).append("\n");}
-  ArrayList<JourneyData.Station> end=new ArrayList<JourneyData.Station>();end.add(prev);end.add(p.destination);full.parts.add(end);map.route(full);map.selectedStop(p.destination);map.fitContent();heading.setText("Önerilen rota");detail.setText(summary.toString()+(p.rainMode?p.weatherLabel+" · Open-Meteo şehir modeli; yol güvenliği teyidi değil. ":"")+(p.historicalTraffic?"Tarihsel şehir profili kullanıldı. ":"")+"Yürüyüş ve süre tahmini; doğrulanmış canlı ETA değil. "+JourneyComfort.description());remaining.setText(km(p.totalMeters())+" · ≈ "+Math.round(p.seconds/60)+" dk");startButton.setEnabled(true);startButton.setText("Rotayı başlat");updateMetrics();
+  ArrayList<JourneyData.Station> end=new ArrayList<JourneyData.Station>();end.add(prev);end.add(p.destination);full.parts.add(end);map.route(full);map.selectedStop(p.destination);map.fitContent();heading.setText("Önerilen rota");detail.setText(summary.toString()+(p.rainMode?p.weatherLabel+" · Open-Meteo şehir modeli; yol güvenliği teyidi değil. ":"")+(p.historicalTraffic?"Tarihsel şehir profili kullanıldı. ":"")+"Canlı olarak işaretlenmeyen binişlerde sefer garantisi yoktur. Tarife ara durak saati yaklaşık, model biniş saati doğrulanmamıştır. "+JourneyComfort.description());remaining.setText(km(p.totalMeters())+" · ≈ "+Math.round(p.seconds/60)+" dk");startButton.setEnabled(true);startButton.setText("Rotayı başlat");updateMetrics();
   String[] legs=new String[p.legs.size()];for(int i=0;i<legs.length;i++){JourneyPlanner.Leg l=p.legs.get(i);legs[i]=l.code+" · "+l.stops.get(0).name+" → "+l.stops.get(l.stops.size()-1).name;}
   new TransitDialogs.Builder(activity).setTitle("Yolculuk bölümleri").setItems(legs,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){selectPlanLeg(p,w);}}).setNegativeButton("Haritayı göster",null).show();
  }
