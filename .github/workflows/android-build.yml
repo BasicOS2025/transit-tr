@@ -63,6 +63,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/fare-test"
           javac -d "$RUNNER_TEMP/fare-test" android-legacy/src/org/transittr/FareEstimate.java tests/java/FareEstimateTest.java
           java -cp "$RUNNER_TEMP/fare-test" org.transittr.FareEstimateTest
+      - name: Verify low battery polling
+        run: |
+          mkdir -p "$RUNNER_TEMP/battery-test"
+          javac -d "$RUNNER_TEMP/battery-test" android-legacy/src/org/transittr/BatteryThrottle.java tests/java/BatteryThrottleTest.java
+          java -cp "$RUNNER_TEMP/battery-test" org.transittr.BatteryThrottleTest
       - name: Install Android tools
         shell: bash
         run: |
