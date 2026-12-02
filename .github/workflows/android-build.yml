@@ -1,8 +1,8 @@
-name: Transit TR v2.0.0 Android test APKs
+name: Transit TR v2.1.0 Android test APKs
 
 on:
   push:
-    branches: ["main", "release/2.0.0"]
+    branches: ["main", "release/2.1.0"]
     paths:
       - "android-legacy/**"
       - "tests/java/**"
@@ -96,8 +96,8 @@ jobs:
           apk=$(find dist -maxdepth 1 -name "*-${ANDROID_VARIANT}.apk" -print -quit)
           test -s "$apk"
           "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionName='2.0.0'" "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionCode='24'" "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionName='2.1.0'" "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionCode='25'" "$RUNNER_TEMP/apk-info.txt"
           grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
           if [ "$ANDROID_VARIANT" = "wear" ]; then
             grep -F "package: name='org.transittr.wear'" "$RUNNER_TEMP/apk-info.txt"
@@ -111,7 +111,7 @@ jobs:
           echo 'Signed with a temporary CI certificate. Use only the persistent-signing workflow and a certificate-matched artifact for an in-place upgrade from v1.9.0.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:
-          name: transit-tr-v2.0.0-${{ matrix.variant }}-test-NOT-FOR-UPGRADE
+          name: transit-tr-v2.1.0-${{ matrix.variant }}-test-NOT-FOR-UPGRADE
           path: dist/*-${{ matrix.variant }}.apk
           if-no-files-found: error
           retention-days: 7
