@@ -17,9 +17,9 @@ public final class VehicleModelCatalog {
   while((row=br.readLine())!=null&&++rows<=10000){
    if(row.startsWith("#")||row.startsWith("city\t"))continue;
    String[] a=row.split("\t",-1);if(a.length!=8)continue;
-   if(!city.equals(a[0])||(!p.equals(clean(a[1]))&&!(v.length()>0&&v.equals(clean(a[2])))))continue;
-   if(a[3].trim().isEmpty()||a[4].trim().isEmpty()||a[7].trim().isEmpty()||a[7].length()>190||(!a[6].equals("verified")&&!a[6].equals("estimated")))continue;
-   if(!a[5].isEmpty()){try{int yr=Integer.parseInt(a[5]);if(yr<1970||yr>2100)continue;}catch(Exception e){continue;}}
+   if(!city.equals(a[0])||(!(p.length()>0&&p.equals(clean(a[1])))&&!(v.length()>0&&v.equals(clean(a[2])))))continue;
+   if(a[3].trim().length()==0||a[4].trim().length()==0||a[7].trim().length()==0||a[7].length()>190||(!a[6].equals("verified")&&!a[6].equals("estimated")))continue;
+   if(a[5].length()>0){try{int yr=Integer.parseInt(a[5]);if(yr<1970||yr>2100)continue;}catch(Exception e){continue;}}
    if(!a[7].startsWith("https://"))continue;
    return new Entry(a);
   }
