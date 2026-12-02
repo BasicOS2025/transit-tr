@@ -80,6 +80,7 @@ def publish(city,data):
  packed=gzip.compress(raw,compresslevel=9,mtime=0)
  if len(packed)>1048576:raise ValueError("compressed limit")
  tmp=target.with_suffix(".tmp");tmp.write_bytes(packed);tmp.replace(target)
+ checksum=target.with_name(target.name+".sha256"); checksum.write_text(hashlib.sha256(packed).hexdigest()+"\n")
  print(city,len(data["routes"]),len(data["stops"]),hashlib.sha256(packed).hexdigest())
 def main():
  p=argparse.ArgumentParser();p.add_argument("--city",type=int);p.add_argument("--collect",action="store_true");a=p.parse_args()
