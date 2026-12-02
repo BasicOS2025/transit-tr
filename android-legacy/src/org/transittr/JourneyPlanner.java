@@ -53,7 +53,7 @@ public final class JourneyPlanner {
    for(Line line:net.lines){Label boarding=null;int boardIndex=-1;double t=0;JourneyData.Station last=null;
     for(int i=0;i<line.ids.length;i++){int id=line.ids[i];JourneyData.Station s=net.stops.get(Integer.valueOf(id));if(!valid(s)){boarding=null;last=null;continue;}
      if(boarding!=null&&last!=null){t+=Math.max(1,costs.ride(line,last,s));put(arrivals,new Label(id,t,boarding,line,boardIndex,i));}
-     Label candidate=prev.get(Integer.valueOf(id));double cost=candidate==null?Double.POSITIVE_INFINITY:candidate.seconds+Math.max(0,costs.wait(line,s,candidate.seconds));if(candidate!=null&&(boarding==null||cost<t)){boarding=candidate;boardIndex=i;t=cost;}last=s;
+     Label candidate=prev.get(Integer.valueOf(id));double cost=candidate==null?Double.POSITIVE_INFINITY:candidate.seconds+Math.max(0,costs.wait(line,s,candidate.seconds));if(candidate!=null&&!Double.isInfinite(cost)&&!Double.isNaN(cost)&&(boarding==null||cost<t)){boarding=candidate;boardIndex=i;t=cost;}last=s;
     }
    }
    // Keep only strict improvements, preventing positive-cost transfer cycles.
