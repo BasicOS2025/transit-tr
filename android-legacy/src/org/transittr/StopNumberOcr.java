@@ -24,7 +24,7 @@ final class StopNumberOcr {
   for(int i=0;i<argb.length;i++){int c=argb[i],v=(((c>>>16)&255)*77+((c>>>8)&255)*150+(c&255)*29)>>8;lum[i]=v;hist[v]++;}
   int total=lum.length,sum=0;for(int i=0;i<256;i++)sum+=i*hist[i];
   int bestT=127,bg=0,lo=0;double best=-1;
-  for(int t=0;t<255;t++){bg+=hist[t];if(bg==0||bg==total)continue;lo+=t*hist[t];double v=(double)(sum*bg-total*lo)*(sum*bg-total*lo)/(bg*(double)(total-bg));if(v>best){best=v;bestT=t;}}
+  for(int t=0;t<255;t++){bg+=hist[t];if(bg==0||bg==total)continue;lo+=t*hist[t];double diff=(double)sum*bg-(double)total*lo;double v=diff*diff/(bg*(double)(total-bg));if(v>best){best=v;bestT=t;}}
   if(best<=0)return null;
   String chosen=null;double bestScore=Double.POSITIVE_INFINITY,second=Double.POSITIVE_INFINITY;
   for(int inverse=0;inverse<2;inverse++){
