@@ -53,7 +53,7 @@ Bu sürüm, v2.2.0 adını koruyarak Yolculuk Radarı ve akıllı ulaşım asist
 
 ### Android paketleri, imza ve OTA
 
-Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS için dört derleme [özel imzalama deposunda](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/47138610659) başarılı şekilde oluşturulmuş ve kalıcı imzayla doğrulanmıştır. Bağlantıdaki `release-signed` isimli dosyalar yalnız yetkili depo erişimine açıktır; `candidate` dosyaları dağıtım içindir **değildir**. Paketlerin kamuya açılması imzalama başarısından farklı bir aşamadır.
+Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS için dört derleme [özel imzalama deposunda](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/47138610659) başarılı şekilde oluşturulmuş ve kalıcı imzayla doğrulanmıştır. Bağlantıdaki `release-signed` isimli dosyalar yalnız yetkili depo erişimine açıktır; `candidate` dosyaları dağıtıma uygun değildir. Paketlerin kamuya açılması imzalama başarısından farklı bir aşamadır.
 
 **OTA için:** Genel Release içinde `transit-tr-v2.2.0-legacy.apk`, `transit-tr-v2.2.0-modern.apk` ve `transit-tr-v2.2.0-android12plus.apk` isimli aynı sertifikalı dosyalar ve GitHub `sha256` dosya özeti gereklidir. Android 2.2–11 arasında donanım/sürüm uygunluğu değişebilir. Kurulu `versionCode 27` paketine otomatik güncelleme yükseltme sayılmaz; önceki `26` veya altı sürümler için sertifika ve imza uyumu gerekir. Gerçek cihazda yükseltme ve veri koruma ayrıca doğrulanmalıdır.
 
