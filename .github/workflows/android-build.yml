@@ -1,8 +1,8 @@
-name: Transit TR v2.3.0 source safety tests
+name: Transit TR v2.2.0 source safety tests
 
 on:
   push:
-    branches: ["main", "release/2.3.0"]
+    branches: ["main", "release/2.2.0"]
     paths:
       - "android-legacy/**"
       - "tests/java/**"
