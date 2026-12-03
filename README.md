@@ -34,6 +34,33 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
+## v2.2.0 — Yolculuk Radarı ve Akıllı Canlı Takip
+
+**VersionName:** `2.2.0` · **VersionCode:** `27` · **Kaynak:** [GitHub main](https://github.com/BasicOS2025/transit-tr/tree/main)
+
+Bu sürüm, v2.2.0 adını koruyarak Yolculuk Radarı ve akıllı ulaşım asistanlarını içerir. Önceki v2.3.0 geliştirme sürümü aynı özelliklerle v2.2.0 olarak yeniden derlenmiştir; kurulu uygulamanın üzerine geçiş, daha yüksek versionCode ve aynı imzalama sertifikası şartlarına bağlıdır.
+
+### Yenilikler
+
+- **Yolculuk Radarı:** Seçilen başlangıç ve hedef için doğrulanabilen canlı binişlerle alternatif rota fırsatı taraması; süre kazanımı yalnız yeterli karşılaştırma varsa önerilir.
+- **Yetişebilir miyim?:** Kaynak varış süresi, GPS yürüyüş mesafesi ve isteğe bağlı yerel yürüyüş hızından ihtiyatlı yetişme değerlendirmesi.
+- **Yağmurdan Kaçış ve Konfor Radarı:** Hava modeli, yürüme uzunluğu, aktarma sayısı ve bekleme süresine göre rota tercihi; gerçek koltuk/doluluk garantisi verilmez.
+- **Akıllı Çıkış Saati, Aktarma Koruması ve Son Sefer Koruması:** Yerel planlı sefer bilgisine dayalı uyarılar, gerçek seferin teyidi değildir.
+- **Yolculuk Karnesi, Zaman Makinesi ve Kişisel Yürüyüş Hafızası:** Kullanıcının izniyle cihazda tutulan sınırlı yolculuk ölçümleri ve tarihsel/varsayımsal hesaplar.
+- **Hayalet Araç Tespiti, Akıllı Pusula, Tünel Modu ve Sessiz Navigasyon:** Güncelliğini yitirmiş araç sinyalleri, yön/bearing, metroda GPS'siz tahmin ve isteğe bağlı titreşimli yönlendirme.
+- **Canlı Takip Asistanı:** Durağa özel güncel varış sıralaması, aynı hattın sonraki aracı, sınırlı araç hareket geçmişi, isteğe bağlı yaklaşma bildirimi, yakındaki alternatif duraklar ve açık harita durak konforu kayıtları.
+- **Kameradan durak numarası ve Konforlu Yürüyüş:** Fotoğraf çözünürlüğü/kırpma düzeltmeleri ve haritadaki yaya yolu/geçit kayıtlarına dayanan temkinli yürüyüş seçeneği. Gerçek dünya güvenliği veya bütün cihazlarda tanıma başarısı garanti edilmez.
+
+### Android paketleri, imza ve OTA
+
+Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS için dört derleme [özel imzalama deposunda](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/47138610659) başarılı şekilde oluşturulmuş ve kalıcı imzayla doğrulanmıştır. Bağlantıdaki `release-signed` isimli dosyalar yalnız yetkili depo erişimine açıktır; `candidate` dosyaları dağıtım içindir **değildir**. Paketlerin kamuya açılması imzalama başarısından farklı bir aşamadır.
+
+**OTA için:** Genel Release içinde `transit-tr-v2.2.0-legacy.apk`, `transit-tr-v2.2.0-modern.apk` ve `transit-tr-v2.2.0-android12plus.apk` isimli aynı sertifikalı dosyalar ve GitHub `sha256` dosya özeti gereklidir. Android 2.2–11 arasında donanım/sürüm uygunluğu değişebilir. Kurulu `versionCode 27` paketine otomatik güncelleme yükseltme sayılmaz; önceki `26` veya altı sürümler için sertifika ve imza uyumu gerekir. Gerçek cihazda yükseltme ve veri koruma ayrıca doğrulanmalıdır.
+
+**Dağıtım durumu:** Yasal/sağlayıcı veri izinleri ve paket kaynakları için [yayın kontrolü](legal/README.md) hâlen `public_release: blocked` bildiriyor. Bu nedenle imzalı APK'ların özel Actions artefaktları **herkese açık Release olarak henüz yayımlanmadı**. Dağıtım izni/doğrulaması tamamlanmadan README'deki bağlantıyı herkese açık APK diye sunmuyoruz.
+
+---
+
 ## v2.0.0 — Kapsamlı ulaşım güncellemesi 
 
 **VersionName:** `2.0.0` · **VersionCode:** `24`
