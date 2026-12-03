@@ -1,4 +1,4 @@
-name: Transit TR v2.2.0 Android test APKs
+name: Transit TR v2.2.0 Android CI and release-signing checks
 
 on:
   push:
@@ -126,15 +126,54 @@ jobs:
           echo "ANDROID_MODERN_JAR=$ANDROID_HOME/platforms/android-34/android.jar" >> "$GITHUB_ENV"
           echo "ECJ_JAR=$RUNNER_TEMP/transit-sdk/ecj.jar" >> "$GITHUB_ENV"
           echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
-      - name: Generate ephemeral test key (not compatible with installed release)
+      - name: Select permanent signing key (never generate a replacement)
+        shell: bash
+        env:
+          TRANSIT_RELEASE_KEYSTORE_B64: ${{ secrets.TRANSIT_RELEASE_KEYSTORE_B64 }}
+          TRANSIT_RELEASE_STORE_PASSWORD: ${{ secrets.TRANSIT_RELEASE_STORE_PASSWORD }}
+          TRANSIT_RELEASE_KEY_ALIAS: ${{ vars.TRANSIT_RELEASE_KEY_ALIAS }}
         run: |
-          keytool -genkeypair -keystore "$RUNNER_TEMP/transit-test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Transit TR CI Test"
-          echo "KEYSTORE=$RUNNER_TEMP/transit-test.jks" >> "$GITHUB_ENV"
-      - name: Build and verify test APK
+          set -euo pipefail
+          if [ -z "$TRANSIT_RELEASE_KEYSTORE_B64" ] || [ -z "$TRANSIT_RELEASE_STORE_PASSWORD" ] || [ -z "$TRANSIT_RELEASE_KEY_ALIAS" ]; then
+            echo "::error::Persistent signing is not configured. Set TRANSIT_RELEASE_KEYSTORE_B64 and TRANSIT_RELEASE_STORE_PASSWORD secrets and TRANSIT_RELEASE_KEY_ALIAS variable. Refusing ephemeral or debug signing."
+            exit 1
+          fi
+          umask 077
+          echo "KEY_ALIAS=$TRANSIT_RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "::add-mask::$TRANSIT_RELEASE_STORE_PASSWORD"
+      - name: Import permanent signing key without exposing it
+        shell: bash
+        env:
+          TRANSIT_RELEASE_KEYSTORE_B64: ${{ secrets.TRANSIT_RELEASE_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$TRANSIT_RELEASE_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/transit-release.jks"
+          test -s "$RUNNER_TEMP/transit-release.jks"
+          echo "KEYSTORE=$RUNNER_TEMP/transit-release.jks" >> "$GITHUB_ENV"
+      - name: Check release certificate against v2.1.0
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRANSIT_RELEASE_STORE_PASSWORD: ${{ secrets.TRANSIT_RELEASE_STORE_PASSWORD }}
+          TRANSIT_RELEASE_KEY_ALIAS: ${{ vars.TRANSIT_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          gh release download v2.1.0 -p "transit-tr-v2.1.0-legacy.apk" -D "$RUNNER_TEMP"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/transit-tr-v2.1.0-legacy.apk" > "$RUNNER_TEMP/reference-certs.txt"
+          expected=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/reference-certs.txt" | head -n 1 | tr -d ':[:space:]' | tr 'A-F' 'a-f')
+          actual=$(keytool -list -v -keystore "$KEYSTORE" -storepass "$TRANSIT_RELEASE_STORE_PASSWORD" -alias "$TRANSIT_RELEASE_KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':[:space:]' | tr 'A-F' 'a-f')
+          if [ "${#expected}" -ne 64 ] || [ "$expected" != "$actual" ]; then
+            echo "::error::Release signing certificate differs from installed v2.1.0. Refusing unsafe update."
+            exit 1
+          fi
+          echo "Release certificate fingerprint matches v2.1.0"
+
+      - name: Build and verify permanently signed APK
         env:
           ANDROID_VARIANT: ${{ matrix.variant }}
-          KEY_ALIAS: androiddebugkey
-          KS_PASS: android
+          KS_PASS: ${{ secrets.TRANSIT_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.TRANSIT_RELEASE_KEY_ALIAS }}
         run: |
           set -euo pipefail
           python3 tools/build_android.py
@@ -150,13 +189,12 @@ jobs:
           fi
           stat -c 'APK bytes: %s' "$apk"
           sha256sum "$apk"
-      - name: Explain test signing
+      - name: Record verified signing
         run: |
-          echo '### Test APK — not an upgrade for the installed public release' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Signed with a temporary CI certificate. It cannot update an installed public build. An in-place upgrade from v2.1.0 requires the persistent release-signing certificate.' >> "$GITHUB_STEP_SUMMARY"
+          echo "APK v2.2.0 signed with v2.1.0-matching release certificate; verify package and signer before publishing." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:
-          name: transit-tr-v2.2.0-${{ matrix.variant }}-test-NOT-FOR-UPGRADE
+          name: transit-tr-v2.2.0-${{ matrix.variant }}-signed-verified
           path: dist/*-${{ matrix.variant }}.apk
           if-no-files-found: error
           retention-days: 7
