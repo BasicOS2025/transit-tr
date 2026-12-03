@@ -2,7 +2,7 @@
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 <p align="center">
-  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.0.0"><strong>v2.0.0 — OTA, Akıllı Navigasyon ve Modern Arayüz</strong></a>
+  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.1.0"><strong>v2.1.0</strong></a>
 </p>
 <p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/releases">
@@ -10,13 +10,13 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.1.0">
     <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License">
   </a>
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.1.0">
     <img src="https://img.shields.io/badge/Android-2.2%2B-3DDC84?logo=android" alt="Android">
   </a>
   <a href="https://transit-tr.vercel.app">
