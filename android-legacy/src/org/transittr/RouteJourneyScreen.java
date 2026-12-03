@@ -23,6 +23,8 @@ public final class RouteJourneyScreen implements LocationListener {
  private final OsmMapView map;
  private final TextView heading,remaining,detail,phase,summaryWalk,summaryWait,summaryRide,exitEta,destinationEta,walkingInfo;private final Button walkingButton;private WalkGuide walking;private JourneyData.Station walkFrom,walkTarget,walkGps;private double walkAlong,walkDistance=-1,walkSeconds=-1,walkPlanAdjustment,walkMetersAdjustment;private boolean finalWalk,walkPending,walkConsent;private int walkGeneration,walkHits;private final LinearLayout metrics;private final ProgressBar progress;private boolean expanded;
  private final Button boardButton,destButton,startButton,nextButton,originButton,targetButton;private final LinearLayout manualSelectors;
+ private final TextView radarPreview;private boolean radarPending;private long lastRadarAt;
+ private Location lastWalkSample;
  private int plannedIndex=-1,boardingHits;private long waitAt,liveWait=-1,waitRequestedAt,arrivedAt,trafficCheckedAt;private boolean waitPending,trafficPending,manualWaiting;private String candidateBus="",ridingBus="";private long candidateBoardAt=-1,exitAt=-1,exitSampleAt,exitRequestedAt;private boolean exitPending;private long localDeparture=-1,boardingReadyElapsed,previewRequestedAt,previewDeparture=-1,previewReady;private boolean previewPending;private String previewSource="";private String localWaitSource="";private int waitToken;private String suggestedRoute="";private long lastAutoSwitch,delayCheckedAt;private boolean delayPending,boardingDialog;private double distanceToBoard=-1;private JourneyData.Station originPlace,targetPlace;private JourneyPlanner.Plan planned;private boolean locatingOrigin;private long arrivalTarget;private int routePreference;private Button planOptions;
  private final LocationManager locations;
  private final ArrayList<JourneyData.Station> stops=new ArrayList<JourneyData.Station>();
@@ -55,6 +57,15 @@ public final class RouteJourneyScreen implements LocationListener {
   map=new OsmMapView(a);map.metro(false);map.center(CityRegistry.get(city).lat,CityRegistry.get(city).lon,12);body.addView(map,new LinearLayout.LayoutParams(-1,watch?dp(172):0,watch?0:1));
   LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);panel.setPadding(dp(14),dp(6),dp(14),dp(6));panel.setBackgroundDrawable(shape(theme.surface,22));body.addView(panel,new LinearLayout.LayoutParams(-1,-2));
   phase=text("ROTA PLANLA",11,theme.blue);phase.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(phase);
+  if(!watch){
+   LinearLayout radarCard=new LinearLayout(a);radarCard.setOrientation(1);radarCard.setPadding(dp(12),dp(9),dp(12),dp(9));radarCard.setBackgroundDrawable(shape(theme.input,16));
+   TextView radarHeading=text("◉ Yolculuk Radarı",17,theme.ink);radarHeading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+   radarCard.addView(radarHeading);radarPreview=text("Hedefini seç ve yeni fırsatları tara",12,theme.muted);
+   radarCard.addView(radarPreview);
+   LinearLayout.LayoutParams rpRadar=new LinearLayout.LayoutParams(-1,-2);rpRadar.topMargin=dp(6);rpRadar.bottomMargin=dp(7);
+   panel.addView(radarCard,rpRadar);radarCard.setOnClickListener(new View.OnClickListener(){public void onClick(View v){intelligenceMenu();}});
+   radarCard.setContentDescription("Yolculuk Radarı ve akıllı ulaşım asistanları");
+  }else radarPreview=null;
   if(!watch){final TextView toggle=text("Ayrıntılar ⌄",12,theme.blue);toggle.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);panel.addView(toggle,new LinearLayout.LayoutParams(-1,dp(32)));toggle.setOnClickListener(new View.OnClickListener(){public void onClick(View v){expanded=!expanded;detail.setMaxLines(expanded?9:3);toggle.setText(expanded?"Ayrıntıları daralt ⌃":"Ayrıntılar ⌄");}});}
   
   remaining=text("— durak · — dk",24,theme.ink);remaining.setTypeface(Typeface.DEFAULT,Typeface.BOLD);panel.addView(remaining);exitEta=text("",14,theme.ink);exitEta.setVisibility(View.GONE);panel.addView(exitEta);destinationEta=text("",13,theme.muted);destinationEta.setVisibility(View.GONE);panel.addView(destinationEta);walkingInfo=text("",13,theme.ink);walkingInfo.setVisibility(View.GONE);panel.addView(walkingInfo);walkingButton=button("Yaya yolu",new Runnable(){public void run(){offerWalking();}});walkingButton.setVisibility(View.GONE);panel.addView(walkingButton,new LinearLayout.LayoutParams(-1,dp(38)));
@@ -285,6 +296,243 @@ public final class RouteJourneyScreen implements LocationListener {
  private android.content.SharedPreferences experience(){return activity.getSharedPreferences("journey-experience",0);}
  private void speak(String text){if(closed||paused||!experience().getBoolean("voice",false))return;if(voice==null){queuedVoice=text;try{voice=new android.speech.tts.TextToSpeech(activity,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(int status){if(closed||voice==null)return;voiceReady=status==android.speech.tts.TextToSpeech.SUCCESS&&voice.setLanguage(new Locale("tr","TR"))>=0;if(voiceReady){String q=queuedVoice;queuedVoice="";if(q.length()>0)speak(q);}else message("Türkçe sistem seslendirmesi kullanılamıyor.");}});}catch(Exception ignored){}return;}if(!voiceReady){queuedVoice=text;return;}try{voice.speak(text,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null);}catch(Exception ignored){}}
  private void stopVoice(){if(voice!=null){try{voice.shutdown();}catch(Exception ignored){}voice=null;}voiceReady=false;queuedVoice="";}
+
+ private double learnedWalkSpeed(){return TransitIntelligence.pace(experience().getFloat("walk-mps",1.2f),experience().getInt("walk-samples",0));}
+ private void updateRadarPreview(){
+  if(radarPreview==null)return;
+  if(radarPending){radarPreview.setText("Canlı seçenekler kontrol ediliyor…");return;}
+  if(waitingForBoard()&&freshWait()){
+   String t="Canlı biniş · "+waitLabel();
+   if(distanceToBoard>=0){
+    double d=walking!=null&&walking.routed&&walkDistance>=0?walkDistance:distanceToBoard*1.4;
+    long sec=Math.max(0,(waitAt+liveWait*1000-SystemClock.elapsedRealtime()+999)/1000);
+    t+=" · "+TransitIntelligence.catchLabel(TransitIntelligence.catchState(d,sec,learnedWalkSpeed(),60));
+   }
+   radarPreview.setText(t);return;
+  }
+  if(active){radarPreview.setText("Yolculuk takibi · fırsatlar için dokun");return;}
+  if(planned!=null){radarPreview.setText("Rota bulundu · alternatifleri ve hava koşullarını karşılaştır");return;}
+  radarPreview.setText(originPlace!=null&&targetPlace!=null?"Hedef hazır · canlı fırsatları tara":"Başlangıç ve hedef seç · akıllı asistanları aç");
+ }
+ private void intelligenceMenu(){
+  if(closed||paused)return;
+  final String[] options={"Yolculuk Radarı · fırsat tara","Yetişebilir miyim?","Yağmurdan Kaçış","Konfor Radarı","Akıllı Çıkış Saati","Aktarma Koruması","Yolculuk Karnesi","Zaman Makinesi","Hayalet Araç Tespiti","Akıllı Pusula","Tünel Modu","Son Sefer Koruması","Kişisel Yürüyüş Hafızası","Sessiz Navigasyon"};
+  new TransitDialogs.Builder(activity).setTitle("Yolculuk Radarı").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){
+   if(which==0)scanRadar();
+   else if(which==1)showCatchAssessment();
+   else if(which==2)rainEscape();
+   else if(which==3)comfortRadar();
+   else if(which==4)smartDeparture();
+   else if(which==5)transferProtection();
+   else if(which==6)journeyReport();
+   else if(which==7)timeMachine();
+   else if(which==8)ghostSignalReport();
+   else if(which==9)smartCompass();
+   else if(which==10)tunnelMode();
+   else if(which==11)lastTripProtection();
+   else if(which==12)walkingMemory();
+   else if(which==13)silentNavigation();
+  }}).setNegativeButton("Kapat",null).show();
+ }
+ private void showCatchAssessment(){
+  if(!waitingForBoard()||!freshWait()||distanceToBoard<0){
+   new TransitDialogs.Builder(activity).setTitle("Yetişebilir miyim?").setMessage("Yetişme hesabı için güncel durağa varış, yürüyüş mesafesi ve konum gerekli. Biniş durağına yürürken, kaynak güncel bilgi sunuyorsa kullanılabilir.").setPositiveButton("Tamam",null).show();return;
+  }
+  double d=walking!=null&&walking.routed&&walkDistance>=0?walkDistance:distanceToBoard*1.4;
+  long eta=Math.max(0,(waitAt+liveWait*1000-SystemClock.elapsedRealtime()+999)/1000);
+  double speed=learnedWalkSpeed();int state=TransitIntelligence.catchState(d,eta,speed,60);
+  String body="Otobüs tahmini: "+duration(eta)+"\nYürüyüş: yaklaşık "+Math.round(d)+" m / "+duration(d/speed)+"\n"+TransitIntelligence.catchLabel(state)+"\n"+(walking!=null&&walking.routed?"Yaya yolu harita güzergâhına göre.":"Yaya geçidi/kaldırım doğrulanmadı, mesafeye %40 pay eklendi.")+"\nEk 1 dk gecikme payı ayrıldı. Koşma ve güvensiz geçiş önerilmez.";
+  new TransitDialogs.Builder(activity).setTitle("Yetişebilir miyim?").setMessage(body).setPositiveButton("Tamam",null).show();
+ }
+ private void scanRadar(){
+  if(closed||paused||radarPending||active||finalWalk){message(active?"Hareket halindeyken rota değişimi önerilmiyor.":"Radar şu anda kullanılamıyor.");return;}
+  final JourneyData.Station from=waitingForBoard()?(walkGps!=null?walkGps:arrivedAt>0?stops.get(board):walkFrom):originPlace;
+  final JourneyData.Station to=planned!=null?planned.destination:targetPlace;
+  if(!valid(from)||!valid(to)){message("Radar için başlangıç ve hedef seç.");return;}
+  final JourneyPlanner.Plan existing=planned;final int index=plannedIndex;
+  final boolean oldFresh=waitingForBoard()&&freshWait()&&existing!=null&&index>=0&&LiveBoardingPolicy.verified(existing);
+  double oldSeconds=-1;
+  if(oldFresh){long at=JourneyPlanner.destinationArrival(existing,index,currentExitWall(),-1);if(at>System.currentTimeMillis())oldSeconds=(at-System.currentTimeMillis())/1000.0;}
+  final double baseline=oldSeconds;
+  final int token=request;radarPending=true;lastRadarAt=SystemClock.elapsedRealtime();updateRadarPreview();
+  worker.execute(new Runnable(){public void run(){
+   JourneyPlanner.Plan candidate=null;double saving=0;String note="";WeatherTravel weather=null;
+   try{
+    JourneyPlanner.Network net=new JourneyPlanner.Network();
+    if(NetworkCatalog.city(city))CityCatalogOTA.network(activity,city,net);else new StreamCatalog(activity).journeyNetwork(city,net);net.rails(rails);
+    try{weather=RoadWeather.fetch(activity,city).travel;}catch(Exception ignored){}
+    final BusMotion.Costs costs=new BusMotion.Costs(BusMotion.RECENT.samples(city,System.currentTimeMillis()),JourneyPlanner.DEFAULT_COSTS);
+    long deadline=SystemClock.elapsedRealtime()+45000;
+    ArrayList<JourneyPlanner.Plan> choices=JourneyPlanner.find(net,from,to,liveCosts(costs,deadline),weather==null?900:weather.accessMeters(),weather==null?250:weather.transferMeters());
+    for(int i=0;i<choices.size()&&i<5;i++){
+     JourneyPlanner.Plan p=choices.get(i);
+     if(existing!=null&&index>=0&&signature(p,0).equals(signature(existing,index)))continue;
+     if(!liveBoardings(p,deadline))continue;
+     if(candidate==null||p.seconds<candidate.seconds)candidate=p;
+    }
+    if(candidate!=null&&baseline>0)saving=TransitIntelligence.minutesSaved(baseline,candidate.seconds,oldFresh);
+   }catch(Exception e){note="Bazı şehir veya hat verileri alınamadı.";}
+   final JourneyPlanner.Plan alternative=candidate;final double minutes=saving;
+   final String warning=note;final boolean rain=weather!=null&&weather.limitedWalking();
+   main.post(new Runnable(){public void run(){
+    radarPending=false;updateRadarPreview();
+    if(closed||paused||token!=request)return;
+    if(alternative==null){new TransitDialogs.Builder(activity).setTitle("Yolculuk Radarı").setMessage(
+      "Bu hedef için şu anda doğrulanmış canlı binişlerle farklı bir rota saptanamadı. Bu, araçların çalışmadığı anlamına gelmez. "+warning)
+      .setPositiveButton("Tamam",null).show();return;}
+    StringBuilder itinerary=new StringBuilder();
+    for(JourneyPlanner.Leg leg:alternative.legs){if(itinerary.length()>0)itinerary.append(" → ");itinerary.append(leg.code);}
+    String body=(minutes>=2?"Yaklaşık "+Math.round(minutes)+" dk kazanabilirsin!\n\n":baseline>0?"Mevcut rotadan anlamlı derecede hızlı bir seçenek doğrulanamadı.\n\n":"Canlı binişi doğrulanmış bir rota bulundu.\n\n")+
+      "Hatlar: "+itinerary+"\nAlternatif: ≈ "+duration(alternative.seconds)+"\nYürüyüş: "+Math.round(alternative.walkMeters)+" m · "+duration(alternative.walkSeconds)+
+      (baseline>0?"\nMevcut rota kalan: ≈ "+duration(baseline):"")+"\nKonfor puanı: "+JourneyComfort.score(alternative)+"/100"+
+      (rain?"\nYağış modeline göre kısa yürüyüş tercih edildi.":"")+
+      "\nDurak varışları canlı kaynaktan; yolculuk ve aktarma süreleri model tahminidir. Kaldırım, iptal, doluluk ve hedefe tam varış garantisi yoktur.";
+    new TransitDialogs.Builder(activity).setTitle("Yolculuk Radarı").setMessage(body)
+      .setPositiveButton(existing==null||minutes>=2?"Rotayı göster":"Tamam",new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){
+       if(existing==null||minutes>=2){if(!closed&&!active&&!finalWalk&&token==request)showPlan(alternative);}
+      }}).setNegativeButton("Kapat",null).show();
+   }});
+  }});
+ }
+ private void rainEscape(){
+  if(active||finalWalk){new TransitDialogs.Builder(activity).setTitle("Yağmurdan Kaçış").setMessage(
+    "Yolculuk sırasında güvenli olmayan otomatik değişim yapılmaz. Şehir hava modelini kontrol edip güncel uyarılara göre hareket et.")
+    .setPositiveButton("Tamam",null).show();return;}
+  if(!valid(originPlace)||!valid(targetPlace)){message("Önce başlangıç ve hedef seç.");return;}
+  new TransitDialogs.Builder(activity).setTitle("Yağmurdan Kaçış").setMessage(
+   "Open-Meteo şehir merkezi modeli kontrol edilir. Yağış/buzlanma varsa daha kısa yürüyüşlü rotalar aranır. Kapalı durak ve yaya geçişi güvenliği doğrulanmış sayılmaz.")
+   .setPositiveButton("Kısa yürüyüşlü rota ara",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){routePreference=4;planRoute();}})
+   .setNegativeButton("Kapat",null).show();
+ }
+ private void comfortRadar(){
+  if(active||finalWalk){message("Yeni rota seçimi için yolculuğu bitir.");return;}
+  if(!valid(originPlace)||!valid(targetPlace)){message("Başlangıç ve hedef seç.");return;}
+  new TransitDialogs.Builder(activity).setTitle("Konfor Radarı").setMessage(
+    "Yürüme, aktarma, bekleme ve tahmini sürelerden konfor puanı hesaplanır. Gerçek koltuk, kalabalık, klima, asansör veya engelsiz rota bilgisi gibi gösterilmez.")
+    .setPositiveButton("Konforlu rotaları karşılaştır",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){routePreference=3;planRoute();}})
+    .setNegativeButton("Kapat",null).show();
+ }
+ private void smartDeparture(){
+  if(active||finalWalk){message("Hareket halindeyken yeni çıkış saati ayarlanmaz.");return;}
+  if(!valid(originPlace)||!valid(targetPlace)){message("Önce başlangıç ve hedef seç.");return;}
+  chooseArrivalDay(); // Existing departure planning and local reminder use an explicit target time.
+ }
+ private void transferProtection(){
+  if(planned==null||plannedIndex<0){message("Önce bir yolculuk başlat veya binişe hazırlan.");return;}
+  String result=TransitIntelligence.transferRisk(nextLastDeparture,active&&estimateMinutes(current)>=0?System.currentTimeMillis()+estimateMinutes(current)*60000L:readyWall());
+  String text="Sıradaki bağlantı: "+(planned.nextLeg(plannedIndex)>=0?planned.legs.get(planned.nextLeg(plannedIndex)).code:"Aktarma yok")+
+    "\n"+result+"\nBağlantı saati yerel tarifeden gelir; kesin canlı sefer/iptal bildirimi değildir. Riskler mevcut yolculukta ayrıca kontrol edilir.";
+  new TransitDialogs.Builder(activity).setTitle("Aktarma Koruması").setMessage(text).setPositiveButton("Tamam",null).show();
+ }
+ private String weekKey(){Calendar c=Calendar.getInstance(TimeZone.getTimeZone("GMT+03:00"));return c.get(Calendar.YEAR)+"-"+c.get(Calendar.WEEK_OF_YEAR);}
+ private void journeyReport(){
+  android.content.SharedPreferences p=experience();if(!p.getBoolean("stats",false)){
+   new TransitDialogs.Builder(activity).setTitle("Yolculuk Karnesi").setMessage(
+    "Yolculuk istatistikleri kapalı. İzin verirsen tamamlanan yolculukların süre, araç mesafesi ve planlanan yürüyüş bilgileri yalnız bu cihazda saklanır.")
+    .setPositiveButton("Yerel kaydı aç",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){experience().edit().putBoolean("stats",true).commit();message("Yerel yolculuk kaydı açıldı.");}})
+    .setNegativeButton("Şimdi değil",null).show();return;
+  }
+  boolean same=weekKey().equals(p.getString("week",""));long trips=same?p.getLong("week-trips",0):0;
+  long ride=same?p.getLong("week-meters",0):0,walk=same?p.getLong("week-walk",0):0;
+  long sec=same?p.getLong("week-seconds",0):0;
+  String summary="Bu hafta: "+trips+" tamamlanan yolculuk\nToplam süre: "+duration(sec)+
+    "\nPlanlanan yürüyüş: "+km(walk)+"\nAraç mesafesi: "+km(ride)+
+    "\nÖrnek CO₂ farkı: "+String.format(Locale.US,"%.2f",TransitIntelligence.scenarioCarbonKg(ride))+
+    " kg (otomobil ile toplu taşıma varsayımı; ölçülmedi).\nVeriler yalnız bu cihazda. Gerçek zaman tasarrufu ölçülmez.";
+  new TransitDialogs.Builder(activity).setTitle("Yolculuk Karnesi").setMessage(summary)
+   .setNeutralButton("Aylık karne",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){monthly();}})
+   .setPositiveButton("Tamam",null).show();
+ }
+ private void timeMachine(){
+  if(active||finalWalk){message("Zaman Makinesi için önce yolculuğu bitir.");return;}
+  if(!valid(originPlace)||!valid(targetPlace)){message("Başlangıç ve hedef seç.");return;}
+  new TransitDialogs.Builder(activity).setTitle("Zaman Makinesi").setMessage(
+   "Gelecekteki hedef varış saatini seç. Varsa cihazdaki saatlik trafik ve haftalık tarihsel profiller kullanılır. Gelecek otobüs seferi canlı olarak doğrulanamaz.")
+   .setPositiveButton("Yarın veya bugün için planla",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){chooseArrivalDay();}})
+   .setNeutralButton("Trafik profili",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){historicalSettings();}})
+   .setNegativeButton("Kapat",null).show();
+ }
+ private void ghostSignalReport(){
+  if(!waitingForBoard()||stops.isEmpty()||rail){message("Araç sinyali kontrolü için otobüs biniş durağında bekle.");return;}
+  final JourneyData.Station station=stops.get(board);
+  final String code=route==null?"":route.code;final String[] parts=code.split("_");
+  final String line=parts.length==0?"":parts[0],dir=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
+  if(!WidgetFavorites.valid(city,station.code,line,dir)&&!GtfsRealtime.usableStop(activity,city,station.code,line)){message("Bu durağın canlı sefer kaynağı doğrulanmamış.");return;}
+  final int token=waitToken;
+  worker.execute(new Runnable(){public void run(){
+   String result;
+   try{JourneyData.Snapshot snap=exitSnapshot(station.code,line,dir);long now=System.currentTimeMillis();int old=0,fresh=0,unknown=0;
+    for(JourneyData.Vehicle v:snap.mapVehicles()){
+     if(TransitIntelligence.staleSignal(v,now))old++;
+     else if(v.observedAt>0&&now>=v.observedAt&&now-v.observedAt<=180000&&!v.estimated)fresh++;
+     else unknown++;
+    }
+    result="Güncel araç konumu: "+fresh+"\nEski konum sinyali: "+old+"\nZamanı doğrulanamayan: "+unknown+
+      "\nBu sayılar sadece alınan kaynak kaydıdır. Araç iptal edildi veya sefer yok anlamına gelmez.";
+   }catch(Exception ignored){result="Araçların konum sinyali şu anda kontrol edilemiyor. Sefer iptali çıkarılamaz.";}
+   final String text=result;
+   main.post(new Runnable(){public void run(){if(closed||paused||token!=waitToken)return;
+    new TransitDialogs.Builder(activity).setTitle("Hayalet Araç Tespiti").setMessage(text).setPositiveButton("Tamam",null).show();
+   }});
+  }});
+ }
+ private void smartCompass(){
+  JourneyData.Station from=walkGps!=null?walkGps:fix!=null?new JourneyData.Station("Konumum",fix.getLatitude(),fix.getLongitude()):originPlace;
+  JourneyData.Station target=waitingForBoard()?stops.get(board):walkTarget!=null?walkTarget:targetPlace;
+  if(!valid(from)||!valid(target)){message("Akıllı Pusula için geçerli GPS veya başlangıç ve hedef konumu gerekli.");return;}
+  double bearing=TransitIntelligence.bearing(from,target),meters=JourneyPlanner.distance(from,target);
+  String body="Hedef: "+target.name+"\nKuzeye göre yön: "+TransitIntelligence.cardinal(bearing)+
+    " (≈ "+Math.round(bearing)+"°)\nKuş uçuşu mesafe: "+Math.round(meters)+" m\nTelefonun baktığı yön ölçülmez; yaya yolu ve güvenli geçit için haritayı kontrol et.";
+  new TransitDialogs.Builder(activity).setTitle("Akıllı Pusula").setMessage(body).setPositiveButton("Tamam",null).show();
+ }
+ private void tunnelMode(){
+  if(!rail){new TransitDialogs.Builder(activity).setTitle("Tünel Modu").setMessage(
+    "Raylı sistem yolculuklarında GPS kesilirse tarife modeliyle yaklaşık durak ilerleme kullanılabilir. Metro hattını seçerek başlat; gerçek geçiş teyidi değildir.")
+    .setPositiveButton("Raylı sistemleri aç",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(!active)chooseRail();}})
+    .setNegativeButton("Kapat",null).show();return;}
+  if(active&&timetable){clockProgress=true;message("Tünel modu: GPS yokken tarifeye göre tahmini ilerleme; istasyon anonslarını kontrol et.");}
+  else message("Tünel modu, raylı hat ve kullanılabilir tarife modeliyle yolculuğu başlatırken seçilebilir.");
+ }
+ private void lastTripProtection(){
+  if(!waitingForBoard()&&!active){message("Son sefer koruması için önce bir yolculuk başlat.");return;}
+  String first=lastDeparture>0?"Bu hattın yerel tarifedeki son kalkışı: "+departureTime(lastDeparture):"Bu hattın son kalkış saati bilinmiyor.";
+  String transfer=nextLastDeparture>0?"\nSıradaki bağlantının son kalkışı: "+departureTime(nextLastDeparture):"\nSon bağlantı saati doğrulanamadı.";
+  new TransitDialogs.Builder(activity).setTitle("Son Sefer Koruması").setMessage(first+transfer+
+   "\nTarife bilgileri gerçek iptali veya ek seferi doğrulamaz. Son sefer riski yolculuk sırasında otomatik de denetlenir.")
+   .setPositiveButton("Tamam",null).show();
+ }
+ private void walkingMemory(){
+  final boolean enabled=experience().getBoolean("walk-learning",false);
+  int samples=experience().getInt("walk-samples",0);
+  String body="Kişisel yürüyüş hızı: "+String.format(Locale.US,"%.2f",learnedWalkSpeed())+" m/sn"+
+    "\nGeçerli ölçüm: "+samples+
+    "\nYalnız yürüyüş sırasında kaliteli ve makul GPS değişimleriyle yerel hız ortalaması öğrenilir. Konum geçmişi saklanmaz veya gönderilmez. Açmazsan 1,2 m/sn varsayılır.";
+  new TransitDialogs.Builder(activity).setTitle("Kişisel Yürüyüş Hafızası").setMessage(body)
+   .setPositiveButton(enabled?"Öğrenmeyi kapat":"Öğrenmeyi aç",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+    experience().edit().putBoolean("walk-learning",!enabled).commit();lastWalkSample=null;message(!enabled?"Kişisel yürüyüş öğrenimi açıldı.":"Kişisel yürüyüş öğrenimi kapatıldı.");
+   }}).setNeutralButton("Öğrenilen hızı sil",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+    experience().edit().remove("walk-mps").remove("walk-samples").commit();lastWalkSample=null;message("Yerel yürüyüş hızı sıfırlandı.");
+   }}).setNegativeButton("Kapat",null).show();
+ }
+ private void observeWalkingPace(Location value){
+  if(value==null||!experience().getBoolean("walk-learning",false)){lastWalkSample=null;return;}
+  if(!value.hasAccuracy()||value.getAccuracy()>20||Math.abs(System.currentTimeMillis()-value.getTime())>30000){lastWalkSample=null;return;}
+  if(lastWalkSample!=null&&lastWalkSample.hasAccuracy()){
+   double seconds=(value.getTime()-lastWalkSample.getTime())/1000.0,meters=lastWalkSample.distanceTo(value);
+   int count=experience().getInt("walk-samples",0);double old=count>0?experience().getFloat("walk-mps",1.2f):1.2;
+   double next=TransitIntelligence.observePace(old,count,meters,seconds,Math.max(value.getAccuracy(),lastWalkSample.getAccuracy()));
+   if(seconds>=8&&seconds<=150&&meters>=15&&meters<=160&&meters/seconds>=.65&&meters/seconds<=1.9&&Math.max(value.getAccuracy(),lastWalkSample.getAccuracy())<=20){
+    experience().edit().putFloat("walk-mps",(float)next).putInt("walk-samples",Math.min(100,count+1)).commit();
+   }
+  }
+  lastWalkSample=new Location(value);
+ }
+ private void silentNavigation(){
+  final boolean enabled=experience().getBoolean("silent-navigation",false);
+  experience().edit().putBoolean("silent-navigation",!enabled).putBoolean("voice",enabled?experience().getBoolean("voice-before-silent",false):false).putBoolean("voice-before-silent",enabled?false:experience().getBoolean("voice",false)).commit();
+  if(!enabled)stopVoice();
+  message(!enabled?"Sessiz navigasyon: titreşim ve bildirimler açık, sesli yönlendirme kapalı.":"Normal yönlendirmeye dönüldü; ses ayarını Deneyim bölümünden seçebilirsin.");
+ }
  private void experienceMenu(){final boolean auto=autoReroute(),sound=experience().getBoolean("voice",false),notice=experience().getBoolean("notice",false);new TransitDialogs.Builder(activity).setTitle("Yolculuk deneyimi").setItems(new String[]{"Otomatik hızlı rota: "+(auto?"Açık":"Kapalı"),"Sesli yönlendirme: "+(sound?"Açık":"Kapalı"),"Kilit ekranı özeti: "+(notice?"Açık":"Kapalı"),"Yolculuk ve varış saatini paylaş","Ev / İş / Okul","Aylık yolculuk özeti","Erişilebilirlik ve konfor","Araç doluluk, model ve ücret kaynakları","Aylık toplam kaydı: "+(experience().getBoolean("stats",false)?"Açık":"Kapalı"),"Kişisel biniş ücreti varsayımı","Yakındaki alternatif duraklar","Metro / tren çıkışları (OSM)","Yerel durak bildirimi"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(w==0){experience().edit().putBoolean("auto",!auto).commit();message(!auto?"Otomatik rota açık":"Otomatik rota kapalı");}else if(w==1){experience().edit().putBoolean("voice",!sound).commit();if(sound)stopVoice();else speak("Sesli yönlendirme açık");}else if(w==2){experience().edit().putBoolean("notice",!notice).commit();if(notice)clearLiveNotice();else updateLiveNotice();}else if(w==3)shareJourney();else if(w==4)routines();else if(w==5)monthly();else if(w==8){boolean enabled=!experience().getBoolean("stats",false);experience().edit().putBoolean("stats",enabled).commit();message(enabled?"Aylık özet kaydı açık":"Aylık özet kaydı kapalı");}else if(w==9)fareSettings();else if(w==10)nearbyAlternatives();else if(w==11)chooseStationExits();else if(w==12)localStopReport();else if(w==7)new TransitDialogs.Builder(activity).setTitle("Araç ve ücret bilgileri").setMessage("Araç detayında yalnız doğrulanabilir belediye bilgisi veya kaynaklı plaka/filo kataloğu eşleşmesi varsa marka, model ve yıl görünür. Doluluk, oturma ihtimali, klima, gerçek bilet fiyatı ve asansör durumu verisi yoksa bilinmiyor gösterilir; üretilmez.").setPositiveButton("Kapat",null).show();else new TransitDialogs.Builder(activity).setTitle("Erişilebilirlik ve konfor").setMessage("Asansör ve engelsiz geçişlerin güncel durumu bu rota ağında doğrulanmıyor. Kısa yürüyüş veya az aktarma tercih edebilirsin; bu seçenekler engelsiz güzergâh garantisi değildir.").setPositiveButton("Rota tercihi",new DialogInterface.OnClickListener(){public void onClick(DialogInterface x,int y){choosePreference();}}).setNegativeButton("Kapat",null).show();}}).show();}
  private void nearbyAlternatives(){
   if(active||waitingForBoard()){message("Alternatif durağı planlamak için önce yolculuğu bitir.");return;}
@@ -356,6 +604,12 @@ public final class RouteJourneyScreen implements LocationListener {
    edit.putLong("month-fare-cents",(same?prefs.getLong("month-fare-cents",0):0)+estimatedFare).putLong("month-fare-boards",(same?prefs.getLong("month-fare-boards",0):0)+tripPlan.legs.size());
    String day=todayKey();boolean sameDay=day.equals(prefs.getString("fare-day",""));edit.putString("fare-day",day).putLong("day-fare-cents",(sameDay?prefs.getLong("day-fare-cents",0):0)+estimatedFare);
   }else if(!same){edit.remove("month-fare-cents").remove("month-fare-boards");}
+  String week=weekKey();boolean sameWeek=week.equals(prefs.getString("week",""));
+  edit.putString("week",week)
+    .putLong("week-trips",(sameWeek?prefs.getLong("week-trips",0):0)+1)
+    .putLong("week-meters",(sameWeek?prefs.getLong("week-meters",0):0)+Math.round(tripMeters))
+    .putLong("week-walk",(sameWeek?prefs.getLong("week-walk",0):0)+Math.round(Math.max(0,tripPlan.walkMeters)))
+    .putLong("week-seconds",(sameWeek?prefs.getLong("week-seconds",0):0)+elapsed);
   edit.commit();tripStarted=0;tripPlan=null;
  }
  private void monthly(){
@@ -364,7 +618,7 @@ public final class RouteJourneyScreen implements LocationListener {
   long cents=same?p.getLong("month-fare-cents",0):0,boards=same?p.getLong("month-fare-boards",0):0;
   String day=todayKey();long today=day.equals(p.getString("fare-day",""))?p.getLong("day-fare-cents",0):0;
   String summary=trips+" tamamlanan yolculuk\n"+km(meters)+" · yaklaşık araç mesafesi\n"+duration(seconds)+" toplam süre\n"+transfers+" aktarma\n"+(boards>0?"Kişisel ücret varsayımı: bugün "+FareEstimate.format(today)+", bu ay "+FareEstimate.format(cents)+" ("+boards+" kayıtlı biniş). Aktarma indirimi hesaplanmadı.\n":"Ücret toplamı yok; Deneyim menüsünden tutar girip aylık kaydı açabilirsin.\n")+"Örnek karbon senaryosu: "+String.format(Locale.US,"%.1f",meters/1000.0*0.09)+" kg fark (otomobil 0,17, toplu taşıma 0,08 kg CO₂/km varsayımı). Gerçek emisyon ölçümü değildir.";
-  new TransitDialogs.Builder(activity).setTitle("Bu ay · cihazda özet").setMessage(summary).setNeutralButton("Sıfırla",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){experience().edit().remove("month").remove("trips").remove("meters").remove("seconds").remove("transfers").remove("month-fare-cents").remove("month-fare-boards").remove("fare-day").remove("day-fare-cents").commit();}}).setPositiveButton("Kapat",null).show();
+  new TransitDialogs.Builder(activity).setTitle("Bu ay · cihazda özet").setMessage(summary).setNeutralButton("Sıfırla",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){experience().edit().remove("month").remove("trips").remove("meters").remove("seconds").remove("transfers").remove("month-fare-cents").remove("month-fare-boards").remove("fare-day").remove("day-fare-cents").remove("week").remove("week-trips").remove("week-meters").remove("week-walk").remove("week-seconds").commit();}}).setPositiveButton("Kapat",null).show();
  }
  private void clearLiveNotice(){try{((NotificationManager)activity.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(17305);}catch(Exception ignored){}lastNotice="";}
  private void updateLiveNotice(){if(closed||!experience().getBoolean("notice",false)||(!active&&!waitingForBoard()&&!finalWalk)){clearLiveNotice();return;}if(paused)return;long now=SystemClock.elapsedRealtime();if(liveNoticeAt>0&&now-liveNoticeAt<30000)return;String title=finalWalk?"Hedefe yürü":active?lineName+" · "+Math.abs(destination-current)+" durak kaldı":"Biniş · "+lineName;String body=finalWalk?duration(Math.max(0,walkSeconds)):active?"İniş tahmini: "+(currentExitWall()>0?clock(currentExitWall()):"bilinmiyor"):waitLabel();String key=title+"|"+body;liveNoticeAt=now;lastNotice=key;body+=" · Son bilgi "+clock(System.currentTimeMillis());try{Intent open=new Intent(activity,TransitActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);if(Build.VERSION.SDK_INT>=23){Class.forName("org.transittr.ModernApproach").getMethod("postJourneySummary",Context.class,String.class,String.class,Intent.class).invoke(null,activity,title,body,open);}else{Notification n=new Notification(android.R.drawable.ic_dialog_info,"Transit TR",System.currentTimeMillis());n.setLatestEventInfo(activity,title,body,PendingIntent.getActivity(activity,17305,open,PendingIntent.FLAG_UPDATE_CURRENT));n.flags|=Notification.FLAG_ONGOING_EVENT;((NotificationManager)activity.getSystemService(Context.NOTIFICATION_SERVICE)).notify(17305,n);}}catch(Exception ignored){}}
@@ -408,7 +662,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private void missedAlternative(){if(!waitingForBoard()||closed||paused||planned==null)return;final JourneyPlanner.Plan old=planned;final int index=plannedIndex;final JourneyData.Station from=stops.get(board);final String code=route.code;worker.execute(new Runnable(){public void run(){JourneyPlanner.Plan candidate=null;try{JourneyPlanner.Network net=new JourneyPlanner.Network();try{if(NetworkCatalog.city(city))CityCatalogOTA.network(activity,city,net);else new StreamCatalog(activity).journeyNetwork(city,net);}catch(Exception ignored){}net.rails(rails);JourneyPlanner.Costs costs=JourneyPlanner.missedBoarding(new BusMotion.Costs(BusMotion.RECENT.samples(city,System.currentTimeMillis()),JourneyPlanner.DEFAULT_COSTS),code,from);for(JourneyPlanner.Plan p:JourneyPlanner.find(net,from,old.destination,costs))if(!signature(p,0).equals(signature(old,index))&&liveBoardings(p,SystemClock.elapsedRealtime()+45000)){candidate=p;break;}}catch(Exception ignored){}final JourneyPlanner.Plan alternative=candidate;main.post(new Runnable(){public void run(){if(closed||paused||!waitingForBoard()||planned!=old||plannedIndex!=index)return;new TransitDialogs.Builder(activity).setTitle("Otobüs kaçmış olabilir").setMessage(alternative==null?"Canlı tahmin ileri kaydı. Farklı rota bulunamadı; sonraki aracı kontrol et.":"Canlı tahmin ileri kaydı. Yeni tahmini rota: "+duration(alternative.seconds)+" · "+km(alternative.totalMeters())+". Otobüsü gerçekten kaçırdığını kontrol et.").setPositiveButton(alternative==null?"Tamam":"Alternatife geç",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(alternative!=null&&waitingForBoard()&&planned==old&&plannedIndex==index){releaseLocation();showPlan(alternative);}}}).setNegativeButton("Mevcut rota",null).show();}});}});}
  private void checkTrafficAlternative(){if(planned==null||!waitingForBoard()||arrivedAt==0||closed||paused||trafficPending||delayPending||boardingDialog)return;long now=SystemClock.elapsedRealtime();if(trafficCheckedAt>0&&now-trafficCheckedAt<120000)return;trafficCheckedAt=now;trafficPending=true;final JourneyPlanner.Plan currentPlan=planned;final int index=plannedIndex;final JourneyData.Station from=stops.get(board);worker.execute(new Runnable(){public void run(){TrafficFeed loaded=null;JourneyPlanner.Plan option=null;double saved=0;try{if(TrafficFeed.endpoint(activity).length()>0)try{loaded=TrafficFeed.load(activity,city);}catch(Exception ignored){}BusMotion.Costs costs=new BusMotion.Costs(BusMotion.RECENT.samples(city,System.currentTimeMillis()),loaded==null?JourneyPlanner.DEFAULT_COSTS:loaded);if(loaded!=null&&loaded.hasRoutingFactors()||costs.hasSamples()){JourneyPlanner.Network net=new JourneyPlanner.Network();try{if(NetworkCatalog.city(city))CityCatalogOTA.network(activity,city,net);else new StreamCatalog(activity).journeyNetwork(city,net);}catch(Exception ignored){}net.rails(rails);ArrayList<JourneyPlanner.Plan> choices=JourneyPlanner.find(net,from,currentPlan.destination,costs);if(!choices.isEmpty()){JourneyPlanner.Plan first=choices.get(0);double before=remainingCost(currentPlan,index,costs);double improvement=before-first.seconds;if(improvement>=120&&improvement>=before*.15&&!signature(first,0).equals(signature(currentPlan,index))&&liveBoardings(first,SystemClock.elapsedRealtime()+45000)){option=first;saved=improvement;}}}}catch(Exception ignored){}final TrafficFeed feed=loaded;final JourneyPlanner.Plan alternative=option;final double saving=saved;main.post(new Runnable(){public void run(){trafficPending=false;if(closed||paused||!waitingForBoard()||planned!=currentPlan||plannedIndex!=index)return;map.traffic(feed);if(alternative==null||(feed!=null&&!feed.fresh()))return;String sig=signature(alternative,0);if(sig.equals(suggestedRoute))return;suggestedRoute=sig;new TransitDialogs.Builder(activity).setTitle("Trafiğe göre alternatif").setMessage("Yeni tahmini rota "+duration(alternative.seconds)+" · "+km(alternative.totalMeters())+" · yaklaşık "+duration(saving)+" daha kısa. Mevcut araç hareketi ve varsa harici trafik verisiyle tahmin edildi.").setPositiveButton("Rotayı değiştir",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(waitingForBoard()&&planned==currentPlan&&plannedIndex==index){releaseLocation();showPlan(alternative);}}}).setNegativeButton("Mevcut rota",null).show();}});}});}
  private final Runnable waitingTick=new Runnable(){public void run(){if(closed||paused)return;if(waitingForBoard()){render();requestWait();checkDelayAlternative();checkTrafficAlternative();checkScheduleRisk();}else if(finalWalk)render();main.postDelayed(this,15000);}};
- private void clearWalking(){walkGeneration++;walking=null;walkFrom=null;walkTarget=null;walkGps=null;walkAlong=0;walkDistance=walkSeconds=-1;walkPending=false;finalWalk=false;walkHits=0;map.walking(null,null,false);}
+ private void clearWalking(){lastWalkSample=null;walkGeneration++;walking=null;walkFrom=null;walkTarget=null;walkGps=null;walkAlong=0;walkDistance=walkSeconds=-1;walkPending=false;finalWalk=false;walkHits=0;map.walking(null,null,false);}
  private void startWalking(JourneyData.Station from,JourneyData.Station to,boolean end){clearWalking();walkPlanAdjustment=walkMetersAdjustment=0;if(!valid(from)||!valid(to))return;walkFrom=from;walkTarget=to;finalWalk=end;walking=WalkGuide.direct(from,to);WalkGuide.Progress p=walking.progress(from,0);walkDistance=p.remaining;walkSeconds=p.seconds;map.walking(walking.points,null,false);map.selectedStop(to);map.fitContent();map.center(from.lat,from.lon,16);if(walkConsent)requestWalking();}
  private void offerWalking(){if(walkTarget==null)return;new TransitDialogs.Builder(activity).setTitle("Yaya navigasyonu").setMessage("Onay verirsen yaya güzergâhı için başlangıç ve hedef konumları OpenStreetMap yürüyüş servisine gönderilir. Yakındaki harita kayıtları ayrıca kontrol edilerek varsa kaldırım, yaya yolu ve geçiş bilgileriyle alternatif karşılaştırılır. Eğim için az sayıda rota noktası hava ve yükseklik servisine gönderilebilir. Harita eksik olabilir; güvenli veya engelsiz geçiş garantisi değildir. Arka planda takip yapılmaz.").setPositiveButton("Yaya yolunu getir",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){walkConsent=true;requestWalking();}}).setNeutralButton("Haritayı düzelt",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{activity.startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.openstreetmap.org/fixthemap")));}catch(Exception ignored){}}}).setNegativeButton("Vazgeç",null).show();}
  private void requestWalking(){if(walkTarget==null||walkPending||!walkConsent||paused||closed)return;final JourneyData.Station from=walkGps!=null?walkGps:walkFrom,to=walkTarget;if(!valid(from)||!valid(to)||meters(from,to)<20)return;final int token=walkGeneration;walkPending=true;render();worker.execute(new Runnable(){public void run(){WalkGuide result=null;try{result=PedestrianClient.fetch(from,to);}catch(Exception ignored){}final WalkGuide guide=result;main.post(new Runnable(){public void run(){if(token!=walkGeneration)return;walkPending=false;if(closed||paused)return;if(guide!=null){
@@ -423,7 +677,7 @@ public final class RouteJourneyScreen implements LocationListener {
     }
    }
    walking=guide;walkAlong=0;WalkGuide.Progress p=walking.progress(walkGps!=null?walkGps:from,0);walkAlong=p.along;walkDistance=p.remaining;walkSeconds=p.seconds;map.walking(walking.points,walkGps,true);if(waitingForBoard()){boardingReadyElapsed=SystemClock.elapsedRealtime()+(long)Math.ceil(walkSeconds*1000)+(plannedIndex>0?60000:0);requestWait();}if(guide.comfortMode)message("Konforlu Yürüyüş: haritada daha iyi işaretlenmiş alternatif seçildi.");else if(guide.mappedWalkwayShare<.25)message("Kaldırım ve geçit bilgileri eksik; farklı durak veya rota gerekebilir.");}else message("Yaya güzergâhı alınamadı; kuş uçuşu yönü güvenli geçişi göstermez. Alternatif rota veya durak seç.");render();}});}});}
- private void updateWalking(Location value){if(walkTarget==null)return;walkGps=new JourneyData.Station("Konumum",value.getLatitude(),value.getLongitude());if(walking==null)walking=WalkGuide.direct(walkGps,walkTarget);WalkGuide.Progress p=walking.progress(walkGps,walkAlong);walkAlong=p.along;walkDistance=p.remaining;walkSeconds=p.seconds;map.walking(walking.points,walkGps,walking.routed);if(finalWalk&&meters(walkGps,walkTarget)+value.getAccuracy()*.4<=25){if(++walkHits>=2)finishWalking();}else walkHits=0;}
+ private void updateWalking(Location value){if(walkTarget==null)return;observeWalkingPace(value);walkGps=new JourneyData.Station("Konumum",value.getLatitude(),value.getLongitude());if(walking==null)walking=WalkGuide.direct(walkGps,walkTarget);WalkGuide.Progress p=walking.progress(walkGps,walkAlong);walkAlong=p.along;walkDistance=p.remaining;walkSeconds=p.seconds;map.walking(walking.points,walkGps,walking.routed);if(finalWalk&&meters(walkGps,walkTarget)+value.getAccuracy()*.4<=25){if(++walkHits>=2)finishWalking();}else walkHits=0;}
  private void renderWalking(){boolean visible=walkTarget!=null&&walking!=null;walkingInfo.setVisibility(visible?View.VISIBLE:View.GONE);walkingButton.setVisibility(visible?View.VISIBLE:View.GONE);if(!visible)return;WalkGuide.Progress p=walking.progress(walkGps!=null?walkGps:walkFrom,walkAlong);String instruction=p.instruction;if(walking.routed&&p.off>70)instruction="Rotadan uzaklaştın · yaya yolunu yeniden getir";else if(walking.routed&&p.turnDistance>0)instruction="Yaklaşık "+Math.round(p.turnDistance)+" m sonra "+instruction;if(walking.routed&&experience().getBoolean("voice",false)&&!instruction.equals(lastInstruction)&&SystemClock.elapsedRealtime()-lastVoiceAt>=15000){lastInstruction=instruction;lastVoiceAt=SystemClock.elapsedRealtime();speak(instruction);}walkingInfo.setText((walking.comfortMode?"Konforlu Yürüyüş · ":"")+instruction+"\n"+Math.round(walkDistance)+" m · "+duration(walkSeconds)+(walking.routed?" · © OpenStreetMap":" · kuş uçuşu tahmini")+(walking.walkingNotice.length()>0?"\n"+walking.walkingNotice:"")+(walking.terrainSummary.length()>0?"\n"+walking.terrainSummary:""));walkingButton.setText(walkPending?"Yaya yolu alınıyor…":walking.routed?"Yaya yolunu yenile":"Yaya yolunu getir");walkingButton.setEnabled(!walkPending);}
  private void finishWalking(){if(!finalWalk)return;recordStats();clearWalking();arrivalSent=true;releaseLocation();alert("Hedefe ulaştın","Yolculuk tamamlandı.");render();}
  private void requestLocation(boolean prompt){if(closed||paused||(!active&&!locatingOrigin&&!waitingForBoard()&&!finalWalk)||registered||locations==null)return;try{locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,active?3000L:locatingOrigin||finalWalk?5000L:10000L,active?0f:3f,this);registered=true;}catch(SecurityException denied){if(prompt)try{Activity.class.getMethod("requestPermissions",String[].class,Integer.TYPE).invoke(activity,new Object[]{new String[]{"android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION"},Integer.valueOf(7311)});}catch(Exception e){message("Konum izni yok; durakları elle ilerletebilirsin.");}}catch(Exception e){message("GPS yok; durakları elle ilerletebilirsin.");}}
@@ -432,16 +686,16 @@ public final class RouteJourneyScreen implements LocationListener {
  private void advance(int source){if(!active||current==destination)return;current+=step;hits=0;progressSource=source;segmentStart=SystemClock.elapsedRealtime();checkAlert(source);if(current==destination){if(tripStarted>0&&planned!=null){tripMeters+=planned.legs.get(plannedIndex).meters;if(planned.nextLeg(plannedIndex)>=0)tripTransfers++;}active=false;main.removeCallbacks(journeyTick);releaseLocation();if(planned!=null&&planned.nextLeg(plannedIndex)>=0){JourneyPlanner.Plan p=planned;int next=p.nextLeg(plannedIndex);selectPlanLeg(p,next);message("Aktarma "+next+"/"+p.transfers+": "+stops.get(0).name+" · "+lineName+". Bindiğinde onayla.");return;}if(planned!=null&&valid(planned.destination)){JourneyData.Station from=stops.get(destination);if(meters(from,planned.destination)>20){arrivalSent=false;startWalking(from,planned.destination,true);requestLocation(true);render();return;}}recordStats();}render();}
  private void checkAlert(int source){int left=Math.abs(destination-current);String suffix=source==2?" · Tarife tahmini; istasyon anonsunu kontrol et.":source==1?" · GPS yakınlık tahmini":" · Seçilen / elle doğrulanan durak";String body=stops.get(destination).name+suffix;if(left==2&&!twoSent){twoSent=true;alert("İniş durağına 2 durak kaldı"+(source==2?" (tahmin)":""),body);}if(left==1&&!approachSent){approachSent=true;alert("İniş durağına 1 durak kaldı"+(source==2?" (tahmin)":""),body);}if(left==0&&!arrivalSent){arrivalSent=true;alert(source==2?"Tahmini iniş durağın yakında":"İniş durağın",body);}}
  @SuppressWarnings("deprecation") private void alert(String title,String body){speak(title+". "+body);
-  if(!closed&&!paused){try{android.os.Vibrator vibrator=(android.os.Vibrator)activity.getSystemService(Context.VIBRATOR_SERVICE);if(vibrator!=null)vibrator.vibrate(new long[]{0,160,90,220},-1);}catch(Exception ignored){}}new TransitDialogs.Builder(activity).setTitle(title).setMessage(body).setPositiveButton("Tamam",null).show();
+  if(!closed&&!paused){try{android.os.Vibrator vibrator=(android.os.Vibrator)activity.getSystemService(Context.VIBRATOR_SERVICE);if(vibrator!=null)vibrator.vibrate(new long[]{0,160,90,220},-1);}catch(Exception ignored){}}if(!experience().getBoolean("silent-navigation",false))new TransitDialogs.Builder(activity).setTitle(title).setMessage(body).setPositiveButton("Tamam",null).show();
   Intent intent=new Intent(activity,TransitActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   if(Build.VERSION.SDK_INT>=23)try{Class.forName("org.transittr.ModernApproach").getMethod("postJourney",Context.class,String.class,String.class,Intent.class).invoke(null,activity,title,body,intent);return;}catch(Exception ignored){}
   try{int flags=PendingIntent.FLAG_UPDATE_CURRENT|(Build.VERSION.SDK_INT>=23?0x04000000:0);PendingIntent open=PendingIntent.getActivity(activity,17303,intent,flags);Notification n;
    if(Build.VERSION.SDK_INT<23){n=new Notification(android.R.drawable.ic_dialog_info,title,System.currentTimeMillis());n.setLatestEventInfo(activity,title,body,open);}
    else {Class<?> cls=Class.forName("android.app.Notification$Builder");Object b=cls.getConstructor(Context.class).newInstance(activity);cls.getMethod("setSmallIcon",Integer.TYPE).invoke(b,android.R.drawable.ic_dialog_info);cls.getMethod("setContentTitle",CharSequence.class).invoke(b,title);cls.getMethod("setContentText",CharSequence.class).invoke(b,body);cls.getMethod("setContentIntent",PendingIntent.class).invoke(b,open);n=(Notification)cls.getMethod("build").invoke(b);}
-   n.flags|=Notification.FLAG_AUTO_CANCEL;n.defaults|=Notification.DEFAULT_SOUND;((NotificationManager)activity.getSystemService(Context.NOTIFICATION_SERVICE)).notify(17303,n);
+   n.flags|=Notification.FLAG_AUTO_CANCEL;if(!experience().getBoolean("silent-navigation",false))n.defaults|=Notification.DEFAULT_SOUND;((NotificationManager)activity.getSystemService(Context.NOTIFICATION_SERVICE)).notify(17303,n);
   }catch(Exception ignored){}
  }
- private void render(){updateLiveNotice();updateMetrics();renderExitEta();renderDestinationEta();renderWalking();if(finalWalk){exitEta.setVisibility(View.GONE);destinationEta.setVisibility(View.GONE);phase.setText("HEDEFE YÜRÜ");heading.setText(walkTarget.name);remaining.setText(walkDistance>=0?"≈ "+Math.round(walkDistance)+" m · "+duration(walkSeconds):"Yürüyüş");detail.setText("Son duraktan hedefe yürü. Yaya yolu ve geçiş kurallarını kontrol et.");summaryWalk.setText(walkSeconds>=0?duration(walkSeconds):"—");summaryWait.setText("—");summaryRide.setText("—");manualSelectors.setVisibility(View.GONE);startButton.setText("Yolculuğu bitir");startButton.setEnabled(true);nextButton.setText("Hedefteyim");nextButton.setEnabled(true);return;}manualSelectors.setVisibility(route!=null&&planned==null?View.VISIBLE:View.GONE);heading.setText(lineName.length()==0?"Nereye gidiyorsun?":lineName);boardButton.setText(board<0?"Biniş durağı":stops.get(board).name);destButton.setText(destination<0?"İniş durağı":stops.get(destination).name);boardButton.setEnabled(!active);destButton.setEnabled(!active);startButton.setText(active?"Yolculuğu bitir":waitingForBoard()?"Bindim · başlat":"Yolculuğu başlat");startButton.setEnabled(board>=0&&destination>=0);nextButton.setEnabled(active||waitingForBoard()&&arrivedAt==0);nextButton.setText(AppLanguage.text(activity,active?"Durağı geçtim":rail?"İstasyondayım":"Duraktayım"));
+ private void render(){updateLiveNotice();updateMetrics();updateRadarPreview();renderExitEta();renderDestinationEta();renderWalking();if(finalWalk){exitEta.setVisibility(View.GONE);destinationEta.setVisibility(View.GONE);phase.setText("HEDEFE YÜRÜ");heading.setText(walkTarget.name);remaining.setText(walkDistance>=0?"≈ "+Math.round(walkDistance)+" m · "+duration(walkSeconds):"Yürüyüş");detail.setText("Son duraktan hedefe yürü. Yaya yolu ve geçiş kurallarını kontrol et.");summaryWalk.setText(walkSeconds>=0?duration(walkSeconds):"—");summaryWait.setText("—");summaryRide.setText("—");manualSelectors.setVisibility(View.GONE);startButton.setText("Yolculuğu bitir");startButton.setEnabled(true);nextButton.setText("Hedefteyim");nextButton.setEnabled(true);return;}manualSelectors.setVisibility(route!=null&&planned==null?View.VISIBLE:View.GONE);heading.setText(lineName.length()==0?"Nereye gidiyorsun?":lineName);boardButton.setText(board<0?"Biniş durağı":stops.get(board).name);destButton.setText(destination<0?"İniş durağı":stops.get(destination).name);boardButton.setEnabled(!active);destButton.setEnabled(!active);startButton.setText(active?"Yolculuğu bitir":waitingForBoard()?"Bindim · başlat":"Yolculuğu başlat");startButton.setEnabled(board>=0&&destination>=0);nextButton.setEnabled(active||waitingForBoard()&&arrivedAt==0);nextButton.setText(AppLanguage.text(activity,active?"Durağı geçtim":rail?"İstasyondayım":"Duraktayım"));
   if(board<0||destination<0){if(planned!=null&&plannedIndex<0){remaining.setText(km(planned.totalMeters())+" · ≈ "+duration(planned.seconds));detail.setText("Yürüyüş "+duration(planned.walkSeconds)+" · Bekleme "+duration(planned.waitSeconds)+" · Araç "+duration(planned.rideSeconds));startButton.setText("Rotayı başlat");startButton.setEnabled(true);return;}remaining.setText("— durak · — dk");detail.setText("Başlangıç ve hedef seç veya manuel hat aç.");return;}
   int from=active||arrivalSent?current:board;int left=Math.abs(destination-from);long minutes=estimateMinutes(from);remaining.setText(left+" durak · "+(minutes<0?"—":minutes==0?"0 dk":"≈ "+minutes+" dk"));
   String status=active?(fix!=null&&System.currentTimeMillis()-lastFix<15000?"GPS yakınlık takibi":clockProgress&&timetable?"Tarife tahmini · GPS yok":"GPS bekleniyor · gerekirse elle ilerlet"):arrivalSent?(progressSource==2?"Tahmini varış · durağı kontrol et":"Yolculuk tamamlandı"):"Bindiğinde yolculuğu başlat.";

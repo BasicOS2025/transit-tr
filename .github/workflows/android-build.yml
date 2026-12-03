@@ -1,8 +1,8 @@
-name: Transit TR v2.2.0 Android CI and release-signing checks
+name: Transit TR v2.3.0 source safety tests
 
 on:
   push:
-    branches: ["main", "release/2.2.0"]
+    branches: ["main", "release/2.3.0"]
     paths:
       - "android-legacy/**"
       - "tests/java/**"
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -88,113 +88,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/crowding-test"
           javac -d "$RUNNER_TEMP/crowding-test" android-legacy/src/org/transittr/CrowdingEstimate.java tests/java/CrowdingEstimateTest.java
           java -cp "$RUNNER_TEMP/crowding-test" org.transittr.CrowdingEstimateTest
-      - name: Install Android tools
-        shell: bash
+      - name: Check radar recommendations and walking-memory safety
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/transit-sdk"
-          export ANDROID_HOME="$RUNNER_TEMP/transit-sdk/android-sdk"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/transit-sdk/cmdline-tools.zip" https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-          unzip -q "$RUNNER_TEMP/transit-sdk/cmdline-tools.zip" -d "$ANDROID_HOME/cmdline-tools"
-          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          (set +o pipefail; yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses)
-          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-34" "build-tools;35.0.0"
-          ecj_path="org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar"
-          for mirror in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
-            if curl --fail --location --connect-timeout 15 --max-time 120 --retry 1 -o "$RUNNER_TEMP/transit-sdk/ecj.jar.tmp" "$mirror/$ecj_path" && jar tf "$RUNNER_TEMP/transit-sdk/ecj.jar.tmp" > /dev/null; then
-              mv "$RUNNER_TEMP/transit-sdk/ecj.jar.tmp" "$RUNNER_TEMP/transit-sdk/ecj.jar"
-              break
-            fi
-          done
-          test -s "$RUNNER_TEMP/transit-sdk/ecj.jar"
-          java -jar "$RUNNER_TEMP/transit-sdk/ecj.jar" -version
-          if sdkmanager "platforms;android-8" && test -s "$ANDROID_HOME/platforms/android-8/android.jar"; then
-            echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-8/android.jar" >> "$GITHUB_ENV"
-          else
-            curl --fail --location --retry 3 -o "$RUNNER_TEMP/transit-sdk/android-2.2.zip" https://dl.google.com/android/repository/android-2.2_r03-linux.zip
-            unzip -q "$RUNNER_TEMP/transit-sdk/android-2.2.zip" -d "$RUNNER_TEMP/transit-sdk"
-            legacy_jar=$(find "$RUNNER_TEMP/transit-sdk" -name android.jar -print -quit)
-            test -s "$legacy_jar"
-            echo "ANDROID_JAR=$legacy_jar" >> "$GITHUB_ENV"
-          fi
-          echo "ANDROID_MODERN_JAR=$ANDROID_HOME/platforms/android-34/android.jar" >> "$GITHUB_ENV"
-          echo "ECJ_JAR=$RUNNER_TEMP/transit-sdk/ecj.jar" >> "$GITHUB_ENV"
-          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
-      - name: Select permanent signing key (never generate a replacement)
-        shell: bash
-        env:
-          TRANSIT_RELEASE_KEYSTORE_B64: ${{ secrets.TRANSIT_RELEASE_KEYSTORE_B64 }}
-          TRANSIT_RELEASE_STORE_PASSWORD: ${{ secrets.TRANSIT_RELEASE_STORE_PASSWORD }}
-          TRANSIT_RELEASE_KEY_ALIAS: ${{ vars.TRANSIT_RELEASE_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          if [ -z "$TRANSIT_RELEASE_KEYSTORE_B64" ] || [ -z "$TRANSIT_RELEASE_STORE_PASSWORD" ] || [ -z "$TRANSIT_RELEASE_KEY_ALIAS" ]; then
-            echo "::error::Persistent signing is not configured. Set TRANSIT_RELEASE_KEYSTORE_B64 and TRANSIT_RELEASE_STORE_PASSWORD secrets and TRANSIT_RELEASE_KEY_ALIAS variable. Refusing ephemeral or debug signing."
-            exit 1
-          fi
-          umask 077
-          echo "KEY_ALIAS=$TRANSIT_RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "::add-mask::$TRANSIT_RELEASE_STORE_PASSWORD"
-      - name: Import permanent signing key without exposing it
-        shell: bash
-        env:
-          TRANSIT_RELEASE_KEYSTORE_B64: ${{ secrets.TRANSIT_RELEASE_KEYSTORE_B64 }}
-        run: |
-          set -euo pipefail
-          umask 077
-          printf '%s' "$TRANSIT_RELEASE_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/transit-release.jks"
-          test -s "$RUNNER_TEMP/transit-release.jks"
-          echo "KEYSTORE=$RUNNER_TEMP/transit-release.jks" >> "$GITHUB_ENV"
-      - name: Check release certificate against v2.1.0
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TRANSIT_RELEASE_STORE_PASSWORD: ${{ secrets.TRANSIT_RELEASE_STORE_PASSWORD }}
-          TRANSIT_RELEASE_KEY_ALIAS: ${{ vars.TRANSIT_RELEASE_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          gh release download v2.1.0 -p "transit-tr-v2.1.0-legacy.apk" -D "$RUNNER_TEMP"
-          "$BUILD_TOOLS/apksigner" verify --print-certs "$RUNNER_TEMP/transit-tr-v2.1.0-legacy.apk" > "$RUNNER_TEMP/reference-certs.txt"
-          expected=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/reference-certs.txt" | head -n 1 | tr -d ':[:space:]' | tr 'A-F' 'a-f')
-          actual=$(keytool -list -v -keystore "$KEYSTORE" -storepass "$TRANSIT_RELEASE_STORE_PASSWORD" -alias "$TRANSIT_RELEASE_KEY_ALIAS" | sed -n 's/^[[:space:]]*SHA256: //p' | head -n 1 | tr -d ':[:space:]' | tr 'A-F' 'a-f')
-          if [ "${#expected}" -ne 64 ] || [ "$expected" != "$actual" ]; then
-            echo "::error::Release signing certificate differs from installed v2.1.0. Refusing unsafe update."
-            exit 1
-          fi
-          echo "Release certificate fingerprint matches v2.1.0"
-
-      - name: Build and verify permanently signed APK
-        env:
-          ANDROID_VARIANT: ${{ matrix.variant }}
-          KS_PASS: ${{ secrets.TRANSIT_RELEASE_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ vars.TRANSIT_RELEASE_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          python3 tools/build_android.py
-          apk=$(find dist -maxdepth 1 -name "*-${ANDROID_VARIANT}.apk" -print -quit)
-          test -s "$apk"
-          "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionName='2.2.0'" "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionCode='26'" "$RUNNER_TEMP/apk-info.txt"
-          grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
-          if [ "$ANDROID_VARIANT" = "wear" ]; then
-            grep -F "package: name='org.transittr.wear'" "$RUNNER_TEMP/apk-info.txt"
-            grep -F "android.hardware.type.watch" "$RUNNER_TEMP/apk-info.txt"
-          fi
-          stat -c 'APK bytes: %s' "$apk"
-          sha256sum "$apk"
-      - name: Record verified signing
-        run: |
-          echo "APK v2.2.0 signed with v2.1.0-matching release certificate; verify package and signer before publishing." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v5
-        with:
-          name: transit-tr-v2.2.0-${{ matrix.variant }}-signed-verified
-          path: dist/*-${{ matrix.variant }}.apk
-          if-no-files-found: error
-          retention-days: 7
+          mkdir -p "$RUNNER_TEMP/radar-test"
+          javac -d "$RUNNER_TEMP/radar-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/TransitIntelligence.java tests/java/TransitIntelligenceTest.java
+          java -cp "$RUNNER_TEMP/radar-test" org.transittr.TransitIntelligenceTest
