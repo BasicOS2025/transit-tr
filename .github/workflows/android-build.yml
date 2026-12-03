@@ -1,8 +1,8 @@
-name: Transit TR v2.1.0 Android test APKs
+name: Transit TR v2.2.0 Android test APKs
 
 on:
   push:
-    branches: ["main", "release/2.1.0"]
+    branches: ["main", "release/2.2.0"]
     paths:
       - "android-legacy/**"
       - "tests/java/**"
@@ -43,6 +43,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/planner-test"
           javac -d "$RUNNER_TEMP/planner-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/BusMotion.java android-legacy/src/org/transittr/MapAnimation.java android-legacy/src/org/transittr/TrackingInterval.java android-legacy/src/org/transittr/UpdateVersion.java android-legacy/src/org/transittr/JourneyWarnings.java android-legacy/src/org/transittr/WalkGuide.java android-legacy/src/org/transittr/ArrivalPlan.java android-legacy/src/org/transittr/HistoricalTraffic.java tests/java/JourneyPlannerTest.java
           java -cp "$RUNNER_TEMP/planner-test" org.transittr.JourneyPlannerTest
+      - name: Check live stop assistant with stale and unknown source cases
+        run: |
+          mkdir -p "$RUNNER_TEMP/live-assistant"
+          javac -d "$RUNNER_TEMP/live-assistant" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/JourneyWarnings.java android-legacy/src/org/transittr/LiveTrackingAssistant.java tests/java/LiveTrackingAssistantTest.java
+          java -cp "$RUNNER_TEMP/live-assistant" org.transittr.LiveTrackingAssistantTest
       - name: Verify offline stop-number camera OCR
         run: |
           mkdir -p "$RUNNER_TEMP/stop-ocr"
@@ -136,8 +141,8 @@ jobs:
           apk=$(find dist -maxdepth 1 -name "*-${ANDROID_VARIANT}.apk" -print -quit)
           test -s "$apk"
           "$BUILD_TOOLS/aapt" dump badging "$apk" | tee "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionName='2.1.0'" "$RUNNER_TEMP/apk-info.txt"
-          grep -F "versionCode='25'" "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionName='2.2.0'" "$RUNNER_TEMP/apk-info.txt"
+          grep -F "versionCode='26'" "$RUNNER_TEMP/apk-info.txt"
           grep -Fx "sdkVersion:'${{ matrix.min_sdk }}'" "$RUNNER_TEMP/apk-info.txt"
           if [ "$ANDROID_VARIANT" = "wear" ]; then
             grep -F "package: name='org.transittr.wear'" "$RUNNER_TEMP/apk-info.txt"
@@ -148,10 +153,10 @@ jobs:
       - name: Explain test signing
         run: |
           echo '### Test APK — not an upgrade for the installed public release' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Signed with a temporary CI certificate. Use only the persistent-signing workflow and a certificate-matched artifact for an in-place upgrade from v1.9.0.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Signed with a temporary CI certificate. It cannot update an installed public build. An in-place upgrade from v2.1.0 requires the persistent release-signing certificate.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v5
         with:
-          name: transit-tr-v2.1.0-${{ matrix.variant }}-test-NOT-FOR-UPGRADE
+          name: transit-tr-v2.2.0-${{ matrix.variant }}-test-NOT-FOR-UPGRADE
           path: dist/*-${{ matrix.variant }}.apk
           if-no-files-found: error
           retention-days: 7

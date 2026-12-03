@@ -11,7 +11,7 @@ public final class VehicleTelemetry {
   v.vehicleModel=safeLabel(fieldFirst(row,"vehicleModel","modelName","model_adi","arac_model","ARAC_MODEL"));
   String year=fieldFirst(row,"modelYear","model_yili","arac_model_yili","MODEL_YILI");
   if(year.matches("(19[7-9][0-9]|20[0-9][0-9])"))v.modelYear=year;
-  if(v.vehicleModel.length()>0)v.modelDataSource="Belediye API alanı · ayrıca doğrulanmadı";
+  if(v.vehicleModel.length()>0)v.modelDataSource="Belediye kaydı · ayrıca doğrulanmadı";
   v.occupancy=safeLabel(fieldFirst(row,"occupancyStatus","doluluk_durumu","DOLULUK_DURUMU"));
   v.airConditioning=safeLabel(fieldFirst(row,"airConditioning","klima_durumu","KLIMA_DURUMU"));
   v.accessibility=safeLabel(fieldFirst(row,"wheelchairAccessible","engelli_erisimi","ERISILEBILIRLIK"));
