@@ -1,0 +1,87 @@
+name: Publish signed Transit TR v2.2.0 (public release gate)
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish-signed-v2.2.0.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout public app source
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Require reviewed public distribution
+        run: |
+          set -euo pipefail
+          python3 tools/legal_release_check.py
+      - name: Validate signed source and release absence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="2b6e417e2606cd91217c260ee1be408d414b1add"
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          grep -F 'android:versionName="2.2.0"' android-legacy/AndroidManifest.xml
+          grep -F 'android:versionCode="27"' android-legacy/AndroidManifest.xml
+          if gh release view v2.2.0 >/dev/null 2>&1; then
+            echo "::error::v2.2.0 already published; refusing to overwrite"
+            exit 1
+          fi
+      - name: Retrieve verified, persistent-signed APKs from signing repository
+        env:
+          GH_TOKEN: ${{ secrets.TRANSIT_SIGNING_ARTIFACT_READ_TOKEN }}
+          SOURCE_RUN_ID: '47138610659'
+          SIGNING_REPO: BasicOS2025/transit-tr-signing
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Missing TRANSIT_SIGNING_ARTIFACT_READ_TOKEN (private signing repo Actions read access)"
+            exit 1
+          fi
+          mkdir -p release
+          for variant in legacy modern android12plus wear; do
+            artifact="transit-tr-v2.2.0-release-signed-$variant"
+            gh run download "$SOURCE_RUN_ID" -R "$SIGNING_REPO" -n "$artifact" -D "$RUNNER_TEMP/$variant"
+            mapfile -t apks < <(find "$RUNNER_TEMP/$variant" -type f -name '*.apk')
+            test "${#apks[@]}" -eq 1
+            cp "${apks[0]}" "release/transit-tr-v2.2.0-$variant.apk"
+            test -s "release/transit-tr-v2.2.0-$variant.apk"
+          done
+          (cd release && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Verify APK versions and permanent release certificate
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq aapt apksigner
+          for variant in legacy modern android12plus wear; do
+            file="release/transit-tr-v2.2.0-$variant.apk"
+            info="$(aapt dump badging "$file")"
+            grep -F "versionName='2.2.0'" <<< "$info"
+            grep -F "versionCode='27'" <<< "$info"
+            if [ "$variant" = wear ]; then
+              grep -F "package: name='org.transittr.wear'" <<< "$info"
+            else
+              grep -F "package: name='org.transittr'" <<< "$info"
+            fi
+            apksigner verify "$file"
+            cert="$(apksigner verify --print-certs "$file" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+            test "${cert,,}" = "a19e82b641781d4a45d011a2b6661763f0d826c1699e0094aafb839370d97a19"
+          done
+          (cd release && sha256sum -c SHA256SUMS.txt)
+      - name: Publish v2.2.0 with four signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: BasicOS2025/transit-tr
+        run: |
+          set -euo pipefail
+          gh release create v2.2.0 release/*.apk release/SHA256SUMS.txt \
+            --target 2b6e417e2606cd91217c260ee1be408d414b1add \
+            --title 'Transit TR v2.2.0 — Yolculuk Radarı' \
+            --notes-file .github/release-notes-v2.2.0.md --latest
