@@ -81,6 +81,8 @@ public class JourneyPlannerTest {
   if(!beforeTurn.instruction.contains("Sola dön")||beforeTurn.remaining<=afterTurn.remaining||afterTurn.seconds>=beforeTurn.seconds)throw new AssertionError("Walking turn and progress");
   WalkGuide.Progress endWalk=guide.progress(wc,afterTurn.along);if(endWalk.remaining>1||endWalk.seconds>1)throw new AssertionError("Final pedestrian arrival");
   if(WalkGuide.direct(wa,wc).routed)throw new AssertionError("Offline direct guide is not a routed path");
+  WalkGuide unverified=WalkGuide.direct(wa,wc);
+  if(unverified.comfortMode||unverified.mappedWalkwayShare!=-1||unverified.walkingNotice.length()!=0)throw new AssertionError("Do not label direct geometry as verified sidewalk or crossing");
   System.out.println("PASS: pedestrian route, turn instructions, GPS progress, final arrival and honest offline fallback");
   if(!JourneyPlanner.worthwhileSwitch(1200,900,true,180000))throw new AssertionError("Live faster alternative");
   if(JourneyPlanner.worthwhileSwitch(1200,900,false,180000)||JourneyPlanner.worthwhileSwitch(1200,900,true,179999)||JourneyPlanner.worthwhileSwitch(1200,1130,true,180000)||JourneyPlanner.worthwhileSwitch(1200,1030,true,180000)||JourneyPlanner.worthwhileSwitch(1200,Double.NaN,true,180000))throw new AssertionError("Reject stale, repeated, insignificant or invalid switches");

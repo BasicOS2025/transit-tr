@@ -24,6 +24,11 @@ public final class StopNumberOcrTest {
  }
  public static void main(String[] args){
   check("10940",false);check("224672",false);check("10940",true);
+  int[] loose=render("10940",false);
+  if(!"10940".equals(StopNumberOcr.scan(loose,20+5*27,80,0)))throw new AssertionError("Unknown city should accept five digits");
+  int[] six=render("224672",true);
+  if(!"224672".equals(StopNumberOcr.scan(six,20+6*27,80,0)))throw new AssertionError("Unknown city should accept six digits");
+  if(StopNumberOcr.scan(six,20+6*27,80,5)!=null)throw new AssertionError("Never truncate a longer stop number");
   if(StopNumberOcr.scan(new int[80*80],80,80,5)!=null)throw new AssertionError("Blank image must not be accepted");
   System.out.println("Offline camera OCR synthetic tests passed");
  }

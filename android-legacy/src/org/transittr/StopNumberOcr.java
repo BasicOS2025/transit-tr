@@ -69,8 +69,9 @@ final class StopNumberOcr {
      if(!valid)continue;score/=size;
      if(score>0.17)continue;
      String candidate=number.toString();
-     if(score<bestScore){if(chosen!=null&&!chosen.equals(candidate))second=bestScore;bestScore=score;chosen=candidate;}
-     else if(!candidate.equals(chosen)&&score<second)second=score;
+     double rank=expected==0?score-(size-4)*.11:score;
+     if(rank<bestScore){if(chosen!=null&&!chosen.equals(candidate))second=bestScore;bestScore=rank;chosen=candidate;}
+     else if(!candidate.equals(chosen)&&rank<second)second=rank;
     }
    }
   }

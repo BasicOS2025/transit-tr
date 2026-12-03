@@ -6,6 +6,7 @@ public final class WalkGuide {
  public final ArrayList<JourneyData.Station> points=new ArrayList<JourneyData.Station>();
  public final ArrayList<Turn> turns=new ArrayList<Turn>();
  public double seconds;public boolean routed;public String terrainSummary="";
+ public double mappedWalkwayShare=-1;public int mappedCrossings,mappedSteps;public boolean comfortMode,alternativesAvailable;public String walkingNotice="";
  private double[] cumulative;private double[] turnAt;
  public void prepare(){cumulative=new double[points.size()];for(int i=1;i<points.size();i++)cumulative[i]=cumulative[i-1]+JourneyPlanner.distance(points.get(i-1),points.get(i));turnAt=new double[turns.size()];double last=0;for(int i=0;i<turns.size();i++){last=Math.max(last,project(turns.get(i).point,last).along);turnAt[i]=last;}}
  public static WalkGuide direct(JourneyData.Station a,JourneyData.Station b){WalkGuide g=new WalkGuide();g.points.add(a);g.points.add(b);g.seconds=JourneyPlanner.distance(a,b)/1.2;g.prepare();return g;}
