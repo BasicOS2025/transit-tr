@@ -347,6 +347,9 @@ public final class RouteJourneyScreen implements LocationListener {
   String body="Otobüs tahmini: "+duration(eta)+"\nYürüyüş: yaklaşık "+Math.round(d)+" m / "+duration(d/speed)+"\n"+TransitIntelligence.catchLabel(state)+"\n"+(walking!=null&&walking.routed?"Yaya yolu harita güzergâhına göre.":"Yaya geçidi/kaldırım doğrulanmadı, mesafeye %40 pay eklendi.")+"\nEk 1 dk gecikme payı ayrıldı. Koşma ve güvensiz geçiş önerilmez.";
   new TransitDialogs.Builder(activity).setTitle("Yetişebilir miyim?").setMessage(body).setPositiveButton("Tamam",null).show();
  }
+ private double radarCost(JourneyPlanner.Plan p,int preference){
+  switch(preference){case 1:return p.transfers;case 2:case 4:return p.walkMeters;case 3:return -JourneyComfort.score(p);case 5:return JourneyComfort.effort(p);case 6:return p.waitSeconds;default:return p.seconds;}
+ }
  private void scanRadar(){
   if(closed||paused||radarPending||active||finalWalk){message(active?"Hareket halindeyken rota değişimi önerilmiyor.":"Radar şu anda kullanılamıyor.");return;}
   final JourneyData.Station from=waitingForBoard()?(walkGps!=null?walkGps:arrivedAt>0?stops.get(board):walkFrom):originPlace;
@@ -356,7 +359,7 @@ public final class RouteJourneyScreen implements LocationListener {
   final boolean oldFresh=waitingForBoard()&&freshWait()&&existing!=null&&index>=0&&LiveBoardingPolicy.verified(existing);
   double oldSeconds=-1;
   if(oldFresh){long at=JourneyPlanner.destinationArrival(existing,index,currentExitWall(),-1);if(at>System.currentTimeMillis())oldSeconds=(at-System.currentTimeMillis())/1000.0;}
-  final double baseline=oldSeconds;
+  final double baseline=oldSeconds;final int radarPreference=routePreference;
   final int token=request;radarPending=true;lastRadarAt=SystemClock.elapsedRealtime();updateRadarPreview();
   worker.execute(new Runnable(){public void run(){
    JourneyPlanner.Plan candidate=null;double saving=0;String note="";WeatherTravel weather=null;
@@ -371,7 +374,8 @@ public final class RouteJourneyScreen implements LocationListener {
      JourneyPlanner.Plan p=choices.get(i);
      if(existing!=null&&index>=0&&signature(p,0).equals(signature(existing,index)))continue;
      if(!liveBoardings(p,deadline))continue;
-     if(candidate==null||p.seconds<candidate.seconds)candidate=p;
+     p.rainMode=weather!=null&&weather.limitedWalking();
+     if(candidate==null||radarCost(p,radarPreference)<radarCost(candidate,radarPreference)||(radarCost(p,radarPreference)==radarCost(candidate,radarPreference)&&p.seconds<candidate.seconds))candidate=p;
     }
     if(candidate!=null&&baseline>0)saving=TransitIntelligence.minutesSaved(baseline,candidate.seconds,oldFresh);
    }catch(Exception e){note="Bazı şehir veya hat verileri alınamadı.";}
