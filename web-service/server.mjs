@@ -4,6 +4,7 @@ import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 import {cities,live,request,catalog} from './transport.mjs';
+import {offlineManifest,offlinePackage} from './offline-packs.mjs';
 import {catalogPage,nearby,route,rail,schedule,syncJob,startSync,plannedDepartures,journeyRoute} from './journeys.mjs';
 const WEB=path.resolve(fileURLToPath(new URL('../web/',import.meta.url)));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ttf':'font/ttf','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
@@ -16,6 +17,7 @@ export const server=http.createServer(async(req,res)=>{try{
  if(p.startsWith('/api/')){
   if(!['GET','POST'].includes(req.method))return send(res,405,{message:'Yöntem desteklenmiyor'});
   if(p==='/api/v2/health')return send(res,200,{status:'ok',version:'1.4.0',cities:cities.length});
+  if(p==='/api/v2/offline-manifest'&&req.method==='GET')return send(res,200,offlineManifest());
   if(p==='/api/v2/cities')return send(res,200,cities.filter(c=>c.status!=='unavailable').map(({key,error,...c})=>c));
   if(p==='/api/v2/sync'){if(req.method==='POST'){if(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host)return send(res,403,{message:'Kaynak eşleşmiyor'});if(q.get('cancel')==='1')syncJob.cancelled=true;else startSync();}return send(res,200,syncJob);}
   if(req.method!=='GET')return send(res,405,{message:'Bu sorgu GET gerektirir'});
@@ -25,7 +27,7 @@ export const server=http.createServer(async(req,res)=>{try{
   const line=q.get('line')||'',stop=q.get('stop')||'',direction=q.get('direction')||'G';
   if(!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_ -]{0,80}$/.test(line)||!['G','D',''].includes(direction))return send(res,400,{message:'Hat veya yön geçersiz'});
   let result;
-  if(p==='/api/v2/offline'){const data=gzipSync(Buffer.from(JSON.stringify(catalog(city))));res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return res.end(data);}
+  if(p==='/api/v2/offline'){const pack=offlinePackage(city);if(!pack)return send(res,404,{message:'İzinli çevrimdışı katalog paketi bulunamadı'});res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':pack.size,'X-Content-SHA256':pack.sha256,'Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'});return res.end(pack.bytes);}
   if(p==='/api/v2/live'){if(!/^\d{1,8}$/.test(stop)||city===0&&stop.length!==5)return send(res,400,{message:'Geçerli durak numarası gir'});result=await cached(u.search,city===1?45000:15000,()=>live(city,stop,line,q.get('direction')||''));}
   else if(p==='/api/v2/catalog'){const term=q.get('q')||'';if(term.length>100)return send(res,400,{message:'Arama çok uzun'});const offset=Number(q.get('offset')||0);if(!Number.isInteger(offset)||offset<0||offset>100000)return send(res,400,{message:'Geçersiz sayfa'});const kind=q.get('kind')||'routes';if(!['routes','stops'].includes(kind))return send(res,400,{message:'Geçersiz katalog türü'});result=await cached(p+u.search,60000,()=>catalogPage(city,kind,term,offset));}
   else if(p==='/api/v2/nearby'){const a=Number(q.get('lat')),b=Number(q.get('lon'));if(!q.has('lat')||!q.has('lon')||!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a)>=85||Math.abs(b)>=180)return send(res,400,{message:'Geçersiz koordinat'});result=await cached(p+u.search,60000,()=>nearby(city,a,b));}
