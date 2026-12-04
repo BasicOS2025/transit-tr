@@ -319,7 +319,7 @@ public final class RouteJourneyScreen implements LocationListener {
  }
  private void intelligenceMenu(){
   if(closed||paused)return;
-  final String[] options={"Yolculuk Radarı · fırsat tara","Yetişebilir miyim?","Yağmurdan Kaçış","Konfor Tahmini","Akıllı Çıkış Saati","Aktarma Koruması","Yolculuk Karnesi","Zaman Makinesi","Eski Sinyal Uyarısı","Akıllı Pusula","Tünel Modu","Son Sefer Koruması","Yürüyüş Hızı","Sessiz Navigasyon"};
+  final String[] options={"Yolculuk Radarı · fırsat tara","Yetişebilir miyim?","Yağmurdan Kaçış","Konfor Tahmini","Akıllı Çıkış Saati","Aktarma Koruması","Yolculuk Karnesi","Zaman Makinesi","Eski Sinyal Uyarısı","Akıllı Pusula","Tünel Modu","Son Sefer Koruması","Yürüyüş Hızı","Sessiz Navigasyon","Yolculuk Otopilotu"};
   new TransitDialogs.Builder(activity).setTitle("Yolculuk Radarı").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){
    if(which==0)scanRadar();
    else if(which==1)showCatchAssessment();
@@ -335,7 +335,20 @@ public final class RouteJourneyScreen implements LocationListener {
    else if(which==11)lastTripProtection();
    else if(which==12)walkingMemory();
    else if(which==13)silentNavigation();
+   else if(which==14)showAutopilot();
   }}).setNegativeButton("Kapat",null).show();
+ }
+ private void showAutopilot(){
+  if(closed||paused)return;
+  if(waitingForBoard()&&freshWait()){
+   String body=waitLabel();
+   if(distanceToBoard>=0){
+    double d=walking!=null&&walking.routed&&walkDistance>=0?walkDistance:distanceToBoard*1.4;
+    long eta=Math.max(0,(waitAt+liveWait*1000-SystemClock.elapsedRealtime()+999)/1000);
+    body+="\n"+TransitIntelligence.catchLabel(TransitIntelligence.catchState(d,eta,selectedWalkSpeed(),60));
+   }
+   new TransitDialogs.Builder(activity).setTitle("Yolculuk Otopilotu").setMessage(body).setPositiveButton("Alternatifleri tara",new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){scanRadar();}}).setNegativeButton("Kapat",null).show();
+  }else scanRadar();
  }
  private void showCatchAssessment(){
   if(!waitingForBoard()||!freshWait()||distanceToBoard<0){
