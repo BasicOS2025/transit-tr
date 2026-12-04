@@ -300,7 +300,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private void speak(String text){if(closed||paused||!experience().getBoolean("voice",false))return;if(voice==null){queuedVoice=text;try{voice=new android.speech.tts.TextToSpeech(activity,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(int status){if(closed||voice==null)return;voiceReady=status==android.speech.tts.TextToSpeech.SUCCESS&&voice.setLanguage(new Locale("tr","TR"))>=0;if(voiceReady){String q=queuedVoice;queuedVoice="";if(q.length()>0)speak(q);}else message("Türkçe sistem seslendirmesi kullanılamıyor.");}});}catch(Exception ignored){}return;}if(!voiceReady){queuedVoice=text;return;}try{voice.speak(text,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null);}catch(Exception ignored){}}
  private void stopVoice(){if(voice!=null){try{voice.shutdown();}catch(Exception ignored){}voice=null;}voiceReady=false;queuedVoice="";}
 
- private double learnedWalkSpeed(){return TransitIntelligence.pace(experience().getFloat("walk-mps",1.2f),experience().getInt("walk-samples",0));}
+ private double learnedWalkSpeed(){if(!experience().getBoolean("walk-learning",false))return TransitIntelligence.DEFAULT_WALK_MPS;return TransitIntelligence.pace(experience().getFloat("walk-mps",1.2f),experience().getInt("walk-samples",0));}
  private void updateRadarPreview(){
   if(radarPreview==null)return;
   if(radarPending){radarPreview.setText("Canlı seçenekler kontrol ediliyor…");return;}
@@ -522,6 +522,9 @@ public final class RouteJourneyScreen implements LocationListener {
   if(!value.hasAccuracy()||value.getAccuracy()>20||Math.abs(System.currentTimeMillis()-value.getTime())>30000){lastWalkSample=null;return;}
   if(lastWalkSample!=null&&lastWalkSample.hasAccuracy()){
    double seconds=(value.getTime()-lastWalkSample.getTime())/1000.0,meters=lastWalkSample.distanceTo(value);
+   // Keep the anchor across frequent GPS fixes until a measurable walking segment exists.
+   if(seconds<=0)return;
+   if(seconds<150&&meters<=160&&(seconds<8||meters<15))return;
    int count=experience().getInt("walk-samples",0);double old=count>0?experience().getFloat("walk-mps",1.2f):1.2;
    double next=TransitIntelligence.observePace(old,count,meters,seconds,Math.max(value.getAccuracy(),lastWalkSample.getAccuracy()));
    if(seconds>=8&&seconds<=150&&meters>=15&&meters<=160&&meters/seconds>=.65&&meters/seconds<=1.9&&Math.max(value.getAccuracy(),lastWalkSample.getAccuracy())<=20){
