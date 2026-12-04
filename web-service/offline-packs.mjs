@@ -31,7 +31,7 @@ export function offlineManifest(){
    sha256:item.sha256,bytes:item.size,originalBytes:item.originalSize,
    routes:item.routeCount,stops:item.stopCount,
    source:'Transit TR existing offline catalog',
-   authorizedForDistribution:true};
+   providerPermission:'not-independently-verified'};
  }).filter(Boolean);
  return {...metadata,packages:entries,maxPackageBytes:MAX_PACKAGE_BYTES,
   maxConfigBytes:MAX_CONFIG_BYTES,generatedFrom:'local catalog snapshots'};
