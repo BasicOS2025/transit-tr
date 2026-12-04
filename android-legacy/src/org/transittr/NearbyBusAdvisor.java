@@ -10,18 +10,21 @@ public final class NearbyBusAdvisor {
     public static final class Option {
         public final String lineCode;
         public final String lineName;
+        public final boolean ring;
         public final JourneyData.Station stop;
         public final double distanceMeters;
 
         Option(String code, String name, JourneyData.Station station, double distance) {
             lineCode = code;
             lineName = name;
+            String searchable = (code + " " + name).toLowerCase(java.util.Locale.US);
+            ring = searchable.contains("ring");
             stop = station;
             distanceMeters = distance;
         }
 
         public String label() {
-            return lineCode + " · " + stop.name + " · " + Math.round(distanceMeters) + " m";
+            return (ring ? "Ring · " : "") + lineCode + " · " + stop.name + " · " + Math.round(distanceMeters) + " m";
         }
     }
 
@@ -49,7 +52,10 @@ public final class NearbyBusAdvisor {
             if (seen.add(key)) result.add(new Option(line.code, line.name, nearest, best));
         }
         Collections.sort(result, new Comparator<Option>() {
-            public int compare(Option a, Option b) { return Double.compare(a.distanceMeters, b.distanceMeters); }
+            public int compare(Option a, Option b) {
+                if (a.ring != b.ring) return a.ring ? -1 : 1;
+                return Double.compare(a.distanceMeters, b.distanceMeters);
+            }
         });
         while (result.size() > limit) result.remove(result.size() - 1);
         return result;
