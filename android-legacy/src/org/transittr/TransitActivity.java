@@ -141,7 +141,7 @@ public class TransitActivity extends Activity {
   if(first==null||second==null||first.seconds>180||second.seconds-first.seconds<480)return;
   String key=city+"|"+stop+"|"+line+"|"+first.id;if(key.equals(autopilotKey))return;
   autopilotKey=key;autopilotAt=now;
-  Toast.makeText(this,"Yolculuk Otopilotu\n"+line+" · ilk araç yaklaşık "+((first.seconds+59)/60)+" dk, sonraki "+((second.seconds+59)/60)+" dk. Bu aracı kaçırmamaya çalış.",Toast.LENGTH_LONG).show();
+  Toast.makeText(this,"Yolculuk Otopilotu\n"+line+" · ilk araç yaklaşık "+((first.seconds+59)/60)+" dk, sonraki "+((second.seconds+59)/60)+" dk. Duraktaysan beklemek avantajlı; güvenli şekilde hareket et.",Toast.LENGTH_LONG).show();
  }
  private void checkLiveApproach(JourneyData.Snapshot data,String stop,String requestedLine){
   if(!resumed||screen!=0||!getPreferences(0).getBoolean("foreground-live-alert",false))return;
