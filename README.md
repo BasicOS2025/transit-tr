@@ -44,10 +44,10 @@ Bu sürüm, v2.2.0 adını koruyarak Yolculuk Radarı ve akıllı ulaşım asist
 
 - **Yolculuk Radarı:** Seçilen başlangıç ve hedef için doğrulanabilen canlı binişlerle alternatif rota fırsatı taraması; süre kazanımı yalnız yeterli karşılaştırma varsa önerilir.
 - **Yetişebilir miyim?:** Kaynak varış süresi, GPS yürüyüş mesafesi ve isteğe bağlı yerel yürüyüş hızından ihtiyatlı yetişme değerlendirmesi.
-- **Yağmurdan Kaçış ve Konfor Radarı:** Hava modeli, yürüme uzunluğu, aktarma sayısı ve bekleme süresine göre rota tercihi; gerçek koltuk/doluluk garantisi verilmez.
+- **Yağmurdan Kaçış ve Konfor Tahmini:** Hava modeli, yürüme uzunluğu, aktarma sayısı ve bekleme süresine göre rota tercihi; gerçek koltuk/doluluk garantisi verilmez.
 - **Akıllı Çıkış Saati, Aktarma Koruması ve Son Sefer Koruması:** Yerel planlı sefer bilgisine dayalı uyarılar, gerçek seferin teyidi değildir.
 - **Yolculuk Karnesi, Zaman Makinesi ve Kişisel Yürüyüş Hafızası:** Kullanıcının izniyle cihazda tutulan sınırlı yolculuk ölçümleri ve tarihsel/varsayımsal hesaplar.
-- **Hayalet Araç Tespiti, Akıllı Pusula, Tünel Modu ve Sessiz Navigasyon:** Güncelliğini yitirmiş araç sinyalleri, yön/bearing, metroda GPS'siz tahmin ve isteğe bağlı titreşimli yönlendirme.
+- **Eski Sinyal Uyarısı, Akıllı Pusula, Tünel Modu ve Sessiz Navigasyon:** Güncelliğini yitirmiş araç sinyalleri, yön/bearing, metroda GPS'siz tahmin ve isteğe bağlı titreşimli yönlendirme.
 - **Canlı Takip Asistanı:** Durağa özel güncel varış sıralaması, aynı hattın sonraki aracı, sınırlı araç hareket geçmişi, isteğe bağlı yaklaşma bildirimi, yakındaki alternatif duraklar ve açık harita durak konforu kayıtları.
 - **Kameradan durak numarası ve Konforlu Yürüyüş:** Fotoğraf çözünürlüğü/kırpma düzeltmeleri ve haritadaki yaya yolu/geçit kayıtlarına dayanan temkinli yürüyüş seçeneği. Gerçek dünya güvenliği veya bütün cihazlarda tanıma başarısı garanti edilmez.
 

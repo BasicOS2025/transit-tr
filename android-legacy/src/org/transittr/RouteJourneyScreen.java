@@ -316,7 +316,7 @@ public final class RouteJourneyScreen implements LocationListener {
  }
  private void intelligenceMenu(){
   if(closed||paused)return;
-  final String[] options={"Yolculuk Radarı · fırsat tara","Yetişebilir miyim?","Yağmurdan Kaçış","Konfor Radarı","Akıllı Çıkış Saati","Aktarma Koruması","Yolculuk Karnesi","Zaman Makinesi","Hayalet Araç Tespiti","Akıllı Pusula","Tünel Modu","Son Sefer Koruması","Kişisel Yürüyüş Hafızası","Sessiz Navigasyon"};
+  final String[] options={"Yolculuk Radarı · fırsat tara","Yetişebilir miyim?","Yağmurdan Kaçış","Konfor Tahmini","Akıllı Çıkış Saati","Aktarma Koruması","Yolculuk Karnesi","Zaman Makinesi","Eski Sinyal Uyarısı","Akıllı Pusula","Tünel Modu","Son Sefer Koruması","Kişisel Yürüyüş Hafızası","Sessiz Navigasyon"};
   new TransitDialogs.Builder(activity).setTitle("Yolculuk Radarı").setItems(options,new DialogInterface.OnClickListener(){public void onClick(DialogInterface dialog,int which){
    if(which==0)scanRadar();
    else if(which==1)showCatchAssessment();
@@ -407,7 +407,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private void comfortRadar(){
   if(active||finalWalk){message("Yeni rota seçimi için yolculuğu bitir.");return;}
   if(!valid(originPlace)||!valid(targetPlace)){message("Başlangıç ve hedef seç.");return;}
-  new TransitDialogs.Builder(activity).setTitle("Konfor Radarı").setMessage(
+  new TransitDialogs.Builder(activity).setTitle("Konfor Tahmini").setMessage(
     "Yürüme, aktarma, bekleme ve tahmini sürelerden konfor puanı hesaplanır. Gerçek koltuk, kalabalık, klima, asansör veya engelsiz rota bilgisi gibi gösterilmez.")
     .setPositiveButton("Konforlu rotaları karşılaştır",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){routePreference=3;planRoute();}})
     .setNegativeButton("Kapat",null).show();
@@ -472,7 +472,7 @@ public final class RouteJourneyScreen implements LocationListener {
    }catch(Exception ignored){result="Araçların konum sinyali şu anda kontrol edilemiyor. Sefer iptali çıkarılamaz.";}
    final String text=result;
    main.post(new Runnable(){public void run(){if(closed||paused||token!=waitToken)return;
-    new TransitDialogs.Builder(activity).setTitle("Hayalet Araç Tespiti").setMessage(text).setPositiveButton("Tamam",null).show();
+    new TransitDialogs.Builder(activity).setTitle("Eski Sinyal Uyarısı").setMessage(text).setPositiveButton("Tamam",null).show();
    }});
   }});
  }
