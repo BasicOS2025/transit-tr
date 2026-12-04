@@ -422,7 +422,14 @@ public final class RouteJourneyScreen implements LocationListener {
  }
  private void transferProtection(){
   if(planned==null||plannedIndex<0){message("Önce bir yolculuk başlat veya binişe hazırlan.");return;}
-  String result=TransitIntelligence.transferRisk(nextLastDeparture,active&&estimateMinutes(current)>=0?System.currentTimeMillis()+estimateMinutes(current)*60000L:readyWall());
+  int nextIndex=planned.nextLeg(plannedIndex);
+  if(nextIndex<0){message("Bu yolculukta başka aktarma yok.");return;}
+  long ready=-1;
+  if(active&&estimateMinutes(current)>=0&&destination>=0&&destination<stops.size()){
+   JourneyPlanner.Leg next=planned.legs.get(nextIndex);
+   if(!next.stops.isEmpty())ready=JourneyPlanner.boardingReady(System.currentTimeMillis()+estimateMinutes(current)*60000L,meters(stops.get(destination),next.stops.get(0)),true);
+  }
+  String result=TransitIntelligence.transferRisk(nextLastDeparture,ready);
   String text="Sıradaki bağlantı: "+(planned.nextLeg(plannedIndex)>=0?planned.legs.get(planned.nextLeg(plannedIndex)).code:"Aktarma yok")+
     "\n"+result+"\nBağlantı saati yerel tarifeden gelir; kesin canlı sefer/iptal bildirimi değildir. Riskler mevcut yolculukta ayrıca kontrol edilir.";
   new TransitDialogs.Builder(activity).setTitle("Aktarma Koruması").setMessage(text).setPositiveButton("Tamam",null).show();
