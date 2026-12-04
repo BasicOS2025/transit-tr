@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {cities,catalog} from './transport.mjs';
 
-const MAX_PACKAGE_BYTES=2*1024*1024;
+const MAX_PACKAGE_BYTES=1024*1024;
 const MAX_UNCOMPRESSED_BYTES=12*1024*1024;
 const MAX_CONFIG_BYTES=64*1024;
 const metadata={version:1,format:'transit-tr-offline-v1',compression:'gzip',
