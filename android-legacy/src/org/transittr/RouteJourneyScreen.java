@@ -453,6 +453,8 @@ public final class RouteJourneyScreen implements LocationListener {
     "\nPlanlanan yürüyüş: "+km(walk)+"\nAraç mesafesi: "+km(ride)+
     "\nÖrnek CO₂ farkı: "+String.format(Locale.US,"%.2f",TransitIntelligence.scenarioCarbonKg(ride))+
     " kg (otomobil ile toplu taşıma varsayımı; ölçülmedi).\nVeriler yalnız bu cihazda. Gerçek zaman tasarrufu ölçülmez.";
+  long measured=same?p.getLong("week-reliability-n",0):0,onTime=same?p.getLong("week-reliability-ok",0):0;
+  summary+="\nSüre tutarlılığı: "+(measured>=3?Math.round(100.0*onTime/measured)+"/100 ("+measured+" kayıt)": "Yetersiz kayıt ("+measured+"/3)")+" · plan + en az 5 dk veya %15 tolerans. Gelecek sefer garantisi değildir.";
   new TransitDialogs.Builder(activity).setTitle("Yolculuk Karnesi").setMessage(summary)
    .setNeutralButton("Aylık karne",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){monthly();}})
    .setPositiveButton("Tamam",null).show();
@@ -608,6 +610,10 @@ public final class RouteJourneyScreen implements LocationListener {
     .putLong("week-meters",(sameWeek?prefs.getLong("week-meters",0):0)+Math.round(tripMeters))
     .putLong("week-walk",(sameWeek?prefs.getLong("week-walk",0):0)+Math.round(Math.max(0,tripPlan.walkMeters)))
     .putLong("week-seconds",(sameWeek?prefs.getLong("week-seconds",0):0)+elapsed);
+  if(tripPlan.seconds>0&&!Double.isNaN(tripPlan.seconds)&&!Double.isInfinite(tripPlan.seconds)){
+   long n=sameWeek?prefs.getLong("week-reliability-n",0):0,ok=sameWeek?prefs.getLong("week-reliability-ok",0):0;
+   edit.putLong("week-reliability-n",n+1).putLong("week-reliability-ok",ok+(elapsed<=tripPlan.seconds+Math.max(300,tripPlan.seconds*.15)?1:0));
+  }else if(!sameWeek){edit.remove("week-reliability-n").remove("week-reliability-ok");}
   edit.commit();tripStarted=0;tripPlan=null;
  }
  private void monthly(){
