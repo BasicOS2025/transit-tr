@@ -1,0 +1,31 @@
+name: Verified offline bootstrap checks
+on:
+  pull_request:
+    paths:
+      - 'web-service/**'
+      - 'web/live-app.js'
+      - 'web/offline-bootstrap.js'
+      - 'web/sw-v140.js'
+      - 'android-legacy/src/org/transittr/TransitActivity.java'
+      - '.github/workflows/offline-bootstrap-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax without network
+        run: |
+          node --check web/offline-bootstrap.js
+          node --check web/live-app.js
+          node --check web/sw-v140.js
+          node --check web-service/offline-packs.mjs
+          node --check web-service/server.mjs
+      - name: Run local transport and compressed package tests
+        run: cd web-service && npm test
