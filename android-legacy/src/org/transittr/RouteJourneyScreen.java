@@ -504,7 +504,7 @@ public final class RouteJourneyScreen implements LocationListener {
     "Raylı sistem yolculuklarında GPS kesilirse tarife modeliyle yaklaşık durak ilerleme kullanılabilir. Metro hattını seçerek başlat; gerçek geçiş teyidi değildir.")
     .setPositiveButton("Raylı sistemleri aç",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(!active)chooseRail();}})
     .setNegativeButton("Kapat",null).show();return;}
-  if(active&&timetable){clockProgress=true;message("Tünel modu: GPS yokken tarifeye göre tahmini ilerleme; istasyon anonslarını kontrol et.");}
+  if(active&&timetable){clockProgress=!clockProgress;segmentStart=SystemClock.elapsedRealtime();message(clockProgress?"Tünel modu açık: GPS yokken tarifeye göre tahmini ilerleme; istasyon anonslarını kontrol et.":"Tünel modu kapalı: GPS veya elle durak ilerletme kullanılır.");}
   else message("Tünel modu, raylı hat ve kullanılabilir tarife modeliyle yolculuğu başlatırken seçilebilir.");
  }
  private void lastTripProtection(){
@@ -646,7 +646,7 @@ public final class RouteJourneyScreen implements LocationListener {
      for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,station.code,line,leg.code,direction,observed))continue;long at=observed+v.etaSeconds*1000L;if(at>=ready&&(departure<0||at<departure)){departure=at;busId=JourneyWarnings.stableVehicleId(v);}}
      if(departure<0||!liveBoardings(p,SystemClock.elapsedRealtime()+30000))continue;
      double actualWait=(departure-ready)/1000.0;long exit=departure+(long)Math.ceil(leg.rideSeconds*1000);JourneyData.Station end=leg.stops.get(leg.stops.size()-1);if(busId.length()>0&&WidgetFavorites.valid(city,end.code,line,direction))try{JourneyData.Snapshot exits=exitSnapshot(end.code,line,direction);long t=JourneyWarnings.sameBusArrival(exits,busId,end.code,line,leg.code,direction,System.currentTimeMillis(),departure);if(t>=departure)exit=t;}catch(Exception ignored){}long target=JourneyPlanner.destinationArrival(p,0,exit,-1);if(target<0)continue;double estimate=(target-wall)/1000.0;
-     if(JourneyPlanner.worthwhileSwitch(baseline,estimate,true,180000)&&estimate<bestTime){best=p;bestTime=estimate;verifiedAt=SystemClock.elapsedRealtime();bestDeparture=departure;bestBoard=station;best.seconds+=actualWait-leg.waitSeconds;best.waitSeconds+=actualWait-leg.waitSeconds;leg.waitSeconds=actualWait;}
+     if(preference==0&&JourneyPlanner.worthwhileSwitch(baseline,estimate,true,180000)&&estimate<bestTime){best=p;bestTime=estimate;verifiedAt=SystemClock.elapsedRealtime();bestDeparture=departure;bestBoard=station;best.seconds+=actualWait-leg.waitSeconds;best.waitSeconds+=actualWait-leg.waitSeconds;leg.waitSeconds=actualWait;}
     }
    }catch(Exception ignored){}
    final JourneyPlanner.Plan replacement=best;final double saving=baseline-bestTime;final long verified=verifiedAt,departureAt=bestDeparture;final JourneyData.Station boardAt=bestBoard;
