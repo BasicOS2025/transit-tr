@@ -8,7 +8,7 @@ public final class PedestrianEvidence {
  private PedestrianEvidence(){}
  private static final class Feature {
   final ArrayList<JourneyData.Station> geometry=new ArrayList<JourneyData.Station>();
-  boolean walking,stairs,crossing,prohibited,accessible,barrier;
+  boolean walking,stairs,crossing,prohibited,accessible,barrier,steep;
  }
  private static boolean one(String s,String... choices){for(String c:choices)if(c.equals(s))return true;return false;}
  static ArrayList<Feature> parse(String json)throws JSONException {
@@ -24,9 +24,11 @@ public final class PedestrianEvidence {
    f.stairs="steps".equals(highway);f.crossing="crossing".equals(highway)||"crossing".equals(footway);
    f.prohibited="no".equals(tags.optString("foot",""))||one(highway,"motorway","motorway_link");
    String wheelchair=tags.optString("wheelchair",""),kerb=tags.optString("kerb",""),surface=tags.optString("surface","");
+   String incline=tags.optString("incline","").trim();
+   if(incline.endsWith("%"))try{f.steep=Math.abs(Double.parseDouble(incline.substring(0,incline.length()-1)))>=8;}catch(NumberFormatException ignored){}
    f.accessible="yes".equals(wheelchair)||one(kerb,"lowered","flush");
    f.barrier=one(wheelchair,"no","limited")||one(kerb,"raised","high")||one(surface,"sand","mud")||"no".equals(sidewalk);
-   if(!f.walking&&!f.stairs&&!f.crossing&&!f.prohibited&&!f.accessible&&!f.barrier)continue;
+   if(!f.walking&&!f.stairs&&!f.crossing&&!f.prohibited&&!f.accessible&&!f.barrier&&!f.steep)continue;
    if("node".equals(e.optString("type",""))){
     JourneyData.Station p=new JourneyData.Station("",e.optDouble("lat",Double.NaN),e.optDouble("lon",Double.NaN));
     if(JourneyPlanner.valid(p))f.geometry.add(p);
@@ -71,23 +73,23 @@ public final class PedestrianEvidence {
   }
   WalkGuide best=quickest;double top=Double.NEGATIVE_INFINITY,baseline=Double.NEGATIVE_INFINITY;
   for(WalkGuide g:candidates){
-   int samples=0,marked=0,steps=0,blocked=0,accessible=0,barriers=0;HashSet<Integer> crossings=new HashSet<Integer>();
-   int skip=Math.max(1,g.points.size()/64);
+   int samples=0,marked=0,steps=0,blocked=0,accessible=0,barriers=0,steepSamples=0;HashSet<Integer> crossings=new HashSet<Integer>();
+   int skip=Math.max(1,(g.points.size()+63)/64);
    for(int j=0;j<g.points.size();j+=skip){
     JourneyData.Station p=g.points.get(j);samples++;
-    boolean walk=false,stair=false,closed=false,access=false,barrier=false;
+    boolean walk=false,stair=false,closed=false,access=false,barrier=false,steep=false;
     for(int i=0;i<features.size();i++){
      Feature f=features.get(i);
      if(!near(p,f,f.crossing?17:12))continue;
      if(f.walking)walk=true;if(f.stairs)stair=true;if(f.prohibited)closed=true;
-     if(f.accessible)access=true;if(f.barrier)barrier=true;
+     if(f.steep)steep=true;if(f.accessible)access=true;if(f.barrier)barrier=true;
      if(f.crossing)crossings.add(Integer.valueOf(i));
     }
-    if(walk)marked++;if(stair)steps++;if(closed)blocked++;if(access&&!barrier)accessible++;if(barrier)barriers++;
+    if(walk)marked++;if(stair)steps++;if(closed)blocked++;if(access&&!barrier)accessible++;if(barrier)barriers++;if(steep)steepSamples++;
    }
    g.mappedWalkwayShare=samples>0?marked/(double)samples:0;
    g.mappedCrossings=crossings.size();g.mappedSteps=steps;
-   double score=g.mappedWalkwayShare*10+Math.min(4,g.mappedCrossings)*.35-steps*1.8-blocked*9+(samples>0?(6.0*accessible-14.0*barriers)/samples:0);
+   double score=g.mappedWalkwayShare*10+Math.min(4,g.mappedCrossings)*.35-steps*1.8-blocked*9+(samples>0?(6.0*accessible-14.0*barriers-12.0*steepSamples)/samples:0);
    if(g==quickest)baseline=score;
    if(g.seconds<=quickest.seconds*1.65&&score>top){best=g;top=score;}
   }
