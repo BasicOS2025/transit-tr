@@ -253,7 +253,7 @@ public final class RouteJourneyScreen implements LocationListener {
   if(arrival<now){destinationEta.setText("Hedef varış tahmini hesaplanıyor…");return;}
   String label="Hedef: "+planned.destination.name+" · "+clock(arrival)+" · ≈ "+((arrival-now+59999)/60000)+" dk";
   if(index>=0){JourneyPlanner.Leg leg=planned.legs.get(index);label+="\nSıradaki aktarma: "+leg.code+" · "+leg.stops.get(0).name;}
-  if(arrivalTarget>0){long diff=arrival-arrivalTarget;label+="\nHedef saate göre "+(diff>0?"≈ "+((diff+59999)/60000)+" dk gecikme":"≈ "+((-diff)/60000)+" dk pay");}
+  if(arrivalTarget>0){long diff=arrival-arrivalTarget;label+="\nHedef saate göre "+(diff>0?"≈ "+((diff+59999)/60000)+" dk gecikme":"≈ "+((-diff)/60000)+" dk pay");boolean liveBasis=!rail&&(liveExitSeconds()>=0||(!active&&freshWait()));if(liveBasis&&diff>0)label+="\nOtopilot: hedef saate yetişememe riski";else if(liveBasis&&diff>=-300000L)label+="\nOtopilot: aktarma ve gecikme payı az";else if(!liveBasis)label+="\nCanlı doğrulama sınırlı";}
   destinationEta.setText(label+" · tahmini");
  }
  private JourneyData.Snapshot exitSnapshot(String stop,String line,String direction)throws Exception{
