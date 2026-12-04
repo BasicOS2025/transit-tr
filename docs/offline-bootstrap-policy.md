@@ -8,8 +8,8 @@ This is a snapshot delivery mechanism, not a new live-tracking integration, not 
 ## Web/PWA endpoints (first-party only)
 - `GET /api/v2/offline-manifest?city=<id>`: JSON containing a local package path, source label, bytes, SHA-256, and gzip metadata.
 - `GET /api/v2/offline?city=<id>`: gzip-compressed JSON from Transit TR's **existing** local catalogue, using maximum gzip compression level 9. It does **not** proxy external API calls.
-- `web/offline-bootstrap.js`: checks manifest version, city, URL origin, declared size and checksum before saving a response to the verified offline CacheStorage partition. Cache size is bounded (6 MiB overall; at most 2 MiB per package).
-- The existing service worker favors verified packages for offline lookups; old fallback behavior is retained for compatibility. The app does not stall or lose existing bundled data if network/bootstrap is unavailable.
+- `web/offline-bootstrap.js`: checks manifest version, city, URL origin, declared size and checksum before saving a response to the verified offline CacheStorage partition. Cache size is bounded to **1 MiB total for verified offline catalogue data**, with only the currently selected city's compressed package retained. Packages above 1 MiB are not cached or truncated; the existing live/bundled fallback remains. This does not cap the app's JavaScript, map tiles, or unrelated caches.
+- The service worker prefers the verified single-city package for offline lookups and clears its prior duplicate legacy pack cache on upgrade. The app does not stall or lose existing bundled data if network/bootstrap is unavailable.
 
 ## Provider permissions and prohibited routes
 Do **not** configure `app4.moovitapp.com`, `app5.moovitapp.com`, `static.moovitapp.com`, `anonymousstream.moovitapp.com`, `sdk.moovitapp.com`, or any other private Moovit app endpoint as a default feed, a GTFS source, or a configuration downloader. APK strings are **not** permission to access or redistribute a provider's datasets. No authentication replay, signature bypass, private token usage, endpoint enumeration, or mass queries are permitted.
