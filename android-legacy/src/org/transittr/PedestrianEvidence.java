@@ -8,7 +8,7 @@ public final class PedestrianEvidence {
  private PedestrianEvidence(){}
  private static final class Feature {
   final ArrayList<JourneyData.Station> geometry=new ArrayList<JourneyData.Station>();
-  boolean walking,stairs,crossing,prohibited;
+  boolean walking,stairs,crossing,prohibited,accessible,barrier;
  }
  private static boolean one(String s,String... choices){for(String c:choices)if(c.equals(s))return true;return false;}
  static ArrayList<Feature> parse(String json)throws JSONException {
@@ -23,7 +23,10 @@ public final class PedestrianEvidence {
    f.walking=one(highway,"footway","pedestrian","path","living_street")||one(footway,"sidewalk","crossing")||one(sidewalk,"yes","both","left","right","separate");
    f.stairs="steps".equals(highway);f.crossing="crossing".equals(highway)||"crossing".equals(footway);
    f.prohibited="no".equals(tags.optString("foot",""))||one(highway,"motorway","motorway_link");
-   if(!f.walking&&!f.stairs&&!f.crossing&&!f.prohibited)continue;
+   String wheelchair=tags.optString("wheelchair",""),kerb=tags.optString("kerb",""),surface=tags.optString("surface","");
+   f.accessible="yes".equals(wheelchair)||one(kerb,"lowered","flush");
+   f.barrier=one(wheelchair,"no","limited")||one(kerb,"raised","high")||one(surface,"sand","mud")||"no".equals(sidewalk);
+   if(!f.walking&&!f.stairs&&!f.crossing&&!f.prohibited&&!f.accessible&&!f.barrier)continue;
    if("node".equals(e.optString("type",""))){
     JourneyData.Station p=new JourneyData.Station("",e.optDouble("lat",Double.NaN),e.optDouble("lon",Double.NaN));
     if(JourneyPlanner.valid(p))f.geometry.add(p);
@@ -68,22 +71,23 @@ public final class PedestrianEvidence {
   }
   WalkGuide best=quickest;double top=Double.NEGATIVE_INFINITY,baseline=Double.NEGATIVE_INFINITY;
   for(WalkGuide g:candidates){
-   int samples=0,marked=0,steps=0,blocked=0;HashSet<Integer> crossings=new HashSet<Integer>();
+   int samples=0,marked=0,steps=0,blocked=0,accessible=0,barriers=0;HashSet<Integer> crossings=new HashSet<Integer>();
    int skip=Math.max(1,g.points.size()/64);
    for(int j=0;j<g.points.size();j+=skip){
     JourneyData.Station p=g.points.get(j);samples++;
-    boolean walk=false,stair=false,closed=false;
+    boolean walk=false,stair=false,closed=false,access=false,barrier=false;
     for(int i=0;i<features.size();i++){
      Feature f=features.get(i);
      if(!near(p,f,f.crossing?17:12))continue;
      if(f.walking)walk=true;if(f.stairs)stair=true;if(f.prohibited)closed=true;
+     if(f.accessible)access=true;if(f.barrier)barrier=true;
      if(f.crossing)crossings.add(Integer.valueOf(i));
     }
-    if(walk)marked++;if(stair)steps++;if(closed)blocked++;
+    if(walk)marked++;if(stair)steps++;if(closed)blocked++;if(access&&!barrier)accessible++;if(barrier)barriers++;
    }
    g.mappedWalkwayShare=samples>0?marked/(double)samples:0;
    g.mappedCrossings=crossings.size();g.mappedSteps=steps;
-   double score=g.mappedWalkwayShare*10+Math.min(4,g.mappedCrossings)*.35-steps*1.8-blocked*9;
+   double score=g.mappedWalkwayShare*10+Math.min(4,g.mappedCrossings)*.35-steps*1.8-blocked*9+(samples>0?(6.0*accessible-14.0*barriers)/samples:0);
    if(g==quickest)baseline=score;
    if(g.seconds<=quickest.seconds*1.65&&score>top){best=g;top=score;}
   }
@@ -93,6 +97,7 @@ public final class PedestrianEvidence {
   if(best.comfortMode)best.walkingNotice="Konforlu Yürüyüş: haritada daha çok yaya yolu kaydı olan alternatif seçildi. Geçişleri yerinde kontrol et.";
   else if(best.mappedWalkwayShare>=.45)best.walkingNotice="Haritada yaya yolu ve kaldırım kayıtları var; tüm geçişler doğrulanamaz.";
   else best.walkingNotice="Kaldırım veya yaya geçidi sürekliliği doğrulanamadı; güvenli geçişi yerinde kontrol et.";
+  best.walkingNotice+=" Erişilebilirlik etiketleri yaklaşık harita eşleşmesine dayanır; tekerlekli sandalye uygunluğu teyit edilmez.";
   if(best.mappedSteps>0)best.walkingNotice+=" Merdiven bulunabilir.";
   if(!best.comfortMode&&candidates.size()>1&&best.mappedWalkwayShare<.45)best.walkingNotice+=" Konforlu başka yol doğrulanamadı.";
   return best;
