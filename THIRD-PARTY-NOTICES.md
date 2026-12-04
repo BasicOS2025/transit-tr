@@ -43,6 +43,8 @@ Google Material Icons: map icon, Copyright Google, Apache License 2.0 (see LICEN
 
 Rail station-network snapshot: Ankara M1–M4/Ankaray and Istanbul M11 use OpenStreetMap-derived factual records published by kacdurak.com, © OpenStreetMap contributors, ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Metadata and source data accompany the app; see data/raw/rail-networks-v1.json and docs/SOURCES-v1.md. Other Istanbul rail records retain the IBB Open Data License referenced in docs/SOURCES-v05.md. Code licensing does not relicense database rights.
 
+Istanbul Metro station elevator counts in `android-legacy/assets/istanbul-station-access.json` are a compact transformation of `data/raw/istanbul-stations.json` (snapshot checked 2026-11-04), from İBB Metro İstanbul's `GetStations` API (https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetStations), under the İBB Open Data License. Counts are historical inventory records; they do not establish current elevator operation or an accessible journey.
+
 
 ## Otobüsüm Anlık API integration
 
