@@ -30,6 +30,8 @@ public final class PedestrianClient {
     +"way[\"sidewalk\"~\"^(yes|both|left|right|separate)$\"]"+box+";"
     +"way[\"footway\"~\"^(sidewalk|crossing)$\"]"+box+";"
     +"node[\"highway\"=\"crossing\"]"+box+";"
+    +"way[\"highway\"][\"wheelchair\"]"+box+";"
+    +"node[\"kerb\"~\"^(raised|high|lowered|flush)$\"]"+box+";"
     +");out geom 220;";
   return "https://overpass.kumi.systems/api/interpreter?data="+URLEncoder.encode(query,"UTF-8");
  }
