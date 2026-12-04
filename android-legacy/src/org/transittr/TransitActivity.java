@@ -129,7 +129,7 @@ public class TransitActivity extends Activity {
   }
   if(liveSpeechReady)try{liveSpeech.speak(words,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null);}catch(Exception ignored){}
  }
- private String autopilotKey="";private long autopilotAt;
+ private String autopilotKey="";private long autopilotAt;private android.app.AlertDialog autopilotDialog;
  private void checkAutopilot(JourneyData.Snapshot data,String stop,String line){
   if(!resumed||screen!=0||stop==null||stop.length()==0)return;
   long now=System.currentTimeMillis();
@@ -139,16 +139,16 @@ public class TransitActivity extends Activity {
    if(first==null)first=a;
    else if(first.line.equalsIgnoreCase(a.line)&&first.id.length()>0&&a.id.length()>0&&!first.id.equals(a.id)){second=a;break;}
   }
-  if(first==null)return;
-  String key=city+"|"+stop+"|"+first.line+"|"+first.id;
+  if(autopilotDialog!=null&&autopilotDialog.isShowing())return;
+  String key=city+"|"+stop+"|"+(line==null?"":line)+"|"+(first==null?"no-live":first.line+"|"+first.id);
   if(key.equals(autopilotKey)&&now-autopilotAt<300000)return;
   if(autopilotAt>0&&now-autopilotAt<60000)return;
   autopilotKey=key;autopilotAt=now;
-  String message=first.line+" · canlı varış: yaklaşık "+Math.max(1,(first.seconds+59)/60)+" dk.";
-  if(second!=null)message+="\nSonraki araç: yaklaşık "+Math.max(1,(second.seconds+59)/60)+" dk.";
-  if(first.seconds<=300)message+="\nDuraktaysan binişe hazırlan.";
-  else message+="\nBekleme süresini değerlendirebilirsin.";
-  new TransitDialogs.Builder(this).setTitle("Yolculuk Otopilotu").setMessage(message).setPositiveButton("Tamam",null).show();
+  String message=first==null?"Bu durak için doğrulanmış canlı varış bilgisi henüz yok. Bu, sefer olmadığı anlamına gelmez.":first.line+" · canlı varış: yaklaşık "+Math.max(1,(first.seconds+59)/60)+" dk.";
+  if(first!=null&&second!=null)message+="\nSonraki araç: yaklaşık "+Math.max(1,(second.seconds+59)/60)+" dk.";
+  if(first!=null&&first.seconds<=300)message+="\nDuraktaysan binişe hazırlan.";
+  else if(first!=null)message+="\nBekleme süresini değerlendirebilirsin.";
+  autopilotDialog=new TransitDialogs.Builder(this).setTitle("Yolculuk Otopilotu").setMessage(message).setPositiveButton("Tamam",null).show();
  }
  private void checkLiveApproach(JourneyData.Snapshot data,String stop,String requestedLine){
   if(!resumed||screen!=0||!getPreferences(0).getBoolean("foreground-live-alert",false))return;
