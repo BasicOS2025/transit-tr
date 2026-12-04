@@ -131,17 +131,24 @@ public class TransitActivity extends Activity {
  }
  private String autopilotKey="";private long autopilotAt;
  private void checkAutopilot(JourneyData.Snapshot data,String stop,String line){
-  if(!resumed||screen!=0||line==null||line.length()==0)return;
-  long now=System.currentTimeMillis();if(autopilotAt>0&&now-autopilotAt<120000)return;
+  if(!resumed||screen!=0||stop==null||stop.length()==0)return;
+  long now=System.currentTimeMillis();
   LiveTrackingAssistant.Arrival first=null,second=null;
   for(LiveTrackingAssistant.Arrival a:LiveTrackingAssistant.upcoming(data,stop,now,40)){
-   if(!line.equalsIgnoreCase(a.line)||a.id.length()==0)continue;
-   if(first==null)first=a;else if(!first.id.equals(a.id)){second=a;break;}
+   if(line!=null&&line.length()>0&&!line.equalsIgnoreCase(a.line))continue;
+   if(first==null)first=a;
+   else if(first.line.equalsIgnoreCase(a.line)&&first.id.length()>0&&a.id.length()>0&&!first.id.equals(a.id)){second=a;break;}
   }
-  if(first==null||second==null||first.seconds>180||second.seconds-first.seconds<480)return;
-  String key=city+"|"+stop+"|"+line+"|"+first.id;if(key.equals(autopilotKey))return;
+  if(first==null)return;
+  String key=city+"|"+stop+"|"+first.line+"|"+first.id;
+  if(key.equals(autopilotKey)&&now-autopilotAt<300000)return;
+  if(autopilotAt>0&&now-autopilotAt<60000)return;
   autopilotKey=key;autopilotAt=now;
-  Toast.makeText(this,"Yolculuk Otopilotu\n"+line+" · ilk araç yaklaşık "+((first.seconds+59)/60)+" dk, sonraki "+((second.seconds+59)/60)+" dk. Duraktaysan beklemek avantajlı; güvenli şekilde hareket et.",Toast.LENGTH_LONG).show();
+  String message=first.line+" · canlı varış: yaklaşık "+Math.max(1,(first.seconds+59)/60)+" dk.";
+  if(second!=null)message+="\nSonraki araç: yaklaşık "+Math.max(1,(second.seconds+59)/60)+" dk.";
+  if(first.seconds<=300)message+="\nDuraktaysan binişe hazırlan.";
+  else message+="\nBekleme süresini değerlendirebilirsin.";
+  new TransitDialogs.Builder(this).setTitle("Yolculuk Otopilotu").setMessage(message).setPositiveButton("Tamam",null).show();
  }
  private void checkLiveApproach(JourneyData.Snapshot data,String stop,String requestedLine){
   if(!resumed||screen!=0||!getPreferences(0).getBoolean("foreground-live-alert",false))return;
