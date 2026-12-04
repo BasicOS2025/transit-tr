@@ -1,8 +1,8 @@
 // First-launch download of Transit TR's own compressed, versioned catalog snapshots.
 // No third-party API is contacted here. Never bypass provider authentication.
 export const VERIFIED_PACK_CACHE='transit-verified-packs-v1';
-const MAX_PACK_BYTES=2*1024*1024;
-const CACHE_BUDGET=6*1024*1024;
+const MAX_PACK_BYTES=1024*1024;
+const CACHE_BUDGET=1024*1024;
 const pending=new Map();
 function validEntry(entry,city){
  return entry&&entry.city===city&&entry.url==='/api/v2/offline?city='+city&&
@@ -22,11 +22,11 @@ async function verifiedMatch(cache,request,entry){
  return false;
 }
 async function limitCache(cache,keep){
- let size=0;
+ // One selected-city package only. This also drops previously saved city snapshots.
  const keys=await cache.keys();
- const rows=[];
- for(const req of keys){const res=await cache.match(req);if(!res)continue;const bytes=(await res.arrayBuffer()).byteLength;size+=bytes;rows.push({req,bytes});}
- for(const item of rows){if(size<=CACHE_BUDGET)break;if(item.req.url===keep.url)continue;await cache.delete(item.req);size-=item.bytes;}
+ for(const req of keys)if(req.url!==keep.url)await cache.delete(req);
+ const saved=await cache.match(keep);
+ if(saved&&(await saved.arrayBuffer()).byteLength>CACHE_BUDGET)await cache.delete(keep);
 }
 async function download(city){
  if(!Number.isSafeInteger(city)||city<0||!globalThis.caches||!globalThis.crypto?.subtle)return {ok:false,reason:'unsupported'};
@@ -36,12 +36,12 @@ async function download(city){
   const config=await manifest.json();
   if(config.version!==1||config.compression!=='gzip'||!Array.isArray(config.packages))return {ok:false,reason:'invalid-manifest'};
   const entry=config.packages.find(x=>x.city===city);
-  if(!validEntry(entry,city)||!entry.routes&&!entry.stops)return {ok:false,reason:'no-usable-package'};
+  if(!validEntry(entry,city)||(!entry.routes&&!entry.stops))return {ok:false,reason:'no-usable-package'};
   const url=new URL(entry.url,location.origin);
   if(url.origin!==location.origin)return {ok:false,reason:'cross-origin'};
   const request=new Request(url.href,{credentials:'same-origin'});
   const cache=await caches.open(VERIFIED_PACK_CACHE);
-  if(await verifiedMatch(cache,request,entry))return {ok:true,fromCache:true,city};
+  if(await verifiedMatch(cache,request,entry)){await limitCache(cache,request);return {ok:true,fromCache:true,city};}
   const response=await fetch(request,{cache:'no-store'});
   if(!response.ok||response.redirected)return {ok:false,reason:'download-unavailable'};
   const declaredLength=Number(response.headers.get('Content-Length'));
