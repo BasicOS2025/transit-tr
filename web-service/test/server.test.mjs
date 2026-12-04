@@ -10,3 +10,36 @@ test('Standalone HTTP service serves UI, protects internal configuration and val
  assert.equal((await fetch(base+'/api/v2/live',{method:'PUT'})).status,405);
  assert.equal((await fetch(base+'/web-service/data/bursa-bootstrap.json')).status,404);
 }finally{await new Promise(r=>server.close(r));}});
+
+// Local-only smoke test: proves integrity of the packaged Transit TR snapshot without contacting a third party.
+import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
+test('Offline manifest and gzip package match SHA-256 and enforce city filter',async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;
+ try{
+  const response=await fetch(base+'/api/v2/offline-manifest?city=0');
+  assert.equal(response.status,200);
+  const manifest=await response.json();
+  assert.equal(manifest.version,1);
+  assert.equal(manifest.compression,'gzip');
+  assert.equal(manifest.packages.length,1);
+  const entry=manifest.packages[0];
+  assert.equal(entry.city,0);
+  assert.equal(entry.source,'Transit TR existing offline catalog');
+  assert.equal(entry.providerPermission,'not-independently-verified');
+  assert.match(entry.sha256,/^[0-9a-f]{64}$/);
+  const pack=await fetch(base+entry.url);
+  assert.equal(pack.status,200);
+  const bytes=Buffer.from(await pack.arrayBuffer());
+  assert.equal(bytes.byteLength,entry.bytes);
+  assert.ok(bytes.byteLength<=manifest.maxPackageBytes);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256);
+  const payload=JSON.parse(gunzipSync(bytes).toString('utf8'));
+  assert.equal(payload.routes.length,entry.routes);
+  assert.equal(payload.stops.length,entry.stops);
+  assert.equal((await fetch(base+'/api/v2/offline-manifest?city=bad')).status,400);
+  const unknown=await(await fetch(base+'/api/v2/offline-manifest?city=9999')).json();
+  assert.deepEqual(unknown.packages,[]);
+ }finally{await new Promise(resolve=>server.close(resolve));}
+});
