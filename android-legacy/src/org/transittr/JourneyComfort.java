@@ -10,5 +10,11 @@ public final class JourneyComfort {
   return (int)Math.round(Math.max(0,Math.min(100,100-cost)));
  }
  public static int score(JourneyPlanner.Plan p){return score(p.walkMeters,p.waitSeconds,p.transfers,p.seconds,p.rainMode);}
+ /** Relative effort proxy in equivalent walking metres; not a medical or accessibility assessment. */
+ public static double effort(double walkMeters,int transfers,double waitSeconds,double totalSeconds,boolean badWeather){
+  if(Double.isNaN(walkMeters)||Double.isInfinite(walkMeters)||walkMeters<0||transfers<0||Double.isNaN(waitSeconds)||Double.isInfinite(waitSeconds)||waitSeconds<0||Double.isNaN(totalSeconds)||Double.isInfinite(totalSeconds)||totalSeconds<0)return Double.POSITIVE_INFINITY;
+  return walkMeters*(badWeather?1.5:1.0)+transfers*180.0+waitSeconds*.10+totalSeconds*.025;
+ }
+ public static double effort(JourneyPlanner.Plan p){return p==null?Double.POSITIVE_INFINITY:effort(p.walkMeters,p.transfers,p.waitSeconds,p.seconds,p.rainMode);}
  public static String description(){return "Yürüme, aktarma, bekleme ve tahmini süreye dayanır. Doluluk, oturma, klima, asansör durumu ve yol güvenliği ölçülmez.";}
 }
