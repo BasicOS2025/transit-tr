@@ -34,11 +34,11 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
-## v2.2.0 — Yolculuk Radarı ve Akıllı Canlı Takip
+## v2.3.0 — Kaynak sürümü
 
-**VersionName:** `2.2.0` · **VersionCode:** `27` · **Kaynak:** [GitHub main](https://github.com/BasicOS2025/transit-tr/tree/main)
+**VersionName:** `2.3.0` · **VersionCode:** `28` · **Kaynak:** [GitHub main](https://github.com/BasicOS2025/transit-tr/tree/main)
 
-Bu sürüm, v2.2.0 adını koruyarak Yolculuk Radarı ve akıllı ulaşım asistanlarını içerir. Önceki v2.3.0 geliştirme sürümü aynı özelliklerle v2.2.0 olarak yeniden derlenmiştir; kurulu uygulamanın üzerine geçiş, daha yüksek versionCode ve aynı imzalama sertifikası şartlarına bağlıdır.
+Bu başlık depodaki kaynak sürümünü gösterir. Herkese açık APK yayını, aşağıdaki dağıtım kontrolü onaylanana ve kalıcı imzalı paketler doğrulanana kadar yapılmış sayılmaz.
 
 ### Yenilikler
 
@@ -49,6 +49,10 @@ Bu sürüm, v2.2.0 adını koruyarak Yolculuk Radarı ve akıllı ulaşım asist
 - **Yolculuk Karnesi, Zaman Makinesi ve Kişisel Yürüyüş Hafızası:** Kullanıcının izniyle cihazda tutulan sınırlı yolculuk ölçümleri ve tarihsel/varsayımsal hesaplar.
 - **Eski Sinyal Uyarısı, Akıllı Pusula, Tünel Modu ve Sessiz Navigasyon:** Güncelliğini yitirmiş araç sinyalleri, yön/bearing, metroda GPS'siz tahmin ve isteğe bağlı titreşimli yönlendirme.
 - **Canlı Takip Asistanı:** Durağa özel güncel varış sıralaması, aynı hattın sonraki aracı, sınırlı araç hareket geçmişi, isteğe bağlı yaklaşma bildirimi, yakındaki alternatif duraklar ve açık harita durak konforu kayıtları.
+- **Metrodan otobüse aktarma:** Ankara, İstanbul ve İzmir raylı sistem ekranında istasyon seçip 350 m kuş uçuşu içindeki kataloglu otobüs duraklarını ve hat numaralarını görebilirsin. Hat seçimi mevcut canlı varış sorgusunu açar; katalog eşleşmesi ring, yaya yolu veya canlı ETA garantisi değildir.
+- **Durak durum bildirimi:** Geçici kapanma veya erişim sorununu yolculuk menüsünden bu cihazda iki saat saklayabilirsin. Bildirim resmî kurumlara ya da diğer kullanıcılara gönderilmez ve doğrulanmış kapanış bilgisi değildir.
+- **Son sefer ve veri tazeliği:** Mevcut tarife tabanlı son sefer uyarısı ile canlı/önbellek verisi yaşı gösterilir. Tarife, gerçek sefer iptali veya araç varışını kanıtlamaz.
+- **Kayıtlı yolculuk ve yakın duraklar:** Ev/İş/Okul hedefleri cihazda saklanır; alternatif durak ve rota seçenekleri erişilebilir veri kapsamıyla sınırlıdır. Harita kayıtları engelsiz erişim veya güvenli yaya yolu garantisi değildir.
 - **Kameradan durak numarası ve Konforlu Yürüyüş:** Fotoğraf çözünürlüğü/kırpma düzeltmeleri ve haritadaki yaya yolu/geçit kayıtlarına dayanan temkinli yürüyüş seçeneği. Gerçek dünya güvenliği veya bütün cihazlarda tanıma başarısı garanti edilmez.
 
 ### Android paketleri, imza ve OTA
@@ -57,7 +61,7 @@ Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS için dört derleme [özel im
 
 **OTA için:** Genel Release içinde `transit-tr-v2.2.0-legacy.apk`, `transit-tr-v2.2.0-modern.apk` ve `transit-tr-v2.2.0-android12plus.apk` isimli aynı sertifikalı dosyalar ve GitHub `sha256` dosya özeti gereklidir. Android 2.2–11 arasında donanım/sürüm uygunluğu değişebilir. Kurulu `versionCode 27` paketine otomatik güncelleme yükseltme sayılmaz; önceki `26` veya altı sürümler için sertifika ve imza uyumu gerekir. Gerçek cihazda yükseltme ve veri koruma ayrıca doğrulanmalıdır.
 
-**Dağıtım durumu:** Yasal/sağlayıcı veri izinleri ve paket kaynakları için [yayın kontrolü](legal/README.md) hâlen `public_release: blocked` bildiriyor. Bu nedenle imzalı APK'ların özel Actions artefaktları **herkese açık Release olarak henüz yayımlanmadı**. Dağıtım izni/doğrulaması tamamlanmadan README'deki bağlantıyı herkese açık APK diye sunmuyoruz.
+**Dağıtım durumu:** Yasal/sağlayıcı veri izinleri ve paket kaynakları için [yayın kontrolü](legal/README.md) hâlen `public_release: blocked` bildiriyor. Android 12+ test paketi emülatör denemesi için yerel geçici imzayla üretilebilir; bu imza kalıcı yayın sertifikası değildir ve APK'yı herkese açık Release olarak dağıtma yetkisi vermez. Yayın kontrolü ve özel imzalı paket doğrulaması tamamlanana kadar herkese açık APK yayımlanmaz.
 
 ---
 

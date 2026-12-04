@@ -78,6 +78,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/experience-test"
           javac -d "$RUNNER_TEMP/experience-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/NearbyStopAdvisor.java android-legacy/src/org/transittr/LocalReportPolicy.java tests/java/ExperienceExtrasTest.java
           java -cp "$RUNNER_TEMP/experience-test" org.transittr.ExperienceExtrasTest
+      - name: Check metro-to-bus transfer suggestions
+        run: |
+          mkdir -p "$RUNNER_TEMP/nearby-bus"
+          javac -d "$RUNNER_TEMP/nearby-bus" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/NearbyBusAdvisor.java tests/java/NearbyBusAdvisorTest.java
+          java -cp "$RUNNER_TEMP/nearby-bus" org.transittr.NearbyBusAdvisorTest
       - name: Verify coarse elevation math and invalid terrain data
         run: |
           mkdir -p "$RUNNER_TEMP/elevation-test"
