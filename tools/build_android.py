@@ -63,6 +63,18 @@ if (source/'res').exists():
  resources+=['-S',res]
 run(bt/('aapt'+exe),'package','-f','-0','dbz','-M',manifest,'-I',modern_jar if modern else jar,*resources,'-F',unsigned)
 with zipfile.ZipFile(unsigned,'a',zipfile.ZIP_DEFLATED,compresslevel=9) as z:z.write(dex/'classes.dex','classes.dex')
+native_libs=os.environ.get('ANDROID_NATIVE_LIBS')
+if native_libs:
+ if not android12plus:raise SystemExit('Native Transit AI libraries are allowed only in the android12plus APK')
+ native_root=Path(native_libs)
+ found=False
+ for abi_dir in sorted(native_root.iterdir()):
+  if not abi_dir.is_dir() or abi_dir.name not in ('arm64-v8a','x86_64'):continue
+  for lib in sorted(abi_dir.glob('*.so')):
+   zpath='lib/'+abi_dir.name+'/'+lib.name
+   with zipfile.ZipFile(unsigned,'a') as z:z.write(lib,zpath,compress_type=zipfile.ZIP_STORED)
+   found=True
+ if not found:raise SystemExit('ANDROID_NATIVE_LIBS contained no supported Android .so libraries')
 aligned=work/'aligned.apk';run(bt/('zipalign'+exe),'-f','4',unsigned,aligned)
 version=re.search(r'android:versionName="([^"]+)"',text).group(1)
 apk=dist/('transit-tr-v'+version+'-'+('tests' if tests_mode else 'wear' if wear else 'tv' if tv else 'android12plus' if android12plus else 'modern' if modern else 'legacy')+'.apk');minimum='31' if android12plus else '23' if modern else '8'

@@ -25,6 +25,14 @@ SOFTWARE.
 
 ---
 
+## Transit AI local inference
+
+Transit AI's native inference bridge is adapted from llama.cpp's official Android example and built from ggml-org/llama.cpp commit `66f43d51f11f5e5300e3195a4e96add8fd359e2e`. The upstream MIT license is included at `android-native/LLAMA-CPP-LICENSE`. The Android 12+ APK includes its compiled runtime libraries; model weights are not bundled.
+
+The optional model is Yedikule 1.4 Q4_K_M by Ahmet Karakuş / Marul AI (2026), downloaded only after the user chooses “Transit AI modelini indir”. Model source and binding license: https://huggingface.co/MarulAI/Yedikule-1.4-GGUF . Yedikule Model Lisansı 2.0 limits use to non-commercial use without written permission, requires attribution, and requires derivatives to retain Yedikule in their name and the same license. The in-app download notice links to these conditions and requires acceptance before download.
+
+---
+
 This project is an unofficial third-party tool. It is not affiliated with,
 endorsed by, or connected to Ankara Büyükşehir Belediyesi or EGO Genel
 Müdürlüğü. Municipality, operator, application names and logos belong to their respective
