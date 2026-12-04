@@ -152,7 +152,7 @@ public final class RouteJourneyScreen implements LocationListener {
   for(int i=0;i<p.legs.size();i++){
    if(closed)return false;
    JourneyPlanner.Leg l=p.legs.get(i);if(l.stops.isEmpty())return false;
-   JourneyData.Station st=l.stops.get(0);long ready=JourneyPlanner.boardingReady(at,meters(prev,st),i>0);
+   JourneyData.Station st=l.stops.get(0);long ready=personalBoardingReady(at,meters(prev,st),i>0);
    if(!l.rail){
     String[] parts=l.code.split("_");String line=parts[0],dir=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
     long departure=-1;
@@ -189,7 +189,7 @@ public final class RouteJourneyScreen implements LocationListener {
   String[] legs=new String[p.legs.size()];for(int i=0;i<legs.length;i++){JourneyPlanner.Leg l=p.legs.get(i);legs[i]=l.code+" · "+l.stops.get(0).name+" → "+l.stops.get(l.stops.size()-1).name+" · bekleme ≈ "+duration(l.waitSeconds)+" · yol ≈ "+duration(l.rideSeconds);}
   new TransitDialogs.Builder(activity).setTitle("Yolculuk bölümleri").setItems(legs,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){selectPlanLeg(p,w);}}).setNegativeButton("Haritayı göster",null).show();
  }
- private void selectPlanLeg(JourneyPlanner.Plan p,int index){JourneyPlanner.Leg l=p.legs.get(index);JourneyData.Route r=new JourneyData.Route();r.code=l.code;r.name=l.name;r.stops.addAll(l.stops);r.parts.add(l.stops);r.schematic=true;setRoute(r,l.rail);planned=p;plannedIndex=index;board=0;destination=stops.size()-1;arrivalSent=false;waitAt=SystemClock.elapsedRealtime();liveWait=-1;waitRequestedAt=0;arrivedAt=0;predictedArrival=0;boardingAlert=false;missedAlert=false;distanceAlert=false;lastWarned=false;transferWarned=false;lastDeparture=nextLastDeparture=-1;distanceToBoard=-1;boardingHits=0;trafficCheckedAt=0;suggestedRoute="";JourneyData.Station previous=index>0?p.legs.get(index-1).stops.get(p.legs.get(index-1).stops.size()-1):p.origin;if(valid(previous)&&valid(stops.get(0))){distanceToBoard=meters(previous,stops.get(0));boardingReadyElapsed=JourneyPlanner.boardingReady(SystemClock.elapsedRealtime(),distanceToBoard,index>0);}beginStats(p,index);prepareTiming();map.selectedStop(stops.get(0));startWalking(previous,stops.get(0),false);render();requestLocation(true);requestWait();loadLastDepartures(p,index);}
+ private void selectPlanLeg(JourneyPlanner.Plan p,int index){JourneyPlanner.Leg l=p.legs.get(index);JourneyData.Route r=new JourneyData.Route();r.code=l.code;r.name=l.name;r.stops.addAll(l.stops);r.parts.add(l.stops);r.schematic=true;setRoute(r,l.rail);planned=p;plannedIndex=index;board=0;destination=stops.size()-1;arrivalSent=false;waitAt=SystemClock.elapsedRealtime();liveWait=-1;waitRequestedAt=0;arrivedAt=0;predictedArrival=0;boardingAlert=false;missedAlert=false;distanceAlert=false;lastWarned=false;transferWarned=false;lastDeparture=nextLastDeparture=-1;distanceToBoard=-1;boardingHits=0;trafficCheckedAt=0;suggestedRoute="";JourneyData.Station previous=index>0?p.legs.get(index-1).stops.get(p.legs.get(index-1).stops.size()-1):p.origin;if(valid(previous)&&valid(stops.get(0))){distanceToBoard=meters(previous,stops.get(0));boardingReadyElapsed=personalBoardingReady(SystemClock.elapsedRealtime(),distanceToBoard,index>0);}beginStats(p,index);prepareTiming();map.selectedStop(stops.get(0));startWalking(previous,stops.get(0),false);render();requestLocation(true);requestWait();loadLastDepartures(p,index);}
  private void chooseLine(){if(!active)planned=null;if(active){message("Önce yolculuğu bitir.");return;}new TransitDialogs.Builder(activity).setTitle("Ulaşım türü").setItems(new String[]{"Otobüs hattı","Metro / tramvay / banliyö"},new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int which){if(which==0)searchBus();else chooseRail();}}).show();}
  private void chooseRail(){
   if(rails.isEmpty()){message("Bu şehir için raylı sistem verisi yok.");return;}
@@ -219,7 +219,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private boolean freshWait(){return liveWait>=0&&waitAt>0&&SystemClock.elapsedRealtime()-waitAt<=180000&&JourneyPlanner.waitAfterReady(waitAt+liveWait*1000,readyElapsed())>=0;}
  private String waitLabel(){long wait;if(freshWait()){wait=JourneyPlanner.waitAfterReady(waitAt+liveWait*1000,readyElapsed());return "≈ "+((wait+59)/60)+" dk · canlı bilgi";}if(!rail)return waitPending?"Canlı bilgi alınıyor…":"Canlı varış verisi yok";wait=JourneyPlanner.waitAfterReady(localDeparture,readyWall());if(wait>=0)return "≈ "+((wait+59)/60)+" dk · "+localWaitSource;if(waitPending)return "Hesaplanıyor…";if(planned!=null&&plannedIndex>=0)return duration(planned.legs.get(plannedIndex).waitSeconds)+" · varsayım";return "Tarife yok";}
  private boolean hasNextMetro(){return planned!=null&&planned.nextLeg(plannedIndex)>=0&&planned.legs.get(planned.nextLeg(plannedIndex)).rail;}
- private long metroReady(){if(!active||!hasNextMetro())return -1;long minutes=estimateMinutes(current);if(minutes<0)return -1;JourneyPlanner.Leg next=planned.legs.get(planned.nextLeg(plannedIndex));return JourneyPlanner.boardingReady(System.currentTimeMillis()+minutes*60000L,meters(stops.get(destination),next.stops.get(0)),true);}
+ private long metroReady(){if(!active||!hasNextMetro())return -1;long minutes=estimateMinutes(current);if(minutes<0)return -1;JourneyPlanner.Leg next=planned.legs.get(planned.nextLeg(plannedIndex));return personalBoardingReady(System.currentTimeMillis()+minutes*60000L,meters(stops.get(destination),next.stops.get(0)),true);}
  private String metroPreviewLabel(){long ready=metroReady(),seconds=ready<0?-1:JourneyPlanner.waitAfterReady(previewDeparture,ready);if(seconds>=0&&Math.abs(ready-previewReady)<=120000)return "Metro ≈ "+((seconds+59)/60)+" dk · "+previewSource;if(previewPending)return "Metro hesaplanıyor…";return hasNextMetro()?"Metro "+duration(planned.legs.get(planned.nextLeg(plannedIndex)).waitSeconds)+" · varsayım":"—";}
  private void requestMetroPreview(){
   if(!active||!hasNextMetro()||closed||paused||previewPending)return;
@@ -299,6 +299,7 @@ public final class RouteJourneyScreen implements LocationListener {
  private void speak(String text){if(closed||paused||!experience().getBoolean("voice",false))return;if(voice==null){queuedVoice=text;try{voice=new android.speech.tts.TextToSpeech(activity,new android.speech.tts.TextToSpeech.OnInitListener(){public void onInit(int status){if(closed||voice==null)return;voiceReady=status==android.speech.tts.TextToSpeech.SUCCESS&&voice.setLanguage(new Locale("tr","TR"))>=0;if(voiceReady){String q=queuedVoice;queuedVoice="";if(q.length()>0)speak(q);}else message("Türkçe sistem seslendirmesi kullanılamıyor.");}});}catch(Exception ignored){}return;}if(!voiceReady){queuedVoice=text;return;}try{voice.speak(text,android.speech.tts.TextToSpeech.QUEUE_FLUSH,null);}catch(Exception ignored){}}
  private void stopVoice(){if(voice!=null){try{voice.shutdown();}catch(Exception ignored){}voice=null;}voiceReady=false;queuedVoice="";}
 
+ private long personalBoardingReady(long now,double meters,boolean transfer){return JourneyPlanner.boardingReady(now,meters*TransitIntelligence.DEFAULT_WALK_MPS/selectedWalkSpeed(),transfer);}
  private double selectedWalkSpeed(){int mode=experience().getInt("walk-pace-mode",1);return mode==0?.8:mode==2?1.6:1.2;}
  private void updateRadarPreview(){
   if(radarPreview==null)return;
@@ -426,7 +427,7 @@ public final class RouteJourneyScreen implements LocationListener {
   long ready=-1;
   if(active&&estimateMinutes(current)>=0&&destination>=0&&destination<stops.size()){
    JourneyPlanner.Leg next=planned.legs.get(nextIndex);
-   if(!next.stops.isEmpty())ready=JourneyPlanner.boardingReady(System.currentTimeMillis()+estimateMinutes(current)*60000L,meters(stops.get(destination),next.stops.get(0)),true);
+   if(!next.stops.isEmpty())ready=personalBoardingReady(System.currentTimeMillis()+estimateMinutes(current)*60000L,meters(stops.get(destination),next.stops.get(0)),true);
   }
   String result=TransitIntelligence.transferRisk(nextLastDeparture,ready);
   String text="Sıradaki bağlantı: "+(planned.nextLeg(plannedIndex)>=0?planned.legs.get(planned.nextLeg(plannedIndex)).code:"Aktarma yok")+
@@ -635,9 +636,9 @@ public final class RouteJourneyScreen implements LocationListener {
      if(p.legs.isEmpty()||signature(p,0).equals(signature(old,index))||preference==1&&p.transfers>old.remainingTransfers(index))continue;
      if(++checked>3)break;
      JourneyPlanner.Leg leg=p.legs.get(0);JourneyData.Station station=leg.stops.get(0);String[] parts=leg.code.split("_");String line=parts[0],direction=city==1&&parts.length>1&&(parts[1].equals("G")||parts[1].equals("D"))?parts[1]:"";
-     long observed=System.currentTimeMillis(),ready=JourneyPlanner.boardingReady(observed,meters(from,station)*1.3,true),departure=-1;String busId="";
+     long observed=System.currentTimeMillis(),ready=personalBoardingReady(observed,meters(from,station)*1.3,true),departure=-1;String busId="";
      if(leg.rail)continue; // planned rail data alone cannot justify an automatic switch
-     if(!WidgetFavorites.valid(city,station.code,line,direction))continue;JourneyData.Snapshot snap=exitSnapshot(station.code,line,direction);observed=System.currentTimeMillis();ready=JourneyPlanner.boardingReady(observed,meters(from,station)*1.3,true);
+     if(!WidgetFavorites.valid(city,station.code,line,direction))continue;JourneyData.Snapshot snap=exitSnapshot(station.code,line,direction);observed=System.currentTimeMillis();ready=personalBoardingReady(observed,meters(from,station)*1.3,true);
      for(JourneyData.Vehicle v:snap.rows){if(!JourneyWarnings.freshArrival(snap,v,station.code,line,leg.code,direction,observed))continue;long at=observed+v.etaSeconds*1000L;if(at>=ready&&(departure<0||at<departure)){departure=at;busId=JourneyWarnings.stableVehicleId(v);}}
      if(departure<0||!liveBoardings(p,SystemClock.elapsedRealtime()+30000))continue;
      double actualWait=(departure-ready)/1000.0;long exit=departure+(long)Math.ceil(leg.rideSeconds*1000);JourneyData.Station end=leg.stops.get(leg.stops.size()-1);if(busId.length()>0&&WidgetFavorites.valid(city,end.code,line,direction))try{JourneyData.Snapshot exits=exitSnapshot(end.code,line,direction);long t=JourneyWarnings.sameBusArrival(exits,busId,end.code,line,leg.code,direction,System.currentTimeMillis(),departure);if(t>=departure)exit=t;}catch(Exception ignored){}long target=JourneyPlanner.destinationArrival(p,0,exit,-1);if(target<0)continue;double estimate=(target-wall)/1000.0;
@@ -646,7 +647,7 @@ public final class RouteJourneyScreen implements LocationListener {
    }catch(Exception ignored){}
    final JourneyPlanner.Plan replacement=best;final double saving=baseline-bestTime;final long verified=verifiedAt,departureAt=bestDeparture;final JourneyData.Station boardAt=bestBoard;
    main.post(new Runnable(){public void run(){delayPending=false;long at=SystemClock.elapsedRealtime();if(closed||paused||boardingDialog||!autoReroute()||!waitingForBoard()||planned!=old||plannedIndex!=index||waitToken!=token||replacement==null||at-verified>60000||!freshWait())return;
-    JourneyData.Station latest=walkGps!=null?walkGps:arrivedAt>0?stops.get(board):walkFrom;if(!valid(latest)||!valid(boardAt)||JourneyPlanner.boardingReady(System.currentTimeMillis(),meters(latest,boardAt)*1.3,true)>departureAt)return;double current=(JourneyPlanner.destinationArrival(old,index,currentExitWall(),-1)-System.currentTimeMillis())/1000.0;
+    JourneyData.Station latest=walkGps!=null?walkGps:arrivedAt>0?stops.get(board):walkFrom;if(!valid(latest)||!valid(boardAt)||personalBoardingReady(System.currentTimeMillis(),meters(latest,boardAt)*1.3,true)>departureAt)return;double current=(JourneyPlanner.destinationArrival(old,index,currentExitWall(),-1)-System.currentTimeMillis())/1000.0;
     if(!JourneyPlanner.worthwhileSwitch(current,baseline-saving,true,lastAutoSwitch==0?Long.MAX_VALUE:at-lastAutoSwitch))return;
     lastAutoSwitch=at;releaseLocation();selectPlanLeg(replacement,0);message("Daha hızlı hatta geçildi · "+replacement.legs.get(0).code+" · yaklaşık "+Math.round(saving/60)+" dk kazanç");speak("Daha hızlı hatta geçildi. "+replacement.legs.get(0).code);
    }});
