@@ -23,8 +23,8 @@ export function offlinePackage(city){
  while(payloads.size>4)payloads.delete(payloads.keys().next().value);
  return item;
 }
-export function offlineManifest(){
- const entries=cities.filter(c=>c.status!=='unavailable').map(c=>{
+export function offlineManifest(city=null){
+ const entries=cities.filter(c=>c.status!=='unavailable'&&(city===null||c.id===city)).map(c=>{
   const item=offlinePackage(c.id);
   if(!item)return null;
   return {city:c.id,name:c.name,url:'/api/v2/offline?city='+c.id,
