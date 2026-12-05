@@ -10,7 +10,7 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.2.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/lastest">
     <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
   </a>
   <a href="LICENSE">
