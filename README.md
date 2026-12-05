@@ -2,7 +2,7 @@
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 <p align="center">
-  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.2.0"><strong>v2.2.0</strong></a>
+  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.3.0"><strong>v2.2.0</strong></a>
 </p>
 <p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/releases">
@@ -34,11 +34,10 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
-## v2.3.0 — Kaynak sürümü
+## v2.3.0 
 
 **VersionName:** `2.3.0` · **VersionCode:** `28` · **Kaynak:** [GitHub main](https://github.com/BasicOS2025/transit-tr/tree/main)
 
-Bu başlık depodaki kaynak sürümünü gösterir. Herkese açık APK yayını, aşağıdaki dağıtım kontrolü onaylanana ve kalıcı imzalı paketler doğrulanana kadar yapılmış sayılmaz.
 
 ### Yenilikler
 
