@@ -36,3 +36,5 @@ Bağlantılarda sertifika zinciri ve sunucu adı doğrulaması etkinleştirilmi�
 Kaynaklar: KVKK m.4–5, 7, 9–13 ve [Kurum açıklamaları](https://www.kvkk.gov.tr/); [OSMF gizlilik politikası](https://osmfoundation.org/wiki/Privacy_Policy). API/veri lisansları ve kamuya yayın incelemesi ayrıca değerlendirilir.
 
 İlk açılışta gizlilik ve sorumluluk metni birlikte gösterilir. “Okudum, devam et” yalnız bildirimin gösterildiğine ilişkin cihaz/tarayıcı kaydını saklar; açık rıza veya kanuni haklardan feragat anlamına gelmez. Uygulama/site verileri temizlenirse bildirim tekrar görünür. Ayarlar üzerinden metne daha sonra da erişilebilir.
+
+Hava tahmini: Akıllı Yolculuk ekranında hava sorgusunu başlattığında şehir merkezi koordinatı kullanılır. Cihaz konumunu seçtiysen GPS koordinatları yalnız ilk kullanımda onayından sonra doğrudan Open-Meteo servisine gönderilir; Transit TR sunucusu üzerinden geçirilmez. Bu sorguyu başlatmayarak konum paylaşımını önleyebilirsin.

@@ -1,11 +1,12 @@
 import {showFirstRunNotice} from './first-run.js';
 import {primeOfflineCity,readVerifiedOfflineCity} from './offline-bootstrap.js';
 import {TransitMap} from './map.js';
+import {setupSmartTools} from './smart-tools.js';
 import {setupJourney} from './journey.js';
 const $=id=>document.getElementById(id),el=(tag,value,parent,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;if(parent)parent.append(e);return e;};
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('transit:'+k))??f;}catch{return f;}},write=(k,v)=>{try{localStorage.setItem('transit:'+k,JSON.stringify(v));}catch{}};
-const views={bus:['Otobüs','Durağa yaklaşan araçlar ve kaynak konumları.'],metro:['Metro','İstasyon ağı ve saat temelli konum tahmini.'],journey:['Navigasyon','Hat, biniş ve iniş durağı seç; kalan süreyi ve durakları takip et.'],catalog:['Katalog','Hatlar, duraklar ve renkli güzergâhlar.'],favorites:['Favoriler','Her gün baktığın durak ve hatlar.'],settings:['Ayarlar','Görünüm, sefer saatleri ve veri kaynakları.']};
-const icons={bus:'M5 3h14v14H5z M8 7h8 M5 12h14 M8 17v3 M16 17v3',metro:'M6 3h12v15H6z M9 7h6 M6 12h12 M8 21l4-3 4 3',journey:'M12 2 L4.5 20.5 L12 17 L19.5 20.5 Z',catalog:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 6v15',favorites:'m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M10 2h4l1 4 3 1 3-1 2 4-3 3v3l2 3-3 3-3-2h-3l-3 2-3-3 2-3v-3l-3-3 2-4 3 1 3-1z'};
+const views={bus:['Otobüs','Durağa yaklaşan araçlar ve kaynak konumları.'],metro:['Metro','İstasyon ağı ve saat temelli konum tahmini.'],journey:['Navigasyon','Hat, biniş ve iniş durağı seç; kalan süreyi ve durakları takip et.'],smart:['Akıllı','Canlı takip, aktarma, konfor ve kişisel yolculuk araçları.'],catalog:['Katalog','Hatlar, duraklar ve renkli güzergâhlar.'],favorites:['Favoriler','Her gün baktığın durak ve hatlar.'],settings:['Ayarlar','Görünüm, sefer saatleri ve veri kaynakları.']};
+const icons={bus:'M5 3h14v14H5z M8 7h8 M5 12h14 M8 17v3 M16 17v3',metro:'M6 3h12v15H6z M9 7h6 M6 12h12 M8 21l4-3 4 3',journey:'M12 2 L4.5 20.5 L12 17 L19.5 20.5 Z',smart:'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M18.4 5.6l-2.1 2.1 M7.7 16.3l-2.1 2.1 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',catalog:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 6v15',favorites:'m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M10 2h4l1 4 3 1 3-1 2 4-3 3v3l2 3-3 3-3-2h-3l-3 2-3-3 2-3v-3l-3-3 2-4 3 1 3-1z'};
 let cities=[],city=read('city',0),view='bus',snapshot=null,tracking=false,liveTimer,railTimer,liveTicket=0,railTicket=0,catalogTicket=0,routeTicket=0,controller,mode='routes',offset=0,total=0,debounce,lastRail=null,lastModel='';
 let favorites=read('favorites',[]).filter(e=>e&&Number.isInteger(e.city)&&/^\d{1,8}$/.test(e.stop)&&typeof e.line==='string').slice(0,12),stars=read('stars',[]),theme=read('theme','light'),favoriteTicket=0,favoriteTimer;const favoriteResults=new Map();
 document.documentElement.dataset.theme=theme;$('theme').value=theme;$('auto').checked=read('auto',true);
@@ -15,6 +16,7 @@ function starIcon(button,on){button.replaceChildren();const svg=document.createE
 const current=()=>cities.find(c=>c.id===city)||cities[0],stamp=t=>new Date(t).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 async function api(method,params={},options={}){const query=new URLSearchParams(params).toString();const r=await fetch('/api/v2/'+method+(query?'?'+query:''),options);let d;try{d=await r.json();}catch{throw Error('Transit TR web sunucusuna erişilemiyor.');}if(!r.ok)throw Error(d.message||'Servis alınamadı');if(r.headers.get('X-Transit-Offline'))d.offline=true;return d;}
 const journey=setupJourney({api,map:maps.journey,city:()=>city,cityInfo:current});
+setupSmartTools({api,city:()=>city,current});
 function modal(title,content){$('detail-title').textContent=title;$('detail-body').replaceChildren();if(typeof content==='function')content($('detail-body'));else el('p',content,$('detail-body'));if(!$('detail').open)$('detail').showModal();}
 $('detail-close').onclick=()=>$('detail').close();
 function stopTracking(){tracking=false;liveTicket++;controller?.abort();clearTimeout(liveTimer);$('track').textContent='Başlat';}
