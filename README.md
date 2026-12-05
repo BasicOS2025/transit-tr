@@ -63,7 +63,7 @@ Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS paketleri [özel imzalama dep
 
 **OTA için:** Genel Release içinde `transit-tr-v2.2.0-legacy.apk`, `transit-tr-v2.2.0-modern.apk` ve `transit-tr-v2.2.0-android12plus.apk` isimli aynı sertifikalı dosyalar ve GitHub `sha256` dosya özeti gereklidir. Android 2.2–11 arasında donanım/sürüm uygunluğu değişebilir. Kurulu `versionCode 27` paketine otomatik güncelleme yükseltme sayılmaz; önceki `26` veya altı sürümler için sertifika ve imza uyumu gerekir. Gerçek cihazda yükseltme ve veri koruma ayrıca doğrulanmalıdır.
 
-**Dağıtım durumu:** Yasal/sağlayıcı veri izinleri ve paket kaynakları için [yayın kontrolü](legal/README.md) hâlen `public_release: blocked` bildiriyor. Android 12+ test paketi emülatör denemesi için yerel geçici imzayla üretilebilir; bu imza kalıcı yayın sertifikası değildir ve APK'yı herkese açık Release olarak dağıtma yetkisi vermez. Yayın kontrolü ve özel imzalı paket doğrulaması tamamlanana kadar herkese açık APK yayımlanmaz.
+**Dağıtım durumu:** Yasal/sağlayıcı veri izinleri ve paket kaynakları için [yayın kontrolü](legal/README.md) hâlen `public_release: blocked` bildiriyor. Android 6 ve 16 emülatörlerinde kalıcı sertifikalı v2.3.0 paketleriyle temel ekran/aktarma akışı kontrol edildi; bu, herkese açık dağıtım izni anlamına gelmez. Yayın kontrolü tamamlanana kadar yeni herkese açık APK yayımlanmaz.
 
 ---
 
