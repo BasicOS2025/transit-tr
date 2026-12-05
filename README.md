@@ -2,7 +2,7 @@
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 <p align="center">
-  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.1.0"><strong>v2.1.0</strong></a>
+  Son yayımlanan Android ve Wear OS sürümü: <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.2.0"><strong>v2.1.0</strong></a>
 </p>
 <p align="center">
   <a href="https://github.com/BasicOS2025/transit-tr/releases">
@@ -10,13 +10,13 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
   </a>
 </p>
 <p align="center">
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.1.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.2.0">
     <img src="https://img.shields.io/github/v/release/BasicOS2025/transit-tr?label=Release" alt="Release">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License">
   </a>
-  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.1.0">
+  <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.2.0">
     <img src="https://img.shields.io/badge/Android-2.2%2B-3DDC84?logo=android" alt="Android">
   </a>
   <a href="https://transit-tr.vercel.app">
@@ -57,7 +57,9 @@ Bu başlık depodaki kaynak sürümünü gösterir. Herkese açık APK yayını,
 
 ### Android paketleri, imza ve OTA
 
-Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS için dört derleme [özel imzalama deposunda](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/47138610659) başarılı şekilde oluşturulmuş ve kalıcı imzayla doğrulanmıştır. Bağlantıdaki `release-signed` isimli dosyalar yalnız yetkili depo erişimine açıktır; `candidate` dosyaları dağıtıma uygun değildir. Paketlerin kamuya açılması imzalama başarısından farklı bir aşamadır.
+Android 2.2+ (Legacy), 6+ (Modern), 12+ ve Wear OS paketleri [özel imzalama deposundaki 5 Aralık 2026 Actions çalışmasında](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/47494316577) `4c97d33` kaynak kodundan üretildi ve kalıcı imza sertifikasıyla doğrulandı. Sertifika SHA-256: `a19e82b641781d4a45d011a2b6661763f0d826c1699e0094aafb839370d97a19`. `release-signed` dosyaları özel depoda yetkili erişime açıktır; `candidate` dosyaları dağıtıma uygun değildir.
+
+**Emülatör doğrulaması (5 Aralık 2026):** Android 6 (API 23) üzerinde Modern, Android 16 (API 36) üzerinde Android 12+ paketi kalıcı imzayla kuruldu ve uygulama açıldı. İki sürümde de Metro ekranı ve “Metrodan sonra yakın otobüs hatları” akışı çalıştı. Ankara Koru istasyonunda katalogda 350 m içinde otobüs durağı bulunmadığından uygulama hat uydurmak yerine bunu bildirdi; yakındaki hat önerisi bu istasyon için doğrulanmadı.
 
 **OTA için:** Genel Release içinde `transit-tr-v2.2.0-legacy.apk`, `transit-tr-v2.2.0-modern.apk` ve `transit-tr-v2.2.0-android12plus.apk` isimli aynı sertifikalı dosyalar ve GitHub `sha256` dosya özeti gereklidir. Android 2.2–11 arasında donanım/sürüm uygunluğu değişebilir. Kurulu `versionCode 27` paketine otomatik güncelleme yükseltme sayılmaz; önceki `26` veya altı sürümler için sertifika ve imza uyumu gerekir. Gerçek cihazda yükseltme ve veri koruma ayrıca doğrulanmalıdır.
 
