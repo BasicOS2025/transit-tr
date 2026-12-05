@@ -92,6 +92,7 @@ For your security, download Transit TR only from official distribution channels.
 Official GitHub Releases:
 https://github.com/BasicOS2025/transit-tr/releases or
 In-App OTA service(on app settings)
+
 Official Android APK releases should be digitally signed. Users should not install modified, unofficial, or untrusted APK files.
 
 ## Responsible Disclosure
