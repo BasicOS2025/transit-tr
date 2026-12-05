@@ -8,9 +8,7 @@ Security updates are provided for the following versions:
 
 | Version | Supported |
 | ------- | --------- |
-| 2.2.x | :white_check_mark: |
-| 2.1.x | :white_check_mark: |
-| 2.0.x | :x: |
+| 2.x.x | :white_check_mark: |
 | 1.9.x | :x: |
 | < 1.9 | :x: |
 
