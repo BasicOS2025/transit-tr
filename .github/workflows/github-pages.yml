@@ -1,0 +1,57 @@
+name: Deploy Transit TR static Web/PWA to GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "web-service/**"
+      - "tools/build_pages.mjs"
+      - ".github/workflows/github-pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: transit-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Build static site from checked-in catalogue (no provider requests)
+        run: node tools/build_pages.mjs _site
+      - name: Verify static site and secret exclusion
+        run: |
+          test -f _site/index.html
+          test -f _site/pages-data/cities.json
+          test -f _site/pages-data/catalog-0.gz
+          test -f _site/sw-v140.js
+          grep -q 'content="github-pages"' _site/index.html
+          test ! -e _site/web-service
+          test ! -e _site/api
+          if find _site -type f \( -iname '*bootstrap.json' -o -iname '*.jks' -o -iname '.env*' \) | grep -q .; then exit 1; fi
+          node --input-type=module --check < web/pages-api.js
+          node --input-type=module --check < web/pages-mode.js
+          node --input-type=module --check < web/live-app.js
+          node --input-type=module --check < web/offline-bootstrap.js
+          node --input-type=module --check < web/journey.js
+          node --check web/sw-pages.js
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Publish static site
+        id: deployment
+        uses: actions/deploy-pages@v4

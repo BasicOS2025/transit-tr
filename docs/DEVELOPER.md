@@ -12,3 +12,5 @@ Teknik başvuru belgeleri yukarıdaki kaynak kodu anlık görüntüsüne aittir.
 
 - [Türkçe — Tüm şehirler ve API yolları](CITY-API-TR.md)
 - [English — All city/operator API routes](CITY-API-EN.md)
+
+- [GitHub Pages static deployment / GitHub Pages statik dağıtım](GITHUB-PAGES.md)

@@ -38,6 +38,8 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 
 ## v2.4.0 — Geliştirme sürümü
 
+GitHub Pages Web/PWA: [statik sürüm](https://basicos2025.github.io/transit-tr/) (Pages dağıtımı etkin olmalıdır). [Dağıtım ve kapsam](docs/GITHUB-PAGES.md).
+
 **VersionName:** `2.4.0` · **VersionCode:** `29` · Android telefon ve Wear OS kaynakları.
 
 - Çevrimdışı kırmızı tabela OCR, kişisel ücret ve abonman tahminleri.

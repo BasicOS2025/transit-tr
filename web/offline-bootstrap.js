@@ -1,3 +1,4 @@
+import {pagesMode,packURL,manifestURL} from './pages-mode.js';
 // First-launch download of Transit TR's own compressed, versioned catalog snapshots.
 // No third-party API is contacted here. Never bypass provider authentication.
 export const VERIFIED_PACK_CACHE='transit-verified-packs-v1';
@@ -5,7 +6,7 @@ const MAX_PACK_BYTES=1024*1024;
 const CACHE_BUDGET=1024*1024;
 const pending=new Map();
 function validEntry(entry,city){
- return entry&&entry.city===city&&entry.url==='/api/v2/offline?city='+city&&
+ return entry&&entry.city===city&&entry.url===(pagesMode?'./pages-data/catalog-'+city+'.gz':'/api/v2/offline?city='+city)&&
  Number.isSafeInteger(entry.bytes)&&entry.bytes>0&&entry.bytes<=MAX_PACK_BYTES&&
  /^[0-9a-f]{64}$/.test(entry.sha256)&&entry.source==='Transit TR existing offline catalog';
 }
@@ -31,13 +32,13 @@ async function limitCache(cache,keep){
 async function download(city){
  if(!Number.isSafeInteger(city)||city<0||!globalThis.caches||!globalThis.crypto?.subtle)return {ok:false,reason:'unsupported'};
  try{
-  const manifest=await fetch('/api/v2/offline-manifest?city='+city,{cache:'no-store',credentials:'same-origin'});
+  const manifest=await fetch(manifestURL(city),{cache:'no-store',credentials:'same-origin'});
   if(!manifest.ok||manifest.redirected)return {ok:false,reason:'manifest-unavailable'};
   const config=await manifest.json();
   if(config.version!==1||config.compression!=='gzip'||!Array.isArray(config.packages))return {ok:false,reason:'invalid-manifest'};
   const entry=config.packages.find(x=>x.city===city);
   if(!validEntry(entry,city)||(!entry.routes&&!entry.stops))return {ok:false,reason:'no-usable-package'};
-  const url=new URL(entry.url,location.origin);
+  const url=new URL(entry.url,pagesMode?location.href:location.origin);
   if(url.origin!==location.origin)return {ok:false,reason:'cross-origin'};
   const request=new Request(url.href,{credentials:'same-origin'});
   const cache=await caches.open(VERIFIED_PACK_CACHE);
@@ -60,5 +61,5 @@ export function primeOfflineCity(city){
 }
 export async function readVerifiedOfflineCity(city){
  if(!globalThis.caches||!Number.isSafeInteger(city))return null;
- try{return await(await caches.open(VERIFIED_PACK_CACHE)).match('/api/v2/offline?city='+city)||null;}catch{return null;}
+ try{return await(await caches.open(VERIFIED_PACK_CACHE)).match(packURL(city))||null;}catch{return null;}
 }
