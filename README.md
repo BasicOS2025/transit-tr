@@ -42,9 +42,9 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
-## v2.4.0 — Geliştirme sürümü
+## v2.4.0 — İmzalı sürüm adayı / Signed release candidate
 
-GitHub Pages Web/PWA: [v2.4.0 web uygulaması](https://basicos2025.github.io/transit-tr/). [12 Aralık 2026 dağıtımı](https://github.com/BasicOS2025/transit-tr/actions/runs/49019371321) başarılı. 39 şehir/işletme kaydı yayımlanan pakete dahil edildi; Kocaeli ve Antalya katalogları kısmi. Canlı sağlayıcı erişimi ve tüm tarayıcı işlevleri ayrıca doğrulanmalıdır. [Dağıtım ve kapsam](docs/GITHUB-PAGES.md).
+GitHub Pages Web/PWA: [v2.4.0 web uygulaması](https://basicos2025.github.io/transit-tr/). [12 Aralık 2026 dağıtımı](https://github.com/BasicOS2025/transit-tr/actions/runs/49023174846) başarılı. 39 şehir/işletme kaydı yayımlanan pakete dahil edildi; Kocaeli ve Antalya katalogları kısmi. Canlı sağlayıcı erişimi ve tüm tarayıcı işlevleri ayrıca doğrulanmalıdır. [Dağıtım ve kapsam](docs/GITHUB-PAGES.md).
 
 **VersionName:** `2.4.0` · **VersionCode:** `29` · Android telefon ve Wear OS kaynakları.
 
@@ -55,9 +55,9 @@ GitHub Pages Web/PWA: [v2.4.0 web uygulaması](https://basicos2025.github.io/tra
 - Türkçe ve İngilizce teknik geliştirici belgeleri.
 - Android ulaşım sorguları yerel sağlayıcı bağdaştırıcılarıyla doğrudan kaynak servisine gider; sabit Vercel ulaşım API bağımlılığı yoktur. İETT durak/güzergâh üçüncü taraf kaynağı ayrıca belgelenmiştir. [API referansı](docs/CITY-API-TR.md).
 
-İmzalı derleme ile genel Release ayrı işlemlerdir. Bu kaynak sürümü henüz genel Release olarak yayımlanmadı.
+**Android/Wear OS:** [Güncel kalıcı imzalı v2.4.0 test paketleri](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/49023849879) (özel depo; dört paket başarılı). Genel Release henüz yayımlanmadı; [kamuya dağıtım incelemesi](legal/README.md) bekleniyor. [Sürüm notları](.github/release-notes-v2.4.0.md).
 
-**Web/PWA v2.4.0:** Ana web adresi artık GitHub Pages. Statik istemci, mevcut yerel katalog paketlerini kullanır; desteklenen canlı veri yollarına tarayıcıdan doğrudan bağlanmayı dener. Katalog ve arayüz GitHub Pages'te çalışır; canlı sorgular varsayılan Transit TR veri sunucusuna gider ve sunucu başarısızsa doğrudan erişilebilir kaynak denenir. Kimlik doğrulaması gerektiren servisler ve CORS engelli kaynaklar Pages modunda kullanılamayabilir. Ayrı Node.js servisi, tam sunucu tabanlı bağdaştırıcılar için kaynakta korunmuştur.
+**Web/PWA v2.4.0:** Ana web adresi artık GitHub Pages. Canlı veri için varsayılan Vercel arka ucu son dağıtımda `git_info_fail` nedeniyle hazır değildir; doğrudan tarayıcı kaynaklarının kapsamı CORS ile sınırlıdır. Statik istemci, mevcut yerel katalog paketlerini kullanır; desteklenen canlı veri yollarına tarayıcıdan doğrudan bağlanmayı dener. Katalog ve arayüz GitHub Pages'te çalışır; canlı sorgular varsayılan Transit TR veri sunucusuna gider ve sunucu başarısızsa doğrudan erişilebilir kaynak denenir. Kimlik doğrulaması gerektiren servisler ve CORS engelli kaynaklar Pages modunda kullanılamayabilir. Ayrı Node.js servisi, tam sunucu tabanlı bağdaştırıcılar için kaynakta korunmuştur.
 
 ## v2.3.0 
 
@@ -143,16 +143,16 @@ Rota planlama mevcut sıralı hat-durak ilişkilerine bağlıdır. Yürüme çiz
 
 | Platform | Sürüm | Paket / bağlantı |
 |---|---|---|
-| Android 2.2+ (API 8) | 1.9.0 | [Legacy APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-legacy.apk) |
-| Android 6+ (API 23) | 1.9.0 | [Modern APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-modern.apk) |
-| Android 12+ (API 31) | 1.9.0 | [Android 12+ APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-android12plus.apk) |
+| Android 2.2+ (API 8) | 2.3.0 | [APK indir](https://github.com/BasicOS2025/transit-tr/releases/download/v2.3.0/transit-tr-v2.3.0-legacy.apk) |
+| Android 6+ (API 23) | 2.3.0 | [APK indir](https://github.com/BasicOS2025/transit-tr/releases/download/v2.3.0/transit-tr-v2.3.0-modern.apk) |
+| Android 12+ (API 31) | 2.3.0 | [APK indir](https://github.com/BasicOS2025/transit-tr/releases/download/v2.3.0/transit-tr-v2.3.0-android12plus.apk) |
 | Web / PWA | 2.4.0 | [GitHub Pages](https://basicos2025.github.io/transit-tr/) · [API ve veri yolları](#transit-tr-api-ve-veri-yolları) |
 | Android TV | 1.7.0 | [TV APK](https://github.com/BasicOS2025/transit-tr/releases/download/v1.7.0/Transit-TR-v1.7.0-android-tv.apk) |
-| Wear OS (API 23+) | 1.9.0 | [Wear OS APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-wear.apk) |
+| Wear OS (API 23+) | 2.3.0 | [APK indir](https://github.com/BasicOS2025/transit-tr/releases/download/v2.3.0/transit-tr-v2.3.0-wear.apk) |
 | iOS | 1.1 beta | [İmzasız IPA](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.1-ios) |
 | Windows 7 SP1+ | 1.0 demo | [Kurulum ve ZIP](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.0-windows) |
 
-**Wear OS 1.9.0:** Bağımsız otobüs, metro, navigasyon, katalog, favoriler ve ayarlar ekranları. [Wear OS geliştirme notları](docs/WEAR-1.8.0.md). 1.9.0 saat APK'sı yayımlandı; fiziksel saat testi henüz doğrulanmadı. Android TV, iOS, Windows ve web sürümleri ayrı geliştirilir.
+**Wear OS:** Bağımsız otobüs, metro, navigasyon, katalog, favoriler ve ayarlar ekranları. [Wear OS geliştirme notları](docs/WEAR-1.8.0.md). Son genel saat APK'sı v2.3.0; fiziksel saat testi henüz doğrulanmadı. Android TV, iOS, Windows ve web sürümleri ayrı geliştirilir.
 
 [1.9.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.9.0) · [1.8.0 sürüm notları](https://github.com/BasicOS2025/transit-tr/releases/tag/1.8.0) · [Tüm sürümler](https://github.com/BasicOS2025/transit-tr/releases)
 
@@ -452,7 +452,7 @@ v2.4.0 telefon çıktıları `dist/transit-tr-v2.4.0-modern.apk`, `dist/transit-
 
 ## Testler
 
-**v2.4.0:** [Kalıcı imzalı Android/Wear derlemesi](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/49017431666) (özel depo), [web sözleşme testleri](https://github.com/BasicOS2025/transit-tr/actions/runs/49019371334) ve [GitHub Pages dağıtımı](https://github.com/BasicOS2025/transit-tr/actions/runs/49019371321) başarılı. Pages derleme ve dağıtım başarısı, canlı sağlayıcı erişimi veya bütün tarayıcı işlevlerinin doğrulandığı anlamına gelmez.
+**v2.4.0:** [Kalıcı imzalı Android/Wear derlemesi](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/49023849879) (özel depo), [web sözleşme testleri](https://github.com/BasicOS2025/transit-tr/actions/runs/49023174871) ve [GitHub Pages dağıtımı](https://github.com/BasicOS2025/transit-tr/actions/runs/49023174846) başarılı. Pages derleme ve dağıtım başarısı, canlı sağlayıcı erişimi veya bütün tarayıcı işlevlerinin doğrulandığı anlamına gelmez.
 
 
 1.9.0 için [dört Android/Wear OS CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46436745827) başarıyla tamamlandı: legacy, modern, android12plus ve wear. Çevrimdışı rota testleri ve APK sürüm/minSdk kontrolleri geçti. Yayımlanan APK'ların CI çıktılarıyla birebir eşleşmesi, kalıcı üretim imzası, gerçek cihaz OTA kurulumu ve 30 MB toplam RAM hedefi ayrıca doğrulanmalıdır.
