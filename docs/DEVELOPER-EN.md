@@ -244,3 +244,6 @@ New operator/city workflow: documented permission and license → stable city ID
 Physical red-stop-sign recognition, screen-off journey behavior across devices, accuracy of transfer/ride learning, actual live coverage across all cities, approved Ankara full-fleet/weekly traffic collection and publication, current exceptional fares, current app store eligibility, non-Android feature parity and physical-device performance. These distinguish implemented source behavior from verified runtime outcomes.
 
 [Source index](DEVELOPER-SOURCE-INDEX.md) · [Historical engineering notes](V2.2.0-ENGINEERING-STATUS.md) · [Third-party notices](../THIRD-PARTY-NOTICES.md) · [Security](../SECURITY.md)
+
+
+[Complete city/operator API endpoint inventory](CITY-API-EN.md)

@@ -246,3 +246,6 @@ Yeni sağlayıcı/şehir için: izin ve lisans → sabit şehir kimliği → ada
 Gerçek kırmızı tabela OCR başarısı; farklı üreticilerde ekran kapalı navigasyon; aktarma/hat öğrenme ölçüm doğruluğu; bütün şehirlerin anlık servis kapsamı; Ankara tam filo/haftalık trafik gerçek veri ve dağıtım izinleri; güncel tarife/özel hatlar; güncel mağaza hedef API/dağıtım uyumu; non-Android özellik eşitliği; fiziksel cihaz performansı. Bunlar belgede uygulanan kod ile test sonucu arasındaki ayrımı korumak için belirtilmiştir.
 
 [Kaynak dosyaları](DEVELOPER-SOURCE-INDEX.md) · [Mevcut teknik durum geçmişi](V2.2.0-ENGINEERING-STATUS.md) · [Kaynak ve lisanslar](../THIRD-PARTY-NOTICES.md) · [Güvenlik](../SECURITY.md)
+
+
+[Bütün şehirlerin API yolları ve işletme kimlikleri](CITY-API-TR.md)
