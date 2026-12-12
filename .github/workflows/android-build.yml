@@ -104,3 +104,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/deviation-test"
           javac -d "$RUNNER_TEMP/deviation-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/RouteDeviation.java tests/java/RouteDeviationTest.java
           java -cp "$RUNNER_TEMP/deviation-test" org.transittr.RouteDeviationTest
+      - name: Test opt-in navigation learning estimates
+        run: |
+          mkdir -p "$RUNNER_TEMP/nav-learning"
+          javac -d "$RUNNER_TEMP/nav-learning" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/NavigationLearningModel.java tests/java/NavigationLearningModelTest.java
+          java -cp "$RUNNER_TEMP/nav-learning" org.transittr.NavigationLearningModelTest

@@ -19,7 +19,7 @@ public final class FareEstimate {
   for(int i=0;i<result.length;i++){
    JourneyPlanner.Leg leg=plan.legs.get(i);
    if(leg.stops.isEmpty())return null;
-   if(last!=null){time+=JourneyPlanner.distance(last.stops.get(last.stops.size()-1),leg.stops.get(0))/1.2+60+Math.max(0,leg.waitSeconds);}
+   if(last!=null){time+=JourneyPlanner.distance(last.stops.get(last.stops.size()-1),leg.stops.get(0))/plan.walkMps+plan.transferBufferSeconds+Math.max(0,leg.waitSeconds);}
    if(Double.isNaN(time)||Double.isInfinite(time))return null;
    if(i==0||time-first>window*60.0||transfers>=limit){result[i]=base;first=time;transfers=0;}
    else{transfers++;result[i]=free(city,transfers,last.code,last.rail,leg.code,leg.rail)?0:transfer;if(result[i]<0)return null;}
