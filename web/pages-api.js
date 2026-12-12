@@ -12,18 +12,34 @@ async function cityData(city){if(!local.has(city)){const promise=unpack(packURL(
 const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').replaceAll('ı','i').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const position=r=>r&&r.lat!=null&&r.lon!=null&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))&&Number(r.lat)>=35&&Number(r.lat)<=43&&Number(r.lon)>=25&&Number(r.lon)<=45;
 const safeId=id=>/^[A-Za-z0-9_-]{1,80}$/.test(String(id));
-const sourceError='Bu sağlayıcı GitHub Pages tarayıcısına açık canlı veri sunmuyor veya CORS erişimi engellendi. Android uygulamasını kullanabilirsin.';
+const sourceError='Kaynağa tarayıcıdan erişilemedi (CORS, bağlantı veya servis hatası).';
+const backendKey='transit:pages-live-server';
+export function getLiveServer(){try{return localStorage.getItem(backendKey)||'';}catch{return '';}}
+export function setLiveServer(value){const raw=String(value||'').trim();if(!raw){localStorage.removeItem(backendKey);return '';}const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw Error('HTTPS sunucu kök adresini gir.');localStorage.setItem(backendKey,u.origin);return u.origin;}
+async function liveServer(city,stop,line,direction,options){const base=getLiveServer();if(!base)throw Error('Ayarlar → Canlı veri sunucusu bölümünde kendi yetkili Transit TR sunucunu yapılandırabilirsin.');const url=new URL('/api/v2/live',base);url.search=new URLSearchParams({city,stop,line,direction});const s=await json(url,{...options,cache:'no-store'});if(!s||!Array.isArray(s.rows)||!Array.isArray(s.mapRows)||!Number.isFinite(s.receivedAt)||s.receivedAt>Date.now()+30000||Date.now()-s.receivedAt>180000)throw Error('Canlı sunucu geçerli ve güncel veri döndürmedi.');return {...s,source:String(s.source||'Kaynak')+' · yapılandırılmış sunucu',message:[s.message,'Canlı veri, seçtiğin sunucu üzerinden alındı.'].filter(Boolean).join(' ')};}
+const numeric=x=>x===null||x===undefined||String(x).trim()===''?null:Number.isFinite(Number(String(x).replace(',','.')))?Number(String(x).replace(',','.')):null;
+const sourceTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(x)?x.replace(' ','T')+(/[zZ]|[+-]\d\d:\d\d$/.test(x)?'':'+03:00'):null;
 async function direct(url,options={}){try{return await json(url,options);}catch(e){if(e.name==='AbortError')throw e;throw Error(sourceError);}}
 const match=(a,b)=>!b||String(a).toUpperCase()===String(b).toUpperCase();
 const eta=s=>Number.isFinite(s)&&s>=0&&s<86400?s:-1;
 const row=(line,name,seconds,extra={})=>({line:String(line??''),name:String(name??''),etaSeconds:eta(seconds),eta:eta(seconds)>=0?Math.ceil(seconds/60)+' dk':'Dakika yok',lat:null,lon:null,...extra});
-async function live(city,stop,line,direction,options){
+async function liveDirect(city,stop,line,direction,options){
  if(!/^\d{1,8}$/.test(stop)||city===0&&stop.length!==5||!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{0,32}$/.test(line))throw Error('Geçersiz durak/hat');
  const s={source:'',rows:[],mapRows:[],separateMapRows:false,receivedAt:Date.now(),refreshMillis:city===1?60000:30000,message:''};
  if(city===0){
-  const d=await direct('https://egocptngapi.ego.gov.tr/api/arrivals?stopId='+stop,options);
-  if(!d.success||!Array.isArray(d.arrivals)||d.arrivals.length>200)throw Error('EGO varış yanıtı geçersiz');
-  s.source='EGO Cepte · durak tahmini';s.rows=d.arrivals.filter(r=>r.routeId!=null&&match(r.routeId,line)&&r.remainingMinutes!=null&&Number(r.remainingMinutes)>=0&&Number(r.remainingMinutes)<1440).map(r=>row(r.routeId,'',Number(r.remainingMinutes)*60,{id:String(r.busId??''),signalAgeSeconds:r.signalAgeSeconds??-1}));s.message='EGO kaynak tahmini; araç GPS konumu bu uçta yok.';
+  const params=new URLSearchParams({FNC:line?'Otobus':'Otobusler',VER:'3.1.0',LAN:'tr',DURAK:stop,...(line?{HAT:line}:{})});
+  const [prediction,mobile]=await Promise.allSettled([
+    direct('https://egocptngapi.ego.gov.tr/api/arrivals?stopId='+stop,options),
+    direct('https://egocptsrvand.ego.gov.tr/mblSrv14/service.asp?'+params,options)
+  ]);
+  if(options?.signal?.aborted)throw new DOMException('Aborted','AbortError');
+  const d=prediction.status==='fulfilled'?prediction.value:null,m=mobile.status==='fulfilled'?mobile.value:null;
+  const validPrediction=d?.success===true&&Array.isArray(d.arrivals)&&d.arrivals.length<=200;
+  const validMobile=String(m?.status).toUpperCase()==='TRUE'&&Array.isArray(m.table)&&m.table.length<=500;
+  if(!validPrediction&&!validMobile)throw Error(sourceError);
+  const gps=validMobile?m.table.filter(r=>r.arac_no!=null&&r.arac_no!=='-'&&(!line||[r.hat_no,r.hat_kisa_kod,r.hat_kod].some(x=>match(x,line)))).map(r=>{const seconds=numeric(r.saniye),passed=seconds>=999000||/geçti/i.test(r.sure||'');return row(r.hat_kisa_kod||r.hat_no,r.hat_ad,passed?-1:seconds??-1,{id:String(r.arac_no),lat:numeric(r.lat),lon:numeric(r.lng),sourceTime:sourceTime(r.konum_tarihi),passed,...(passed?{eta:'Geçti'}:{})});}):[];
+  if(validPrediction){s.source='EGO Cepte · durak tahmini';s.separateMapRows=true;s.mapRows=gps.filter(position);s.rows=d.arrivals.filter(r=>r.routeId!=null&&match(r.routeId,line)&&numeric(r.remainingMinutes)!=null&&numeric(r.remainingMinutes)>=0&&numeric(r.remainingMinutes)<1440).map(r=>{const old=gps.find(g=>g.id===String(r.busId??'')&&match(g.line,r.routeId));return row(r.routeId,old?.name||'',numeric(r.remainingMinutes)*60,{id:String(r.busId??''),lat:old?.lat??null,lon:old?.lon??null,sourceTime:old?.sourceTime??null,signalAgeSeconds:r.signalAgeSeconds??-1});});s.message=validMobile?'EGO durak tahmini ve ayrı mobil GPS verisi.':'EGO durak tahmini; mobil GPS erişilemedi.';}
+  else{s.source='EGO Cepte · mobil kaynak';s.rows=gps;s.message='Yeni varış servisi erişilemedi; mobil kaynak sonucu.';}
  }else if(city===2){
   const d=await direct('https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler/'+stop,options);
   if(!Array.isArray(d)||d.length>500)throw Error('İzmir kaynak yanıtı geçersiz');
@@ -32,11 +48,12 @@ async function live(city,stop,line,direction,options){
   const d=await direct('https://otobusum.metkm.win/v1/stop/'+stop+'/arrivals?city=istanbul',options);
   if(!Array.isArray(d)||d.length>500)throw Error('İETT üçüncü taraf yanıtı geçersiz');
   s.source='İETT / Otobüsüm Anlık (üçüncü taraf)';s.rows=d.filter(r=>match(r.line_code,line)&&(!direction||String(r.route_code).includes('_'+direction+'_'))).map(r=>row(r.line_code,r.line_name,r.minutes_left==null?-1:Number(r.minutes_left)*60,{id:String(r.door_no??''),routeCode:r.route_code,lat:r.lat==null?null:Number(r.lat),lon:r.lng==null?null:Number(r.lng),sourceTime:r.last_location_time}));
- }else throw Error(sourceError);
- s.rows.sort((a,b)=>(a.etaSeconds<0?Infinity:a.etaSeconds)-(b.etaSeconds<0?Infinity:b.etaSeconds));s.mapRows=s.rows.filter(position);
+ }else if(city===3){const d=await direct('https://service.kentkart.com/rl1/api/bus/closest?'+new URLSearchParams({busStopId:stop,region:'004',authType:'4'}),options);if(!Array.isArray(d.busList)||d.busList.length>200||d.result&&Number(d.result.code)!==0)throw Error('Kentkart kaynak verisi alınamadı');s.source='Kocaeli / Kentkart';s.rows=d.busList.filter(r=>match(r.displayRouteCode,line)).map(r=>row(r.displayRouteCode,r.headSign||r.displayName,numeric(r.timeDiff)==null?-1:numeric(r.timeDiff)*60,{id:String(r.busId??''),routeCode:r.shapeId,lat:numeric(r.lat),lon:numeric(r.lng)}));}else throw Error('Bu şehirde tarayıcıya açık canlı kaynak yapılandırılmadı.');
+ s.rows.sort((a,b)=>(a.etaSeconds<0?Infinity:a.etaSeconds)-(b.etaSeconds<0?Infinity:b.etaSeconds));if(!s.separateMapRows)s.mapRows=s.rows.filter(position);
  try{s.stop=(await cityData(city)).stops.find(r=>String(r.code)===stop);}catch{}
  return s;
 }
+async function live(city,stop,line,direction,options){if(!/^\d{1,8}$/.test(stop)||city===0&&stop.length!==5||!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{0,32}$/.test(line)||!['','G','D'].includes(direction))throw Error('Geçersiz durak/hat/yön');try{return await liveDirect(city,stop,line,direction,options);}catch(e){if(e.name==='AbortError'||options?.signal?.aborted)throw e;if(!getLiveServer())throw Error(e.message+' '+ 'Ayarlar → Canlı veri sunucusu (isteğe bağlı).');return liveServer(city,stop,line,direction,options);}}
 async function schedule(code){if(!/^[A-Za-z0-9-]{1,16}$/.test(code))throw Error('Geçersiz hat');return asset('schedule/'+code+'.json');}
 async function route(city,code,variant,direction){
  const d=await cityData(city);const candidates=d.routes.filter(r=>String(r.code)===code||String(r.id)===code);

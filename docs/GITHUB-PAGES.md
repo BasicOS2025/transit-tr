@@ -20,3 +20,9 @@ python3 -m http.server 8080 --directory _site
 ```
 
 Open localhost:8080. To test project-relative paths, serve the parent directory and visit /_site/. Browser local storage belongs to the origin; old Vercel favourites do not automatically migrate to github.io.
+
+## Live tracking update / Canlı takip güncellemesi
+
+Pages önce doğrudan EGO yeni durak varışı ve mobil GPS uçlarını paralel dener; bir kaynak hata verirse geçerli diğeri korunur. Kocaeli Kentkart açık veri yolu da denenir; CORS veya erişim yetkisi garanti değildir. İzmir açık veri ve İETT üçüncü taraf yolu korunur. Ayarlar → Canlı veri sunucusu üzerinden isteğe bağlı, kullanıcı tarafından yetkilendirilmiş HTTPS Transit TR hizmeti seçilebilir. Varsayılan kapalıdır; Vercel adresi sabitlenmemiştir. İstemci önce doğrudan kaynakları dener, hata halinde yapılandırılmış sunucuya yalnız şehir/durak/hat/yön yollar. Sunucuda `TRANSIT_PAGES_LIVE=1` ile yalnız `/api/v2/live` için `https://basicos2025.github.io` CORS izni etkinleşir. CORS kimlik doğrulaması değildir; hizmeti yayınlamadan önce sağlayıcı yetkileri, kötüye kullanım koruması ve hız sınırları yapılandırılmalıdır. Bu değişiklik harici sunucu kurmaz veya belediye tarafında CORS ayarı değiştirmez. 
+
+Pages tries the two EGO data endpoints and Kocaeli Kentkart data path directly; valid partial results remain available. Optional user-configured HTTPS Transit TR server fallback is off by default. Enable `TRANSIT_PAGES_LIVE=1` on your authorized server for read-only Pages CORS. CORS is not authentication. No external server is deployed by this change; provider access must be verified.

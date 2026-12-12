@@ -38,3 +38,5 @@ Kaynaklar: KVKK m.4–5, 7, 9–13 ve [Kurum açıklamaları](https://www.kvkk.g
 İlk açılışta gizlilik ve sorumluluk metni birlikte gösterilir. “Okudum, devam et” yalnız bildirimin gösterildiğine ilişkin cihaz/tarayıcı kaydını saklar; açık rıza veya kanuni haklardan feragat anlamına gelmez. Uygulama/site verileri temizlenirse bildirim tekrar görünür. Ayarlar üzerinden metne daha sonra da erişilebilir.
 
 Hava tahmini: Akıllı Yolculuk ekranında hava sorgusunu başlattığında şehir merkezi koordinatı kullanılır. Cihaz konumunu seçtiysen GPS koordinatları yalnız ilk kullanımda onayından sonra doğrudan Open-Meteo servisine gönderilir; Transit TR sunucusu üzerinden geçirilmez. Bu sorguyu başlatmayarak konum paylaşımını önleyebilirsin.
+
+GitHub Pages'te isteğe bağlı canlı veri sunucusu seçilirse, doğrudan kaynak erişimi başarısız olduğunda seçilen sunucuya şehir, durak, hat ve yön sorgusu gönderilir. Bu tercih varsayılan kapalıdır ve tarayıcıda saklanır. Sunucu işletmecisinin kendi gizlilik koşulları geçerlidir. Bu özellik cihazın GPS koordinatlarını sunucuya göndermez.

@@ -13,6 +13,15 @@ async function cached(key,ttl,load){const old=cache.get(key);if(old&&Date.now()-
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
 export async function handleRequest(req,res,{serverless=false}={}){try{
  const u=new URL(req.url,'http://localhost'),q=u.searchParams,p=u.pathname;
+ // Opt-in, exact Pages origin for read-only live endpoint only. No credentials or generic proxy.
+ const pagesOrigin='https://basicos2025.github.io';
+ if(p==='/api/v2/live'&&process.env.TRANSIT_PAGES_LIVE==='1'){
+  res.setHeader('Vary','Origin');
+  if(req.headers.origin===pagesOrigin&&(req.method==='GET'||req.method==='OPTIONS')){
+   res.setHeader('Access-Control-Allow-Origin',pagesOrigin);
+   if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Max-Age':'300'});return res.end();}
+  }
+ }
  if(p.startsWith('/api/')){
   if(!['GET','POST'].includes(req.method))return send(res,405,{message:'Yöntem desteklenmiyor'});
   if(p==='/api/v2/health')return send(res,200,{status:'ok',version:'2.4.0',cities:cities.length,transport:'direct-provider',runtime:serverless?'serverless':'standalone'});

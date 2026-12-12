@@ -305,7 +305,7 @@ Kaynak sonuçları saate ve sefer durumuna göre değişir. Kaynak konum saati v
 
 [Dağıtım iş akışı](https://github.com/BasicOS2025/transit-tr/actions/workflows/github-pages.yml) · [Yerel kurulum ve teknik kapsam / deployment guide](docs/GITHUB-PAGES.md)
 
-GitHub Pages sürümü HTML, CSS ve JavaScript'ten oluşur. Vercel API, Node.js sunucusu, giriş hesabı veya erişim anahtarı gerektirmez. Katalog, yakın durak hesabı ve desteklenen rota hesapları tarayıcıda yürütülür. EGO, İzmir açık veri ve İstanbul üçüncü taraf varış yolu doğrudan sorgulanmayı dener; bu yolların CORS ve erişim izni gerçek tarayıcıda ayrıca doğrulanmalıdır. Kısıtlı kimlik doğrulamalı servisler statik modda çağrılmaz; başarısız sorguya sahte ETA üretilmez.
+GitHub Pages sürümü HTML, CSS ve JavaScript'ten oluşur. Vercel API, Node.js sunucusu, giriş hesabı veya erişim anahtarı gerektirmez. Katalog, yakın durak hesabı ve desteklenen rota hesapları tarayıcıda yürütülür. EGO'nun iki veri yolu, Kocaeli Kentkart, İzmir açık veri ve İstanbul üçüncü taraf varış yolu doğrudan sorgulanmayı dener; bu yolların CORS ve erişim izni gerçek tarayıcıda ayrıca doğrulanmalıdır. Kısıtlı kimlik doğrulamalı servisler doğrudan statik modda çağrılmaz; başarısız sorguya sahte ETA üretilmez. İsteğe bağlı yetkili HTTPS Transit TR sunucusu Ayarlar → Canlı veri sunucusu üzerinden tanımlanabilir (varsayılan kapalı); [sunucu CORS yapılandırması](docs/GITHUB-PAGES.md#live-tracking-update--canlı-takip-güncellemesi).
 
 | Özellik | GitHub Pages v2.4.0 |
 |---|---|
