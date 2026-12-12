@@ -1,0 +1,45 @@
+name: GitHub Pages live provider diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/pages-live-diagnostics.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Probe browser-origin read-only endpoints
+        shell: bash
+        run: |
+          origin='https://basicos2025.github.io'
+          probe() {
+            printf '\n--- %s ---\n' "$1"
+            if curl --silent --show-error --max-time 15 --header "Origin: $origin" --dump-header "$RUNNER_TEMP/provider-headers" --output "$RUNNER_TEMP/provider-body" "$2"; then
+              grep -Ei '^HTTP/|^access-control-allow-origin:|^content-type:' "$RUNNER_TEMP/provider-headers" || true
+              python3 - "$RUNNER_TEMP/provider-headers" "$RUNNER_TEMP/provider-body" "$origin" <<'PY'
+          import sys, json
+          headers=open(sys.argv[1],encoding='latin1').read().splitlines()
+          allowed=[h.split(':',1)[1].strip() for h in headers if h.lower().startswith('access-control-allow-origin:')]
+          print('Browser CORS:', 'allowed' if any(v in ('*',sys.argv[3]) for v in allowed) else 'missing or mismatched')
+          try:
+              data=json.load(open(sys.argv[2],encoding='utf-8-sig'))
+              print('JSON shape:', 'object' if isinstance(data,dict) else 'array' if isinstance(data,list) else 'other')
+              if isinstance(data,dict):
+                  for field in ('arrivals','table','busList'):
+                      if isinstance(data.get(field),list): print(field, 'count:', len(data[field]))
+              elif isinstance(data,list): print('record count:',len(data))
+          except Exception: print('Response was not JSON')
+          PY
+            else
+              echo 'Network request failed'
+            fi
+          }
+          probe 'EGO arrivals' 'https://egocptngapi.ego.gov.tr/api/arrivals?stopId=12167'
+          probe 'EGO mobile' 'https://egocptsrvand.ego.gov.tr/mblSrv14/service.asp?FNC=Otobusler&VER=3.1.0&LAN=tr&DURAK=12167'
+          probe 'Izmir open data' 'https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler/21050'
+          probe 'IETT third-party' 'https://otobusum.metkm.win/v1/stop/205471/arrivals?city=istanbul'
+          probe 'Kocaeli Kentkart' 'https://service.kentkart.com/rl1/api/bus/closest?busStopId=80163&region=004&authType=4'
