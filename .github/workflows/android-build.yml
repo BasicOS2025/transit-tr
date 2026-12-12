@@ -61,12 +61,13 @@ jobs:
       - name: Check suspected vehicle bunching without false positives
         run: |
           mkdir -p "$RUNNER_TEMP/bunching-test"
-          javac -d "$RUNNER_TEMP/bunching-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/BusBunching.java tests/java/BusBunchingTest.java
+          javac -d "$RUNNER_TEMP/bunching-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyWarnings.java android-legacy/src/org/transittr/LiveTrackingAssistant.java android-legacy/src/org/transittr/BusBunching.java android-legacy/src/org/transittr/LineReliability.java tests/java/BusBunchingTest.java tests/java/LineReliabilityTest.java
           java -cp "$RUNNER_TEMP/bunching-test" org.transittr.BusBunchingTest
+          java -cp "$RUNNER_TEMP/bunching-test" org.transittr.LineReliabilityTest
       - name: Verify manual fare scenario (not official tariff)
         run: |
           mkdir -p "$RUNNER_TEMP/fare-test"
-          javac -d "$RUNNER_TEMP/fare-test" android-legacy/src/org/transittr/FareEstimate.java tests/java/FareEstimateTest.java
+          javac -d "$RUNNER_TEMP/fare-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/FareEstimate.java tests/java/FareEstimateTest.java
           java -cp "$RUNNER_TEMP/fare-test" org.transittr.FareEstimateTest
       - name: Verify low battery polling
         run: |
