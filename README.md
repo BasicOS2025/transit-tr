@@ -45,6 +45,7 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 - Araç birikme, ETA tutarlılığı ve olası güzergâh sapması uyarıları.
 - İsteğe bağlı, yalnız açık aktif navigasyon ekranında yerel öğrenme.
 - Türkçe ve İngilizce teknik geliştirici belgeleri.
+- Android ulaşım sorguları yerel sağlayıcı bağdaştırıcılarıyla doğrudan kaynak servisine gider; sabit Vercel ulaşım API bağımlılığı yoktur. İETT durak/güzergâh üçüncü taraf kaynağı ayrıca belgelenmiştir. [API referansı](docs/CITY-API-TR.md).
 
 İmzalı derleme ile genel Release ayrı işlemlerdir. Bu kaynak sürümü henüz genel Release olarak yayımlanmadı.
 

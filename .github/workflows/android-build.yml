@@ -6,6 +6,8 @@ on:
     paths:
       - "android-legacy/**"
       - "tests/java/**"
+      - "tests/android_direct_sources_test.py"
+      - "android-tv/**"
       - "android-modern/**"
       - "android-wear/**"
       - "tools/build_android.py"
@@ -38,6 +40,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Check Android direct operator routing without hardcoded Vercel proxy
+        run: python3 tests/android_direct_sources_test.py
       - name: Check offline route planning
         run: |
           mkdir -p "$RUNNER_TEMP/planner-test"
