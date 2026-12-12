@@ -9,7 +9,7 @@ if(out===resolve('.')||out===resolve('web')||out===resolve('web-service'))throw 
 mkdirSync(out,{recursive:true});
 const dir=join(out,'pages-data');mkdirSync(dir,{recursive:true});
 const write=(name,value)=>writeFileSync(join(dir,name),JSON.stringify(value));
-const ui=['index.html','style.css','live-app.js','map.js','smart-tools.js','journey.js','journey-core.js','places.js','first-run.js','offline-bootstrap.js','pages-mode.js','pages-api.js','manifest.webmanifest','privacy.txt','terms.txt','icon-192.png','icon-512.png','icons','fonts'];
+const ui=['index.html','style.css','live-app.js','map.js','smart-tools.js','journey.js','journey-core.js','places.js','first-run.js','offline-bootstrap.js','pages-mode.js','pages-api.js','manifest.webmanifest','privacy.txt','terms.txt','favicon.webp','icon-192.png','icon-512.png','icons','fonts'];
 for(const name of ui)cpSync(join('web',name),join(out,name),{recursive:true});
 const clean=(row,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
 const list=cities.filter(c=>c.status!=='unavailable').map(c=>clean(c,['id','name','lat','lon','provider','status','routeCount','stopCount']));

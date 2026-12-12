@@ -30,6 +30,9 @@ jobs:
       - name: Verify static site and secret exclusion
         run: |
           test -f _site/index.html
+          test -f _site/favicon.webp
+          cmp docs/logo.webp _site/favicon.webp
+          grep -q 'href="./favicon.webp"' _site/index.html
           test -f _site/pages-data/cities.json
           test -f _site/pages-data/catalog-0.gz
           test -f _site/sw-v140.js
