@@ -57,7 +57,7 @@ GitHub Pages Web/PWA: [v2.4.0 web uygulaması](https://basicos2025.github.io/tra
 
 İmzalı derleme ile genel Release ayrı işlemlerdir. Bu kaynak sürümü henüz genel Release olarak yayımlanmadı.
 
-**Web/PWA v2.4.0:** Ana web adresi artık GitHub Pages. Statik istemci, mevcut yerel katalog paketlerini kullanır; desteklenen canlı veri yollarına tarayıcıdan doğrudan bağlanmayı dener. Vercel veya başka bir sunucu zorunlu değildir. Kimlik doğrulaması gerektiren servisler ve CORS engelli kaynaklar Pages modunda kullanılamayabilir. Ayrı Node.js servisi, tam sunucu tabanlı bağdaştırıcılar için kaynakta korunmuştur.
+**Web/PWA v2.4.0:** Ana web adresi artık GitHub Pages. Statik istemci, mevcut yerel katalog paketlerini kullanır; desteklenen canlı veri yollarına tarayıcıdan doğrudan bağlanmayı dener. Katalog ve arayüz GitHub Pages'te çalışır; canlı sorgular varsayılan Transit TR veri sunucusuna gider ve sunucu başarısızsa doğrudan erişilebilir kaynak denenir. Kimlik doğrulaması gerektiren servisler ve CORS engelli kaynaklar Pages modunda kullanılamayabilir. Ayrı Node.js servisi, tam sunucu tabanlı bağdaştırıcılar için kaynakta korunmuştur.
 
 ## v2.3.0 
 
@@ -305,7 +305,7 @@ Kaynak sonuçları saate ve sefer durumuna göre değişir. Kaynak konum saati v
 
 [Dağıtım iş akışı](https://github.com/BasicOS2025/transit-tr/actions/workflows/github-pages.yml) · [Yerel kurulum ve teknik kapsam / deployment guide](docs/GITHUB-PAGES.md)
 
-GitHub Pages sürümü HTML, CSS ve JavaScript'ten oluşur. Vercel API, Node.js sunucusu, giriş hesabı veya erişim anahtarı gerektirmez. Katalog, yakın durak hesabı ve desteklenen rota hesapları tarayıcıda yürütülür. EGO'nun iki veri yolu, Kocaeli Kentkart, İzmir açık veri ve İstanbul üçüncü taraf varış yolu doğrudan sorgulanmayı dener; bu yolların CORS ve erişim izni gerçek tarayıcıda ayrıca doğrulanmalıdır. Kısıtlı kimlik doğrulamalı servisler doğrudan statik modda çağrılmaz; başarısız sorguya sahte ETA üretilmez. İsteğe bağlı yetkili HTTPS Transit TR sunucusu Ayarlar → Canlı veri sunucusu üzerinden tanımlanabilir (varsayılan kapalı); [sunucu CORS yapılandırması](docs/GITHUB-PAGES.md#live-tracking-update--canlı-takip-güncellemesi).
+GitHub Pages sürümü HTML, CSS ve JavaScript'ten oluşur. Statik arayüz, katalog ve rota hesabı için Node.js sunucusu gerekmez; canlı takip varsayılan olarak Transit TR'nin Vercel veri hizmetine bağlanır. Katalog, yakın durak hesabı ve desteklenen rota hesapları tarayıcıda yürütülür. EGO'nun iki veri yolu, Kocaeli Kentkart, İzmir açık veri ve İstanbul üçüncü taraf varış yolu doğrudan sorgulanmayı dener; bu yolların CORS ve erişim izni gerçek tarayıcıda ayrıca doğrulanmalıdır. Kısıtlı kimlik doğrulamalı servisler doğrudan statik modda çağrılmaz; başarısız sorguya sahte ETA üretilmez. Varsayılan canlı sunucu Ayarlar → Canlı veri sunucusu üzerinden değiştirilebilir veya kapatılabilir; [sunucu CORS yapılandırması](docs/GITHUB-PAGES.md#live-tracking-update--canlı-takip-güncellemesi).
 
 | Özellik | GitHub Pages v2.4.0 |
 |---|---|

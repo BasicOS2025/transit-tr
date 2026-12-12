@@ -39,4 +39,4 @@ Kaynaklar: KVKK m.4–5, 7, 9–13 ve [Kurum açıklamaları](https://www.kvkk.g
 
 Hava tahmini: Akıllı Yolculuk ekranında hava sorgusunu başlattığında şehir merkezi koordinatı kullanılır. Cihaz konumunu seçtiysen GPS koordinatları yalnız ilk kullanımda onayından sonra doğrudan Open-Meteo servisine gönderilir; Transit TR sunucusu üzerinden geçirilmez. Bu sorguyu başlatmayarak konum paylaşımını önleyebilirsin.
 
-GitHub Pages'te isteğe bağlı canlı veri sunucusu seçilirse, doğrudan kaynak erişimi başarısız olduğunda seçilen sunucuya şehir, durak, hat ve yön sorgusu gönderilir. Bu tercih varsayılan kapalıdır ve tarayıcıda saklanır. Sunucu işletmecisinin kendi gizlilik koşulları geçerlidir. Bu özellik cihazın GPS koordinatlarını sunucuya göndermez.
+GitHub Pages'te isteğe bağlı canlı veri sunucusu seçilirse, canlı sorguda seçilen sunucuya şehir, durak, hat ve yön sorgusu gönderilir. Varsayılan canlı veri sunucusu Transit TR'nin Vercel hizmetidir; kullanıcı tercihiyle değiştirilebilir veya kapatılabilir. Bu tercih tarayıcıda saklanır. Sunucu işletmecisinin kendi gizlilik koşulları geçerlidir. Bu özellik cihazın GPS koordinatlarını sunucuya göndermez.

@@ -8,6 +8,8 @@ import {catalogPage,nearby,route,rail,schedule,syncJob,startSync,plannedDepartur
 const WEB=path.resolve(fileURLToPath(new URL('../web/',import.meta.url)));
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ttf':'font/ttf','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const cache=new Map(),pending=new Map();let active=0;
+// Best-effort instance-local limit; edge-level quotas should also be configured.
+const pageLimits=new Map();function allowPageRequest(req){const now=Date.now(),ip=String(req.headers['x-real-ip']||req.socket?.remoteAddress||'unknown').slice(0,128);for(const [k,v] of pageLimits)if(now-v.start>=60000)pageLimits.delete(k);let v=pageLimits.get(ip);if(!v){if(pageLimits.size>=2048)return false;v={start:now,count:0};pageLimits.set(ip,v);}return ++v.count<=30;}
 const expireCache=setInterval(()=>{for(const [key,entry] of cache)if(entry.expires<=Date.now())cache.delete(key);},60000);expireCache.unref();
 async function cached(key,ttl,load){const old=cache.get(key);if(old&&Date.now()-old.at<ttl)return old.value;if(pending.has(key))return pending.get(key);if(active>=8)throw Object.assign(Error('Servis meşgul; biraz sonra yeniden dene.'),{status:429});active++;const promise=load().then(value=>{cache.set(key,{value,at:Date.now(),expires:Date.now()+ttl});while(cache.size>64)cache.delete(cache.keys().next().value);return value;}).finally(()=>{active--;pending.delete(key);});pending.set(key,promise);return promise;}
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));};
@@ -20,6 +22,7 @@ export async function handleRequest(req,res,{serverless=false}={}){try{
   if(req.headers.origin===pagesOrigin&&(req.method==='GET'||req.method==='OPTIONS')){
    res.setHeader('Access-Control-Allow-Origin',pagesOrigin);
    if(req.method==='OPTIONS'){res.writeHead(204,{'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Max-Age':'300'});return res.end();}
+   if(!allowPageRequest(req)){res.setHeader('Retry-After','60');return send(res,429,{message:'Sorgu sınırı; 60 saniye sonra tekrar dene.'});}
   }
  }
  if(p.startsWith('/api/')){
