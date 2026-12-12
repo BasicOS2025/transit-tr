@@ -1,6 +1,6 @@
 # Transit TR — Geliştirici el kitabı
 
-**Kaynak:** `f315bb7c030df28d02d3bba704c4ae32b3b8349f` · **Android:** 2.3.0 (28) · **Belge tarihi:** 12 Aralık 2026
+**Kaynak:** `f315bb7c030df28d02d3bba704c4ae32b3b8349f` · **Android:** 2.3.0 (28) at reference revision / referans sürümde; 2.4.0 (29) current / güncel · **Belge tarihi:** 12 Aralık 2026
 
 [English](DEVELOPER-EN.md) · [Kaynak kodu dizini](DEVELOPER-SOURCE-INDEX.md) · [Belgeler](DEVELOPER.md)
 
@@ -72,9 +72,9 @@ ANDROID_VARIANT=modern python3 tools/build_android.py
 Varyantı `legacy`, `android12plus`, `wear` veya `tv` olarak değiştirerek ilgili hedefi derleyin. Script ortak kaynakları ECJ ile derler, modern/özel kaynakları ekler, program.jar oluşturur, R8 ile DEX üretir, kaynakları aapt ile paketler, zipalign uygular, apksigner ile imzalar ve doğrular. Geçici çalışma dizini `build/android-*`, çıktı `dist/` altındadır. `ANDROID_TESTS=1` test uygulamasını derler. `tools/android-r8.pro` reflection ve manifest giriş noktalarının korunmasında önemlidir; isim değişikliği veya yeni servis ekledikten sonra R8 çıktısını ve manifesti doğrulayın.
 
 ```sh
-"$BUILD_TOOLS/aapt" dump badging dist/transit-tr-v2.3.0-modern.apk
-"$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/transit-tr-v2.3.0-modern.apk
-adb install -r dist/transit-tr-v2.3.0-modern.apk
+"$BUILD_TOOLS/aapt" dump badging dist/transit-tr-v2.4.0-modern.apk
+"$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/transit-tr-v2.4.0-modern.apk
+adb install -r dist/transit-tr-v2.4.0-modern.apk
 adb shell dumpsys package org.transittr
 adb logcat -d -s AndroidRuntime
 adb shell dumpsys meminfo org.transittr

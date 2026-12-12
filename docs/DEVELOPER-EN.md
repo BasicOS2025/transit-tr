@@ -1,6 +1,6 @@
 # Transit TR — Developer handbook
 
-**Source:** `f315bb7c030df28d02d3bba704c4ae32b3b8349f` · **Android:** 2.3.0 (28) · **Document date:** 12 December 2026
+**Source:** `f315bb7c030df28d02d3bba704c4ae32b3b8349f` · **Android:** 2.3.0 (28) at reference revision / referans sürümde; 2.4.0 (29) current / güncel · **Document date:** 12 December 2026
 
 [Türkçe](DEVELOPER-TR.md) · [Source index](DEVELOPER-SOURCE-INDEX.md) · [Documentation](DEVELOPER.md)
 
@@ -70,9 +70,9 @@ ANDROID_VARIANT=modern python3 tools/build_android.py
 Set ANDROID_VARIANT to legacy, android12plus, wear or tv for other targets. The script compiles shared and platform-specific code, assembles program.jar, runs R8 to produce DEX, packages resources/assets with aapt, aligns, signs and verifies. Work directories are `build/android-*`; packages are under `dist/`. ANDROID_TESTS=1 selects the test application. Review `tools/android-r8.pro` when introducing reflected classes or manifest components.
 
 ```sh
-"$BUILD_TOOLS/aapt" dump badging dist/transit-tr-v2.3.0-modern.apk
-"$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/transit-tr-v2.3.0-modern.apk
-adb install -r dist/transit-tr-v2.3.0-modern.apk
+"$BUILD_TOOLS/aapt" dump badging dist/transit-tr-v2.4.0-modern.apk
+"$BUILD_TOOLS/apksigner" verify --verbose --print-certs dist/transit-tr-v2.4.0-modern.apk
+adb install -r dist/transit-tr-v2.4.0-modern.apk
 adb shell dumpsys package org.transittr
 adb logcat -d -s AndroidRuntime
 adb shell dumpsys meminfo org.transittr

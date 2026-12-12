@@ -1,4 +1,4 @@
-name: Transit TR v2.2.0 source safety tests
+name: Transit TR v2.4.0 source safety tests
 
 on:
   push:

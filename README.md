@@ -36,6 +36,18 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 </p>
 
 
+## v2.4.0 — Geliştirme sürümü
+
+**VersionName:** `2.4.0` · **VersionCode:** `29` · Android telefon ve Wear OS kaynakları.
+
+- Çevrimdışı kırmızı tabela OCR, kişisel ücret ve abonman tahminleri.
+- İsteğe bağlı gerçek yaya güzergâhı, ekran kapalı navigasyon ve kilit ekranı özeti.
+- Araç birikme, ETA tutarlılığı ve olası güzergâh sapması uyarıları.
+- İsteğe bağlı, yalnız açık aktif navigasyon ekranında yerel öğrenme.
+- Türkçe ve İngilizce teknik geliştirici belgeleri.
+
+İmzalı derleme ile genel Release ayrı işlemlerdir. Bu kaynak sürümü henüz genel Release olarak yayımlanmadı.
+
 ## v2.3.0 
 
 **VersionName:** `2.3.0` · **VersionCode:** `28` · **Kaynak:** [GitHub main](https://github.com/BasicOS2025/transit-tr/tree/main)
