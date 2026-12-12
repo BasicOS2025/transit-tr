@@ -44,6 +44,8 @@ manifest=work/'AndroidManifest.xml';text=(source/'AndroidManifest.xml').read_tex
 if wear:text=(root/'android-wear/AndroidManifest.xml').read_text(encoding='utf-8')
 elif tv:text=(root/'android-tv/AndroidManifest.xml').read_text(encoding='utf-8')
 elif modern:text=text.replace('android:icon="@drawable/icon"','android:icon="@drawable/icon" android:roundIcon="@drawable/icon"').replace('android:minSdkVersion="8"','android:minSdkVersion="23"').replace('android:targetSdkVersion="8"','android:targetSdkVersion="28"').replace('</application>','<service android:name=".WidgetJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/><service android:name=".ApproachJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/></application>')
+if modern and not tv and not wear:
+ text=text.replace('</application>','<service android:name=".JourneyForeground" android:exported="false" android:foregroundServiceType="location"/></application>').replace('<application ','<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/><uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/><application ',1)
 if android12plus:
  text=text.replace('android:minSdkVersion="23"','android:minSdkVersion="31"').replace('</application>','<meta-data android:name="org.transittr.ANDROID12PLUS" android:value="true"/></application>')
 manifest.write_text(text,encoding='utf-8')

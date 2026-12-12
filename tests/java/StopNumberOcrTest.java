@@ -23,7 +23,7 @@ public final class StopNumberOcrTest {
   if(!number.equals(result))throw new AssertionError("Expected "+number+" got "+result+" invert="+invert);
  }
  public static void main(String[] args){
-  check("10940",false);check("224672",false);check("10940",true);
+  check("10940",false);check("27",false);check("7",true);check("224672",false);check("10940",true);
   int[] loose=render("10940",false);
   if(!"10940".equals(StopNumberOcr.scan(loose,20+5*27,80,0)))throw new AssertionError("Unknown city should accept five digits");
   int[] six=render("224672",true);

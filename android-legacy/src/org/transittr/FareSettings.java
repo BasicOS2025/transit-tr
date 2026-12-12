@@ -20,7 +20,7 @@ public final class FareSettings {
   return FareEstimate.charges(city,p,base,transfer,prefs(c).getInt("fare-window-"+city,75),prefs(c).getInt("fare-limit-"+city,2));
  }
  public static long total(Context c,int city,JourneyPlanner.Plan p){return FareEstimate.total(charges(c,city,p));}
- public static String summary(Context c,int city,JourneyPlanner.Plan p){long[] a=charges(c,city,p);if(a==null)return "Ücret bilinmiyor";StringBuilder s=new StringBuilder("Tahmini ücret: "+FareEstimate.format(FareEstimate.total(a))+" ("+(prefs(c).getBoolean("fare-student-"+city,false)?"öğrenci":"tam")+")");for(int i=0;i<a.length;i++)s.append("\n").append(p.legs.get(i).code).append(": ").append(FareEstimate.format(a[i]));return s.toString();}
+ public static String summary(Context c,int city,JourneyPlanner.Plan p){long[] a=charges(c,city,p);if(a==null)return "Ücret bilinmiyor";StringBuilder s=new StringBuilder("Tahmini ücret: "+FareEstimate.format(FareEstimate.total(a))+" ("+(prefs(c).getBoolean("fare-student-"+city,false)?"öğrenci":"tam")+")");for(int i=0;i<a.length;i++)s.append("\n").append(p.legs.get(i).code).append(": ").append(FareEstimate.format(a[i]));String pass=PassBudget.summary(c,city,a.length,FareEstimate.total(a));if(pass.length()>0)s.append("\n").append(pass);return s.toString();}
  public static void show(final Activity a,final int city){
   final SharedPreferences p=prefs(a);LinearLayout box=new LinearLayout(a);box.setOrientation(1);
   ScrollView scroll=new ScrollView(a);scroll.addView(box);final CheckBox student=new CheckBox(a);student.setText("Öğrenci tarifesiyle hesapla");student.setChecked(p.getBoolean("fare-student-"+city,false));box.addView(student);

@@ -40,7 +40,7 @@ final class StopNumberOcr {
      for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++){if(dx==0&&dy==0)continue;int xx=px+dx,yy=py+dy;if(xx<0||xx>=width||yy<0||yy>=height)continue;int n=yy*width+xx;if(dark[n]&&!seen[n]){seen[n]=true;queue[tail++]=n;}}
     }
     int cw=xmax-xmin+1,ch=ymax-ymin+1;
-    if(ch<12||ch>height*3/4||cw<2||cw>ch*1.3||cw<ch*0.12||tail<ch*2/3)continue;
+    if(ch<12||ch>height*9/10||cw<2||cw>ch*1.3||cw<ch*0.12||tail<ch*2/3)continue;
     Glyph g=new Glyph(xmin,ymin,cw,ch);g.error=Double.POSITIVE_INFINITY;
     for(int d=0;d<10;d++){
      String[] f=FONT[d];int left=5,right=-1,top=7,bottom=-1;
