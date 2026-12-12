@@ -352,7 +352,7 @@ public class TransitActivity extends Activity {
  }
  private static Bitmap stopImage(java.io.File file,Intent data)throws Exception{
   Bitmap image=null;
-  if(file.isFile()&&file.length()>200&&file.length()<12000000){
+  if(file.isFile()&&file.length()>200){
    BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;BitmapFactory.decodeFile(file.getAbsolutePath(),options);
    if(options.outWidth>0&&options.outHeight>0){
     int sample=1;while(Math.max(options.outWidth,options.outHeight)/sample>1200)sample*=2;
@@ -368,13 +368,14 @@ public class TransitActivity extends Activity {
   if(image==null){Bundle extra=data==null?null:data.getExtras();Object small=extra==null?null:extra.get("data");if(small instanceof Bitmap)image=(Bitmap)small;}
   return image;
  }
- private static String cameraRegion(Bitmap bitmap,int l,int t,int r,int b,int digits){
+ private static String cameraRegion(Bitmap bitmap,int l,int t,int r,int b,int digits,boolean redOnly){
   if(l<0||t<0||r>bitmap.getWidth()||b>bitmap.getHeight()||r-l<40||b-t<20)return null;
   Bitmap region=Bitmap.createBitmap(bitmap,l,t,r-l,b-t),scan=region;
   try{
    int w=region.getWidth(),h=region.getHeight();
    if(w>480||h>480){double scale=Math.min(480.0/w,480.0/h);scan=Bitmap.createScaledBitmap(region,Math.max(40,(int)(w*scale)),Math.max(20,(int)(h*scale)),true);}
    int[] pixels=new int[scan.getWidth()*scan.getHeight()];scan.getPixels(pixels,0,scan.getWidth(),0,0,scan.getWidth(),scan.getHeight());
+   if(redOnly)return RedStopDigits.scan(pixels,scan.getWidth(),scan.getHeight(),digits);
    String code=StopNumberOcr.scan(pixels,scan.getWidth(),scan.getHeight(),digits);
    if(code==null&&digits==0)for(int n=3;n>=1&&code==null;n--)code=StopNumberOcr.scan(pixels,scan.getWidth(),scan.getHeight(),n);
    return code;
@@ -390,8 +391,14 @@ public class TransitActivity extends Activity {
    {0,h/5,w/2,h*4/5},{w/2,h/5,w,h*4/5},
    {w/5,h/3,w*4/5,h*2/3}
   };
+  // Red municipal signs have a colored rim and ordinary printed digits, not seven-segment glyphs.
+  // Require agreement inside the adaptive red recognizer; no need for overlapping crop votes.
+  HashSet<String> red=new HashSet<String>();
+  for(int index=0;index<3;index++){int[] r=windows[index==2?6:index];String code=cameraRegion(photo,r[0],r[1],r[2],r[3],digits,true);if(code!=null)red.add(code);}
+  if(red.size()==1)return red.iterator().next();
+  if(red.size()>1)return null;
   for(int[] r:windows){
-   String code=cameraRegion(photo,r[0],r[1],r[2],r[3],digits);
+   String code=cameraRegion(photo,r[0],r[1],r[2],r[3],digits,false);
    if(code!=null&&code.matches(city==0?"[0-9]{5}":"[0-9]{1,6}"))votes.put(code,Integer.valueOf((votes.containsKey(code)?votes.get(code).intValue():0)+1));
   }
   int best=0;String choice=null;boolean tied=false;

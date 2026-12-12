@@ -22,7 +22,15 @@ public final class StopNumberOcrTest {
   int w=20+number.length()*27;String result=StopNumberOcr.scan(render(number,invert),w,80,number.length());
   if(!number.equals(result))throw new AssertionError("Expected "+number+" got "+result+" invert="+invert);
  }
- public static void main(String[] args){
+ private static void redSign(){
+  int w=400,h=260;int[] p=new int[w*h];java.util.Arrays.fill(p,0xffe6b16e);
+  // Colored oval rim is a distraction, not a digit.
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){double q=Math.pow((x-200)/190.0,2)+Math.pow((y-130)/120.0,2);if(q>.88&&q<1.05)p[y*w+x]=0xffaa3032;}
+  String code="12167";for(int i=0;i<code.length();i++){int d=code.charAt(i)-'0';for(int y=0;y<16;y++)for(int x=0;x<12;x++)if((RedStopDigits.glyphRow(d,y)&(1<<(11-x)))!=0)for(int yy=0;yy<4;yy++)for(int xx=0;xx<3;xx++)p[(97+y*4+yy)*w+81+i*48+x*3+xx]=0xffb03237;}
+  String found=RedStopDigits.scan(p,w,h,5);if(!code.equals(found))throw new AssertionError("Red EGO-style sign: "+found);
+  if(RedStopDigits.scan(p,w,h,4)!=null)throw new AssertionError("Never truncate red stop number");
+ }
+ public static void main(String[] args){redSign();
   check("10940",false);check("27",false);check("7",true);check("224672",false);check("10940",true);
   int[] loose=render("10940",false);
   if(!"10940".equals(StopNumberOcr.scan(loose,20+5*27,80,0)))throw new AssertionError("Unknown city should accept five digits");
