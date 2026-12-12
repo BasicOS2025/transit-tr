@@ -1,6 +1,8 @@
 # Transit TR
 
-**Developer documentation / Geliştirici belgeleri:** [Index](docs/DEVELOPER.md) · [Türkçe](docs/DEVELOPER-TR.md) · [English](docs/DEVELOPER-EN.md) · [Source index](docs/DEVELOPER-SOURCE-INDEX.md)
+**Developer documentation / Geliştirici belgeleri:** [Index](docs/DEVELOPER.md) · [Türkçe](docs/DEVELOPER-TR.md) · [English](docs/DEVELOPER-EN.md) · [Source index](docs/DEVELOPER-SOURCE-INDEX.md) · [Şehir API'leri (TR)](docs/CITY-API-TR.md) · [City APIs (EN)](docs/CITY-API-EN.md) · [GitHub Pages](docs/GITHUB-PAGES.md)
+
+**[Web / PWA — GitHub Pages](https://basicos2025.github.io/transit-tr/)** · [Dağıtım / deployment](https://github.com/BasicOS2025/transit-tr/actions/workflows/github-pages.yml)
 
 Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulaması. Web/PWA, iOS, Windows, Wear OS ve Android TV sürümleri de bulunur.
 <p align="center">
@@ -21,8 +23,8 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
   <a href="https://github.com/BasicOS2025/transit-tr/releases/tag/v2.2.0">
     <img src="https://img.shields.io/badge/Android-2.2%2B-3DDC84?logo=android" alt="Android">
   </a>
-  <a href="https://transit-tr.vercel.app">
-    <img src="https://img.shields.io/badge/Web%20%2F%20PWA-Transit%20TR-blue?logo=vercel" alt="Web">
+  <a href="https://basicos2025.github.io/transit-tr/">
+    <img src="https://img.shields.io/badge/Web%20%2F%20PWA-GitHub%20Pages-blue?logo=github" alt="Web / GitHub Pages">
   </a>
 </p>
 
@@ -38,7 +40,7 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 
 ## v2.4.0 — Geliştirme sürümü
 
-GitHub Pages Web/PWA: [statik sürüm](https://basicos2025.github.io/transit-tr/) (Pages dağıtımı etkin olmalıdır). [Dağıtım ve kapsam](docs/GITHUB-PAGES.md).
+GitHub Pages Web/PWA: [v2.4.0 web uygulaması](https://basicos2025.github.io/transit-tr/). [12 Aralık 2026 dağıtımı](https://github.com/BasicOS2025/transit-tr/actions/runs/49019371321) başarılı. 39 şehir/işletme kaydı yayımlanan pakete dahil edildi; Kocaeli ve Antalya katalogları kısmi. Canlı sağlayıcı erişimi ve tüm tarayıcı işlevleri ayrıca doğrulanmalıdır. [Dağıtım ve kapsam](docs/GITHUB-PAGES.md).
 
 **VersionName:** `2.4.0` · **VersionCode:** `29` · Android telefon ve Wear OS kaynakları.
 
@@ -51,7 +53,7 @@ GitHub Pages Web/PWA: [statik sürüm](https://basicos2025.github.io/transit-tr/
 
 İmzalı derleme ile genel Release ayrı işlemlerdir. Bu kaynak sürümü henüz genel Release olarak yayımlanmadı.
 
-Web/PWA v2.4.0 aynı origin API fonksiyonunda mevcut belediye/işletmeci bağdaştırıcılarını doğrudan çalıştırır; ayrı Vercel upstream bağımlılığı kaldırılmıştır. Tarayıcıya erişim anahtarı verilmez. Sunucusuz toplu tarife eşitlemesi desteklenmez.
+**Web/PWA v2.4.0:** Ana web adresi artık GitHub Pages. Statik istemci, mevcut yerel katalog paketlerini kullanır; desteklenen canlı veri yollarına tarayıcıdan doğrudan bağlanmayı dener. Vercel veya başka bir sunucu zorunlu değildir. Kimlik doğrulaması gerektiren servisler ve CORS engelli kaynaklar Pages modunda kullanılamayabilir. Ayrı Node.js servisi, tam sunucu tabanlı bağdaştırıcılar için kaynakta korunmuştur.
 
 ## v2.3.0 
 
@@ -140,7 +142,7 @@ Rota planlama mevcut sıralı hat-durak ilişkilerine bağlıdır. Yürüme çiz
 | Android 2.2+ (API 8) | 1.9.0 | [Legacy APK — 5,57 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-legacy.apk) |
 | Android 6+ (API 23) | 1.9.0 | [Modern APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-modern.apk) |
 | Android 12+ (API 31) | 1.9.0 | [Android 12+ APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-android12plus.apk) |
-| Web / PWA | 1.8.0 kaynak kodu | [Web uygulaması](https://transit-tr.vercel.app) · [API](#transit-tr-rest-api-v2) |
+| Web / PWA | 2.4.0 | [GitHub Pages](https://basicos2025.github.io/transit-tr/) · [API ve veri yolları](#transit-tr-api-ve-veri-yolları) |
 | Android TV | 1.7.0 | [TV APK](https://github.com/BasicOS2025/transit-tr/releases/download/v1.7.0/Transit-TR-v1.7.0-android-tv.apk) |
 | Wear OS (API 23+) | 1.9.0 | [Wear OS APK — 5,61 MB](https://github.com/BasicOS2025/transit-tr/releases/download/v1.9.0/transit-tr-v1.9.0-wear.apk) |
 | iOS | 1.1 beta | [İmzasız IPA](https://github.com/BasicOS2025/transit-tr/releases/tag/v1.1-ios) |
@@ -293,74 +295,123 @@ Yukarıdaki [İndir](#indir) tablosundan cihazınıza uygun paketi seçin.
 
 Kaynak sonuçları saate ve sefer durumuna göre değişir. Kaynak konum saati varsa ayrıca gösterilir; veri alınma saati GPS ölçüm saati yerine yazılmaz. Eski veya yenilenemeyen sonuçlar belirtilir. Android harita takibi arka planda durur; widget için sistemin izin verdiği kısa yenileme işleri çalışabilir.
 
-## Ayrı web sürümü
-Vercel: https://transit-tr.vercel.app
-Web servisi Android araç zincirinden bağımsızdır. Node.js 22+ ile, `web-service` klasöründe:
+## Web / PWA — GitHub Pages
+
+**Ana adres / Primary web app:** [basicos2025.github.io/transit-tr](https://basicos2025.github.io/transit-tr/)
+
+[Dağıtım iş akışı](https://github.com/BasicOS2025/transit-tr/actions/workflows/github-pages.yml) · [Yerel kurulum ve teknik kapsam / deployment guide](docs/GITHUB-PAGES.md)
+
+GitHub Pages sürümü HTML, CSS ve JavaScript'ten oluşur. Vercel API, Node.js sunucusu, giriş hesabı veya erişim anahtarı gerektirmez. Katalog, yakın durak hesabı ve desteklenen rota hesapları tarayıcıda yürütülür. EGO, İzmir açık veri ve İstanbul üçüncü taraf varış yolu doğrudan sorgulanmayı dener; bu yolların CORS ve erişim izni gerçek tarayıcıda ayrıca doğrulanmalıdır. Kısıtlı kimlik doğrulamalı servisler statik modda çağrılmaz; başarısız sorguya sahte ETA üretilmez.
+
+| Özellik | GitHub Pages v2.4.0 |
+|---|---|
+| Şehir/işletme seçimi | 39 kayıt; kapsam şehir bazında değişir |
+| Hat ve durak kataloğu | Paketlenmiş veri; Kocaeli ve Antalya kısmi |
+| Yakın duraklar | Yerel koordinat hesabı, 2 km |
+| Güzergâh ve navigasyon | Mevcut sıralı durak/şekil verileriyle; şematik bağlantılar belirtilir |
+| Sefer saatleri | Paketlenmiş tarifeler, canlı ETA değil |
+| Metro | İstasyon ağı ve navigasyon süre modeli; hareketli tren tahmini gösterilmez |
+| Canlı varış | Kaynak erişimi ve CORS desteğine bağlı |
+| PWA / favoriler | Service worker, yerel kayıtlar ve seçilen şehir için doğrulanmış katalog paketi |
+| Toplu tarife eşitleme | Statik barındırmada yok |
+
+Favoriler tarayıcının siteye ait depolamasında kalır; eski Vercel adresindeki favoriler GitHub Pages'e otomatik taşınmaz. Harita karoları ve dış servisler internet gerektirebilir.
+
+### Yerel çalıştırma
+
+Node.js 22+ ile depo kökünden statik sürümü üretin:
 
 ```sh
-node server.mjs
+node tools/build_pages.mjs _site
+python3 -m http.server 8080 --directory _site
 ```
 
-http://127.0.0.1:8080 adresini açın. Runtime için npm paketi kurulmaz. [Web servisi rehberi](web-service/README.md).
+Tarayıcıdan `http://127.0.0.1:8080/` adresini açın. Alt dizin dağıtımı için göreli yollar kullanılır. Statik derleme kaynak sağlayıcılara canlı istek göndermez; sunucuya ait kimlik doğrulama dosyalarını yayımlamaz.
 
-Web’de canlı otobüs GPS/dakika haritası, durak pini, renkli rota, katalog, Ankara/İstanbul metro tahmin haritası, İzmir İZBAN istasyonları ve planlı sefer saatleri, tema, EGO saat eşitleme, planlı kalkışlar, duyurular ve favori kutuları bulunur. Favori kutuları masaüstünde boyutlandırılabilir; **Android launcher widget’ı yalnız APK’dadır**. Web’de canlı sorgu ve metro tahmin hesabı sunucu bağlantısı gerektirir; sıkıştırılmış statik şehir katalogları sınırlı çevrimdışı önbelleğe alınır. İlk açılışta örnek favori eklenmez.
+## Transit TR API ve veri yolları
 
-## Transit TR REST API (v2)
+### 1. GitHub Pages — statik veri
 
-**Vercel:** https://transit-tr.vercel.app  
-**API kökü:** `https://transit-tr.vercel.app/api/v2/`  
-**Yerel API kökü:** `http://127.0.0.1:8080/api/v2/`
+GitHub Pages **REST API sunucusu değildir**. GitHub Pages adresinin sonuna `/api/v2/live` eklemek canlı API oluşturmaz. Statik dağıtım aşağıdaki dosyaları sunar; `{city}`, `{id}` ve `{line}` yer tutucudur.
 
-Transit TR web servisi HTTP üzerinden JSON döndürür; istemci API anahtarı gerektirmez. Veri sağlayıcılarının erişim ve yeniden dağıtım izinleri ayrı konudur; [yayın incelemesi](legal/README.md) henüz tamamlanmamıştır. Aşağıdaki bağlantılar mevcut API sözleşmesini gösterir; Vercel'de 1.8.0 dağıtımı ve uç noktaların anlık erişilebilirliği henüz doğrulanmamıştır.
+| Veri yolu (site köküne göre) | İçerik |
+|---|---|
+| [pages-data/cities.json](https://basicos2025.github.io/transit-tr/pages-data/cities.json) | Temizlenmiş şehir/işletme listesi ve katalog kapsamı |
+| `pages-data/manifest-{city}.json` | Seçili şehrin paket boyutu, SHA-256 ve kayıt sayıları |
+| `pages-data/catalog-{city}.gz` | GZIP sıkıştırılmış hat, durak ve mevcut sıralı durak ilişkileri |
+| `pages-data/rail-networks.json` | Paketlenmiş raylı sistem ağları |
+| `pages-data/rail-estimates.json` | Raylı süre modeli; canlı GPS değil |
+| `pages-data/catalog-meta.json` | Yerel katalog ve tarife metadata |
+| `pages-data/schedule/{line}.json` | Mevcut EGO tarifesi |
+| `pages-data/route-shapes/{id}.dbz` | Varsa sıkıştırılmış güzergâh geometrisi |
+| `pages-data/stop-times/{id}.dbz` | Varsa sıkıştırılmış planlı kalkış bilgisi |
 
-| GET uç noktası | Parametreler | Açıklama |
-|---|---|---|
-| [health](https://transit-tr.vercel.app/api/v2/health) | — | Servis durumu ve sürümü |
-| [cities](https://transit-tr.vercel.app/api/v2/cities) | — | Şehir/işletme kimlikleri |
-| [live](https://transit-tr.vercel.app/api/v2/live?city=0&stop=10940) | `city`, `stop`, isteğe bağlı `line`, `direction` | Kaynak durak varışları ve varsa araç GPS verisi |
-| [catalog](https://transit-tr.vercel.app/api/v2/catalog?city=0&kind=routes&q=481&offset=0) | `city`, `kind=routes/stops`, `q`, `offset` | Hat/durak araması; sayfa başına 50 kayıt |
-| [nearby](https://transit-tr.vercel.app/api/v2/nearby?city=0&lat=39.9255&lon=32.8538) | `city`, `lat`, `lon` | 2 km çevresindeki kayıtlı duraklar |
-| [route](https://transit-tr.vercel.app/api/v2/route?city=0&line=481&direction=G) | `city`, `line`, `direction`, `variant` | Hat geometrisi ve sıralı duraklar |
-| `journey` (1.8.0 kaynak kodu) | `city`, `kind=bus/rail`, `line`, `variant`, `direction` | Tek hat navigasyonu, duraklar ve süre modeli |
-| [rail](https://transit-tr.vercel.app/api/v2/rail?city=0) | `city`, isteğe bağlı `line` | Raylı ağ ve varsa tahmini tren konumları |
-| [stop-times](https://transit-tr.vercel.app/api/v2/stop-times?city=0&stop=10940) | `city`, `stop` | Planlı kalkışlar |
-| [schedule](https://transit-tr.vercel.app/api/v2/schedule?city=0&line=481) | `line`, isteğe bağlı `refresh=1` | EGO hat hareket saatleri |
-| `izban-times` | `from`, `to` | İZBAN istasyon kimliklerine göre planlı sefer |
-| `statuses` | — | Metro İstanbul hizmet durumları |
-| `offline` | `city` | GZIP sıkıştırılmış statik katalog; JSON değil, ikili yanıt |
-| `sync` | — | Eşitleme durumu; Vercel'de toplu eşitleme kullanılamaz |
+Örnek (statik veri, canlı sorgu değil):
 
-Şehir kimlikleri: Ankara `0`, İstanbul `1`, İzmir `2`, Kocaeli `3`, Konya `6`, Aydın `7`, Antalya `8`, Bursa `9`. Diğer kayıtları `cities` yanıtından alın. `direction=G` gidiş, `direction=D` dönüş anlamına gelir. Her şehir ve hat tüm işlevleri desteklemeyebilir.
-
-### Örnek kullanım
-
-```bash
-curl "https://transit-tr.vercel.app/api/v2/health"
-curl "https://transit-tr.vercel.app/api/v2/live?city=0&stop=10940"
-curl "https://transit-tr.vercel.app/api/v2/route?city=0&line=481"
+```sh
+curl -f 'https://basicos2025.github.io/transit-tr/pages-data/cities.json'
+curl -f 'https://basicos2025.github.io/transit-tr/pages-data/manifest-0.json'
+curl -f 'https://basicos2025.github.io/transit-tr/pages-data/catalog-0.gz' | gzip -dc
 ```
 
 ```js
-// Yerel serviste veya aynı kökenli web uygulamasında:
-const response = await fetch('/api/v2/catalog?city=0&kind=stops&q=Kizilay&offset=0');
-if (!response.ok) throw new Error('HTTP ' + response.status);
-const data = await response.json();
-console.log(data.items);
+// Pages uygulamasının kendi dizininden; köke sabitlenmiş /api/v2 yolu kullanılmaz.
+const cities = await fetch('./pages-data/cities.json').then(r => {
+  if (!r.ok) throw Error('HTTP ' + r.status);
+  return r.json();
+});
+console.log(cities);
 ```
 
-Yeni sürümde tek hat navigasyonu için yerel örnek:
+### 2. Belediye ve ulaşım işletmecisi kaynakları
 
-```bash
-curl "http://127.0.0.1:8080/api/v2/journey?city=0&kind=rail&line=M123"
+Android yerel bağdaştırıcıları ve isteğe bağlı Node hizmeti daha geniş kaynak ailesini kullanır. Pages yalnız tarayıcıya uygun veri yollarını dener. Aşağıdaki veri uçları kaynakta yer alır; kimlik bilgileri, özel başlıklar veya erişim engeli aşma yöntemleri yayımlanmaz.
+
+| Kaynak | Veri yolu örneği | GitHub Pages |
+|---|---|---|
+| Ankara EGO | `https://egocptngapi.ego.gov.tr/api/arrivals?stopId={stop}` | Durak ETA; CORS'a bağlı, bu uçtan GPS yok |
+| İzmir açık veri | `https://openapi.izmir.bel.tr/api/iztek/duragayaklasanotobusler/{stop}` | Kalan durak sayısı; dakika değildir |
+| İstanbul Otobüsüm Anlık | `https://otobusum.metkm.win/v1/stop/{stop}/arrivals?city=istanbul` | Üçüncü taraf; CORS'a bağlı |
+| İstanbul İBB / İETT | `https://api.ibb.gov.tr/iett/FiloDurum/SeferGerceklesme.asmx` | SOAP filo GPS; Pages modunda çağrılmaz |
+| İzmir ESHOT mobil | `https://appapi.eshot.gov.tr/api/Transportation/getVehiclesByStationCode/{stop}` | Yetkili istemci gerekir |
+| Konya ATUS | `https://atus-api.konya.bel.tr/api/AtusService/atusTahmin` | Yetkili istemci gerekir |
+| Kentkart | `https://service.kentkart.com/rl1/api/bus/closest` | Statik katalog; canlı bağdaştırıcı Pages dışında |
+| ASİS | `https://webservice.akillibiletim.com/AbysCoreApiv2/Avl/Get/StationApproachingVehicles` | Statik katalog; canlı bağdaştırıcı Pages dışında |
+| BursaKart | `https://bursakartcoreapi.abys-web.com/alm/get/smartstationinfo` | Statik katalog; canlı bağdaştırıcı Pages dışında |
+| İZBAN | `https://openapi.izmir.bel.tr/api/izban/sefersaatleri/{from}/{to}` | Planlı saat; CORS'a bağlı |
+| Metro İstanbul | `https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetServiceStatuses` | Duyuru; CORS'a bağlı |
+
+**Tam referans:** [Türkçe API dokümantasyonu](docs/CITY-API-TR.md) · [English API documentation](docs/CITY-API-EN.md). Android kaynak kayıtları 87 şehir/işletme kimliği içerir; 60 seçilebilir, 27 gizli/eski kayıttır. Bu sayılar Pages paketindeki 39 kayıtla aynı değildir; bütün şehirlerin canlı çalıştığını göstermez. Kayseri için doğrulanmış sabit canlı API yoktur; yetkili GTFS-RT yapılandırması gerekir.
+
+### 3. İsteğe bağlı Transit TR REST API (v2)
+
+Yerel sunucu: `npm run web:start` (Node.js 22+). API kökü: `http://127.0.0.1:8080/api/v2/`. Bu HTTP hizmeti Pages'in parçası değildir. Kaynaktaki alternatif sunucu dağıtımı mevcut bağdaştırıcıları doğrudan çağırabilir; ayrı Vercel upstream zorunluluğu yoktur. Herhangi bir uzaktaki REST dağıtımının güncel erişilebilirliği burada garanti edilmez.
+
+| Uç nokta | Parametreler | İşlev |
+|---|---|---|
+| GET `health` | — | Sürüm ve çalışma zamanı |
+| GET `cities` | — | Şehir/işletme listesi |
+| GET `live` | `city, stop, line?, direction?` | Kaynak varış ve varsa GPS |
+| GET `catalog` | `city, kind, q, offset` | Hat/durak; 50 kayıt/sayfa |
+| GET `nearby` | `city, lat, lon` | Yakın duraklar |
+| GET `route` | `city, line, direction?, variant?` | Hat geometrisi ve duraklar |
+| GET `journey` | `city, kind, line, direction?, variant?` | Tek hat navigasyonu |
+| GET `rail` | `city, line?` | Raylı ağ ve model |
+| GET `stop-times` | `city, stop` | Planlı kalkış |
+| GET `schedule` | `line, refresh?` | EGO tarifesi |
+| GET `izban-times` | `from, to` | İZBAN tarifesi |
+| GET `statuses` | — | Metro İstanbul duyuruları |
+| GET `offline-manifest` | `city?` | Katalog paket metadata |
+| GET `offline` | `city` | GZIP katalog |
+| GET/POST `sync` | `cancel=1` (POST) | Kalıcı Node sunucusunda toplu EGO eşitlemesi |
+
+```sh
+curl -f 'http://127.0.0.1:8080/api/v2/health'
+curl -f 'http://127.0.0.1:8080/api/v2/catalog?city=0&kind=routes&q=481&offset=0'
+curl -f 'http://127.0.0.1:8080/api/v2/journey?city=0&kind=rail&line=M123'
 ```
 
-**Aktarmalı rota bulma:** 1.8.0 web istemcisi, katalog paketi ve raylı ağdan tarayıcıda rota hesaplar; sabit aktarma sınırı yoktur. Photon yer araması doğrudan kullanıcının tarayıcısından sağlayıcıya yapılır. GPS başlangıç koordinatı yer arama hizmetine gönderilmez. Photon, Transit TR'nin kendi API uç noktası değildir. Tahmini yolculuk süresi ve raylı sistem konumları canlı GPS verisi değildir.
-
-### İstek sınırı ve hata yönetimi
-
-Hedeflenen herkese açık API sınırı IP başına 60 saniyede 10 istektir. Vercel Firewall kuralının etkinliği henüz doğrulanmadığı için bu limit uygulanıyor varsayılmamalıdır. Vercel'in ücretsiz planı ve sağlayıcıların kotaları ayrıca geçerlidir. İstemciler gereksiz sorgu döngülerinden kaçınmalı, `429` yanıtında beklemeli ve varsa `Retry-After` başlığına uymalıdır. `400`: geçersiz parametre; `404`: bilinmeyen yol; `405`: desteklenmeyen yöntem; `502`: kaynak/sunucu hatası; `503`: hizmet kullanılamıyor. Kaynak verisi yoksa tahmini gerçek veri olarak sunmayın. Tarayıcılar arası CORS desteği ayrıca doğrulanmalıdır; sağlayıcı kimlik bilgileri istemciye verilmez.
-
-Ayrıntılı yerel çalışma ve geliştirme kılavuzu: [web-service/README.md](web-service/README.md).
+Şehir kimliği, hat kodu, durak ve yön ayrı alanlardır. Ankara `0`, İstanbul `1`, İzmir `2`, Kocaeli `3`, Konya `6`, Aydın `7`, Antalya `8`, Bursa `9`, Kayseri `10`; istemciye göre kapsam değişir. Gidiş `G`, dönüş `D`. Ankara durak numarası 5 hanelidir. `400` geçersiz girdi, `404` yol/veri yok, `405` yöntem hatası, `429` geri çekilme, `502` kaynak hatası, `503` hizmet kullanılamıyor. Sunucuya ait kota ve kaynak izinleri geçerlidir. Sabit IP kotası uygulanıyor varsayılmamalıdır; gereksiz sorgu döngülerinden kaçının. [Node hizmeti rehberi](web-service/README.md) · [Kaynak izinleri](legal/README.md).
 
 ## Kaynak kod ve derleme
 
@@ -393,9 +444,12 @@ $env:ANDROID_VARIANT='android12plus'
 python tools/build_android.py
 ```
 
-Telefon çıktıları `dist/transit-tr-v1.9.0-modern.apk`, `dist/transit-tr-v1.9.0-legacy.apk` ve `dist/transit-tr-v1.9.0-android12plus.apk` olur. `ANDROID_VARIANT=wear` ile ayrı Wear OS paketi derlenir. Test APK’sında `ANDROID_TESTS=1` kullanılır; normal derlemede bu değişken kaldırılmalıdır. `backend` ve eski `web/app.js` / `core.js` dosyaları önceki Go/PWA prototipine aittir; güncel web servisini `web-service/server.mjs` çalıştırır.
+v2.4.0 telefon çıktıları `dist/transit-tr-v2.4.0-modern.apk`, `dist/transit-tr-v2.4.0-legacy.apk` ve `dist/transit-tr-v2.4.0-android12plus.apk` olur. `ANDROID_VARIANT=wear` ile ayrı Wear OS paketi derlenir. Test APK’sında `ANDROID_TESTS=1` kullanılır; normal derlemede bu değişken kaldırılmalıdır. `backend` ve eski `web/app.js` / `core.js` dosyaları önceki Go/PWA prototipine aittir; güncel web servisini `web-service/server.mjs` çalıştırır.
 
 ## Testler
+
+**v2.4.0:** [Kalıcı imzalı Android/Wear derlemesi](https://github.com/BasicOS2025/transit-tr-signing/actions/runs/49017431666) (özel depo), [web sözleşme testleri](https://github.com/BasicOS2025/transit-tr/actions/runs/49019371334) ve [GitHub Pages dağıtımı](https://github.com/BasicOS2025/transit-tr/actions/runs/49019371321) başarılı. Pages derleme ve dağıtım başarısı, canlı sağlayıcı erişimi veya bütün tarayıcı işlevlerinin doğrulandığı anlamına gelmez.
+
 
 1.9.0 için [dört Android/Wear OS CI derlemesi](https://github.com/BasicOS2025/transit-tr/actions/runs/46436745827) başarıyla tamamlandı: legacy, modern, android12plus ve wear. Çevrimdışı rota testleri ve APK sürüm/minSdk kontrolleri geçti. Yayımlanan APK'ların CI çıktılarıyla birebir eşleşmesi, kalıcı üretim imzası, gerçek cihaz OTA kurulumu ve 30 MB toplam RAM hedefi ayrıca doğrulanmalıdır.
 
