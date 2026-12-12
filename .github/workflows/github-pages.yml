@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
+      - name: Check catalogue schema for every registered city
+        run: node --test web-service/test/catalog-shape.test.mjs
       - name: Build static site from checked-in catalogue (no provider requests)
         run: node tools/build_pages.mjs _site
       - name: Verify static site and secret exclusion

@@ -13,10 +13,10 @@ const ui=['index.html','style.css','live-app.js','map.js','smart-tools.js','jour
 for(const name of ui)cpSync(join('web',name),join(out,name),{recursive:true});
 const clean=(row,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
 const list=cities.filter(c=>c.status!=='unavailable').map(c=>clean(c,['id','name','lat','lon','provider','status','routeCount','stopCount']));
-write('cities.json',list);
+
 const ids=new Set(),stopIds=new Set();
 for(const c of list){
- const d=catalog(c.id),routes=d.routes.map(r=>clean(r,['id','code','name','type','external','routeNo'])),stops=d.stops.map(r=>clean(r,['id','code','name','type','lat','lon']));
+ const d=catalog(c.id);if(d.status==='unavailable'||d.status==='partial')console.warn('Catalogue incomplete:',c.id,c.name,d.status);c.catalogStatus=d.status||'catalog';const routes=d.routes.map(r=>clean(r,['id','code','name','type','external','routeNo'])),stops=d.stops.map(r=>clean(r,['id','code','name','type','lat','lon']));
  const routeStops=Object.fromEntries(routes.filter(r=>Array.isArray(d.routeStops?.[r.id])).map(r=>[r.id,d.routeStops[r.id]]));
  const external=Object.fromEntries(routes.filter(r=>typeof d.external?.[r.id]==='string').map(r=>[r.id,d.external[r.id]]));
  const safe={routes,stops,routeStops,external,status:d.status||'catalog'};
@@ -24,9 +24,11 @@ for(const c of list){
  if(bytes.length>1048576)throw Error('Catalogue exceeds selected-city package limit: '+c.id);
  writeFileSync(join(dir,'catalog-'+c.id+'.gz'),bytes);
  write('manifest-'+c.id+'.json',{version:1,compression:'gzip',packages:[{city:c.id,url:'./pages-data/catalog-'+c.id+'.gz',bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),source:'Transit TR existing offline catalog',providerPermission:'not-independently-verified',routes:routes.length,stops:stops.length}]});
+ c.routeCount=routes.length;c.stopCount=stops.length;
  for(const r of routes)ids.add(String(r.id));
  for(const r of stops)stopIds.add(String(r.id));
 }
+write('cities.json',list);
 for(const name of ['rail-networks.json','rail-estimates.json','catalog-meta.json'])cpSync(join(DATA,name),join(dir,name));
 // Copy only locally held shapes and stop times referenced by published IDs.
 for(const [folder,allowed] of [['route-shapes',ids],['stop-times',stopIds]]){
