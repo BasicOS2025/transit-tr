@@ -1,4 +1,8 @@
-# Transit TR
+<p align="center">
+  <img src="docs/logo.webp" alt="Transit TR logo" width="128" height="128">
+</p>
+
+<h1 align="center">Transit TR</h1>
 
 **Developer documentation / Geliştirici belgeleri:** [Index](docs/DEVELOPER.md) · [Türkçe](docs/DEVELOPER-TR.md) · [English](docs/DEVELOPER-EN.md) · [Source index](docs/DEVELOPER-SOURCE-INDEX.md) · [Şehir API'leri (TR)](docs/CITY-API-TR.md) · [City APIs (EN)](docs/CITY-API-EN.md) · [GitHub Pages](docs/GITHUB-PAGES.md)
 
