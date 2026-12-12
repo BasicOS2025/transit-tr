@@ -5,14 +5,14 @@ public final class BusBunching {
  private BusBunching(){}
  private static String id(JourneyData.Vehicle v){return v.id.length()>0?v.id:v.plate;}
  public static String warning(JourneyData.Snapshot s,long now){
-  if(s==null||s.receivedAt<=0||now<s.receivedAt||now-s.receivedAt>120000)return null;
+  if(s==null||s.sourceAgeSeconds>180||s.receivedAt<=0||now<s.receivedAt||now-s.receivedAt>120000)return null;
   ArrayList<JourneyData.Vehicle> rows=s.rows;
   for(int i=0;i<rows.size();i++){
    JourneyData.Vehicle a=rows.get(i);
-   if(!usable(a))continue;
+   if(!usable(a)||LiveTrackingAssistant.remaining(s,a,a.arrivalStop,now)<0)continue;
    for(int j=i+1;j<rows.size();j++){
     JourneyData.Vehicle b=rows.get(j);
-    if(!usable(b)||!a.line.equals(b.line)||a.direction!=b.direction||id(a).equals(id(b)))continue;
+    if(!usable(b)||LiveTrackingAssistant.remaining(s,b,b.arrivalStop,now)<0||!a.arrivalStop.equals(b.arrivalStop)||!a.line.equals(b.line)||a.direction!=b.direction||id(a).equals(id(b)))continue;
     long gap=Math.abs(a.etaSeconds-b.etaSeconds);
     if(gap<=180){
      long first=Math.min(a.etaSeconds,b.etaSeconds);
