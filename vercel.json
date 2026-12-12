@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "web",
+  "functions": {
+    "api/v2/*.js": {
+      "includeFiles": "web-service/data/**",
+      "maxDuration": 60
+    }
+  },
+  "headers": [
+    {
+      "source": "/sw-v140.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
+}

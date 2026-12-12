@@ -210,7 +210,7 @@ curl -f 'http://127.0.0.1:8080/api/v2/health'
 curl -f 'http://127.0.0.1:8080/api/v2/catalog?city=0&kind=stops&q=Kizilay&offset=0'
 ```
 
-Vercel `api/v2/[route].js` yalnız GET/POST ve sınırlı route ismi kabul eder; sorguyu belirlenmiş upstream'e iletir, seçili yanıt başlıklarını döndürür. Sunucu tarafı `VERCEL_AUTOMATION_BYPASS_SECRET` eksikse 404; erişim hatasında 502. Bu secret istemciye konmaz. Go `backend/` ayrı v1 servisidir; örnek `/api/v1/nearby`, koordinat doğrulaması, Overpass 1200 m sorgu, 10 dk bellek cache ve eşzamanlı istek kapısı. `cd backend && go test ./...` ile test. Browser-worker ayrı Playwright bileşenidir; yalnız izinli kaynaklarla çalıştırılır, Android'e gömülü değildir.
+Vercel `api/v2/[route].js` doğrudan ortak Node HTTP işleyicisini çağırır; ayrı Vercel upstream ve bypass secret gerektirmez. `web/` statik çıktı, sunucu veri dosyaları özel function bundle içindedir. Sunucusuz toplu tarife eşitlemesi kapalıdır. Go `backend/` ayrı v1 servisidir; örnek `/api/v1/nearby`, koordinat doğrulaması, Overpass 1200 m sorgu, 10 dk bellek cache ve eşzamanlı istek kapısı. `cd backend && go test ./...` ile test. Browser-worker ayrı Playwright bileşenidir; yalnız izinli kaynaklarla çalıştırılır, Android'e gömülü değildir.
 
 ## 14. Diğer istemciler
 

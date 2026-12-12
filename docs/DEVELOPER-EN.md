@@ -208,7 +208,7 @@ curl -f 'http://127.0.0.1:8080/api/v2/health'
 curl -f 'http://127.0.0.1:8080/api/v2/catalog?city=0&kind=stops&q=Kizilay&offset=0'
 ```
 
-Vercel api/v2/[route].js accepts GET/POST and constrained route names, forwards query/body to its configured upstream and returns selected response headers. Server-side VERCEL_AUTOMATION_BYPASS_SECRET missing => 404, fetch failure => 502. Never expose the value to a client. The separate Go v1 backend includes /api/v1/nearby, coordinate validation, 1200 m Overpass query, ten-minute memory cache and concurrency gate. Test with cd backend && go test ./.... The browser-worker is a separate Playwright component, not embedded in Android; use only authorized sources.
+Vercel api/v2/[route].js directly invokes the shared Node handler; no second deployment or bypass secret. Only web/ is static output and provider data is bundled privately. Bulk schedule sync is disabled in serverless mode. The separate Go v1 backend includes /api/v1/nearby, coordinate validation, 1200 m Overpass query, ten-minute memory cache and concurrency gate. Test with cd backend && go test ./.... The browser-worker is a separate Playwright component, not embedded in Android; use only authorized sources.
 
 ## 14. Other clients
 

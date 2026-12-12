@@ -49,6 +49,8 @@ Android 2.2+, 6+ ve 12+ için yerel, hafif toplu taşıma ve navigasyon uygulama
 
 İmzalı derleme ile genel Release ayrı işlemlerdir. Bu kaynak sürümü henüz genel Release olarak yayımlanmadı.
 
+Web/PWA v2.4.0 aynı origin API fonksiyonunda mevcut belediye/işletmeci bağdaştırıcılarını doğrudan çalıştırır; ayrı Vercel upstream bağımlılığı kaldırılmıştır. Tarayıcıya erişim anahtarı verilmez. Sunucusuz toplu tarife eşitlemesi desteklenmez.
+
 ## v2.3.0 
 
 **VersionName:** `2.3.0` · **VersionCode:** `28` · **Kaynak:** [GitHub main](https://github.com/BasicOS2025/transit-tr/tree/main)

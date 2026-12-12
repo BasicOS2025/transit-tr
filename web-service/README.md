@@ -63,3 +63,7 @@ Testler HTTP doğrulaması, statik dosya sınırları, şehir kimlikleri, imza b
 `../web`: arayüz, OSM harita çizimi, PWA. `server.mjs`: yerel HTTP/API katmanı. `transport.mjs`: sağlayıcı sözleşmeleri. `journeys.mjs`: katalog/rota/saat/metro işlemleri. `data`: Android ile aynı kaynaklardan üretilen katalog ve modeller.
 
 Kod Apache-2.0. Veri ve üçüncü taraf bileşenler için arşivdeki LICENSE ve THIRD-PARTY-NOTICES.md korunmalıdır. Verilen APK’lar ve decompile edilmiş üçüncü taraf kod/binaryler dağıtım paketine dahil değildir.
+
+## v2.4.0 — Vercel dağıtımı / Direct provider requests
+
+Depo kökünden Vercel dağıtımı `vercel.json` ile `web/` statik çıktı ve `/api/v2/[route].js` Node fonksiyonunu kullanır. İşleyici mevcut sağlayıcı modüllerini doğrudan çağırır. Ayrı upstream Vercel projesi ve `VERCEL_AUTOMATION_BYPASS_SECRET` gerekli değildir. Tarayıcıya sağlayıcı erişim bilgisi gönderilmez. Toplu EGO eşitlemesi kalıcı `node web-service/server.mjs` sürecinde kullanılabilir, sunucusuz fonksiyonda yalnız tek hat yenilenebilir. `npm run test:service` yerel sözleşme testlerini çalıştırır; canlı kaynak erişimi ayrı doğrulanmalıdır.
