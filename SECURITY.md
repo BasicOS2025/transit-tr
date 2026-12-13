@@ -8,7 +8,7 @@ Last updated: 13 December 2026.
 
 | Version | Security support |
 | --- | --- |
-| 2.4.x | ✅ Current release series |
+| 2.4.x and newer | ✅ Current release series |
 | Earlier 2.x releases | ✅ Reports accepted; upgrade to the latest release for fixes |
 | 1.x and earlier | ❌ End of security maintenance |
 
