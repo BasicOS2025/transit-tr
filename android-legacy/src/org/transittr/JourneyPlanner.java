@@ -41,6 +41,17 @@ public final class JourneyPlanner {
  public interface Costs {double wait(Line line,JourneyData.Station stop,double arrivalSeconds);double ride(Line line,JourneyData.Station a,JourneyData.Station b);}
  public static Costs missedBoarding(final Costs base,final String code,final JourneyData.Station stop){return new Costs(){public double wait(Line line,JourneyData.Station s,double arrival){double original=base.wait(line,s,arrival);return line.code.equals(code)&&distance(s,stop)<=300&&arrival<300?original+600:original;}public double ride(Line line,JourneyData.Station a,JourneyData.Station b){return base.ride(line,a,b);}};}
  public static final Costs DEFAULT_COSTS=new Costs(){public double wait(Line line,JourneyData.Station stop,double arrivalSeconds){return line.rail?180:300;}public double ride(Line line,JourneyData.Station a,JourneyData.Station b){return distance(a,b)/(line.rail?8:4)+20;}};
+ /** Search independent walking envelopes; preserve actual elapsed costs and deduplicate identical journeys. */
+ public static ArrayList<Plan> findAlternatives(Network net,JourneyData.Station origin,JourneyData.Station destination,Costs costs,int access,int transfer,double speed,double buffer){
+  ArrayList<Plan> out=find(net,origin,destination,costs,access,transfer,speed,buffer);
+  HashSet<String> seen=new HashSet<String>();for(Plan p:out)seen.add(signature(p));
+  int[][] limits={{500,150},{350,100},{150,50}};
+  for(int[] limit:limits){if(Thread.currentThread().isInterrupted())break;int a=Math.min(access,limit[0]),t=Math.min(transfer,limit[1]);if(a==access&&t==transfer)continue;
+   for(Plan p:find(net,origin,destination,costs,a,t,speed,buffer))if(seen.add(signature(p)))out.add(p);
+  }
+  Collections.sort(out,new Comparator<Plan>(){public int compare(Plan a,Plan b){return Double.compare(a.seconds,b.seconds);}});return out;
+ }
+ private static String signature(Plan p){StringBuilder b=new StringBuilder();for(Leg l:p.legs){b.append(l.code).append('|').append(l.rail);for(JourneyData.Station s:l.stops)b.append('|').append(s.code).append('@').append(s.lat).append(',').append(s.lon);b.append(';');}return b.toString();}
  public static ArrayList<Plan> find(Network net,JourneyData.Station origin,JourneyData.Station destination){return find(net,origin,destination,DEFAULT_COSTS);}
  public static ArrayList<Plan> find(Network net,JourneyData.Station origin,JourneyData.Station destination,Costs costs){return find(net,origin,destination,costs,1000,300);}
  public static ArrayList<Plan> find(Network net,JourneyData.Station origin,JourneyData.Station destination,Costs costs,int accessMeters,int transferMeters){return find(net,origin,destination,costs,accessMeters,transferMeters,1.2,60);}
