@@ -16,7 +16,7 @@ export async function searchPlaces(query,city){
 }
 export function autoRoutes(data,rails,from,to){
  const nodes=new Map(),lines=[];for(const s of data.stops||[])if(distance(s,s)!==null)nodes.set('b'+s.id,s);
- for(const r of data.routes||[]){if(r.type&&!/otob|bus/i.test(r.type))continue;const ids=(data.routeStops?.[r.id]||[]).map(id=>'b'+id);if(ids.length>1)lines.push({code:r.code,name:r.name,rail:false,ids});}
+ for(const r of data.routes||[]){if(/^7[0-9]{2}/.test(String(r.code||'')))continue;if(r.type&&!/otob|bus/i.test(r.type))continue;const ids=(data.routeStops?.[r.id]||[]).map(id=>'b'+id);if(ids.length>1)lines.push({code:r.code,name:r.name,rail:false,ids});}
  for(const r of rails||[]){const ids=r.stations.map((s,i)=>{const id='r'+r.id+':'+i;nodes.set(id,s);return id;});if(ids.length>1){lines.push({code:r.id,name:r.name,rail:true,ids});lines.push({code:r.id,name:r.name,rail:true,ids:ids.slice().reverse()});}}
  if(nodes.size>30000||lines.length>4000||lines.reduce((n,l)=>n+l.ids.length,0)>200000)throw Error('Şehir ağı tarayıcı arama sınırını aşıyor.');
  const grid=new Map(),key=(x,y)=>x+':'+y,cell=s=>[Math.floor(s.lon*250),Math.floor(s.lat*250)],put=(m,l)=>{if(!m.has(l.id)||m.get(l.id).t>l.t)m.set(l.id,l);};
