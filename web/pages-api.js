@@ -81,6 +81,7 @@ export async function pagesApi(method,p={},options={}){
  if(method==='statuses')return direct('https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetServiceStatuses',options);
  if(method==='izban-times'){if(!/^[1-9]\d{0,2}$/.test(p.from)||!/^[1-9]\d{0,2}$/.test(p.to)||p.from===p.to)throw Error('Geçersiz istasyon');return direct('https://openapi.izmir.bel.tr/api/izban/sefersaatleri/'+p.from+'/'+p.to,options);}
  if(method==='live')return live(city,stop,line,p.direction||'',options);
+ if(method==='sparse-lines'){const day=Number(p.day);if(!['0','1','2'].includes(String(p.day)))throw Error('Geçersiz gün türü');if(city!==0)return {city,day,codes:[]};const data=await asset('sparse-ego.json');return {city:0,day,codes:Array.isArray(data.days?.[day])?data.days[day]:[]};}
  if(method==='rail')return rail(city,line);
  if(method==='journey')return journey(city,line,p.kind,p.variant,direction);
  if(method==='route')return route(city,line,p.variant,direction);
