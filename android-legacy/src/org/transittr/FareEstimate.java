@@ -26,6 +26,14 @@ public final class FareEstimate {
    time+=Math.max(0,leg.rideSeconds);last=leg;
   }return result;
  }
+ /** Distance bands supplied by a verified tariff or explicitly configured by the user.
+  * Upper bounds in metres, charges in kurus; unknown beyond the final band. */
+ public static long distanceCharge(double metres,int[] upperBounds,long[] charges){
+  if(Double.isNaN(metres)||Double.isInfinite(metres)||metres<0||upperBounds==null||charges==null||upperBounds.length==0||upperBounds.length!=charges.length)return -1;
+  int previous=-1;long result=-1;
+  for(int i=0;i<upperBounds.length;i++){if(upperBounds[i]<=previous||charges[i]<0||charges[i]>100000)return -1;if(result<0&&metres<=upperBounds[i])result=charges[i];previous=upperBounds[i];}
+  return result;
+ }
  public static long total(long[] charges){if(charges==null)return -1;long n=0;for(long c:charges)n+=c;return n;}
  public static String format(long cents){if(cents<0)return "bilinmiyor";return String.format(Locale.US,"%.2f TL",cents/100.0);}
 }
