@@ -20,7 +20,7 @@ public class JourneyPlannerTest {
   JourneyPlanner.Costs alternativeCosts=new JourneyPlanner.Costs(){public double wait(JourneyPlanner.Line l,JourneyData.Station s,double at){return l.code.equals("near")?1800:0;}public double ride(JourneyPlanner.Line l,JourneyData.Station a,JourneyData.Station b){return 300;}};
   java.util.ArrayList<JourneyPlanner.Plan> diverse=JourneyPlanner.findAlternatives(alternatives,alternatives.stops.get(1),alternatives.stops.get(3),alternativeCosts,1000,300,1.2,60);
   if(diverse.size()!=2||!diverse.get(0).legs.get(0).code.equals("far")||!diverse.get(1).legs.get(0).code.equals("near"))throw new AssertionError("Independent walking alternatives and deduplication");
-  // Prefer a single vehicle unless a transfer saves at least ten minutes.
+  // Prefer a single vehicle unless a transfer saves at least twenty minutes.
   JourneyPlanner.Network fewerChanges=new JourneyPlanner.Network();
   fewerChanges.stop(1,"Start","s",39.9,32.8);
   fewerChanges.stop(2,"Transfer","t",39.9,32.82);
@@ -28,16 +28,16 @@ public class JourneyPlannerTest {
   fewerChanges.line("direct","Direct",false,new int[]{1,3});
   fewerChanges.line("hop1","First bus",false,new int[]{1,2});
   fewerChanges.line("hop2","Second bus",false,new int[]{2,3});
-  final double[] directSeconds={800};
+  final double[] directSeconds={1400};
   JourneyPlanner.Costs zeroWait=new JourneyPlanner.Costs(){
    public double wait(JourneyPlanner.Line l,JourneyData.Station p,double arrival){return 0;}
    public double ride(JourneyPlanner.Line l,JourneyData.Station p,JourneyData.Station q){return l.code.equals("direct")?directSeconds[0]:100;}
   };
   JourneyPlanner.Plan simple=JourneyPlanner.find(fewerChanges,fewerChanges.stops.get(1),fewerChanges.stops.get(3),zeroWait).get(0);
-  if(simple.transfers!=0||Math.abs(simple.seconds-800)>0.01)throw new AssertionError("A 9-minute saving must not force an extra transfer");
-  directSeconds[0]=1000;
+  if(simple.transfers!=0||Math.abs(simple.seconds-1400)>0.01)throw new AssertionError("A 19-minute saving must not force an extra transfer");
+  directSeconds[0]=1500;
   JourneyPlanner.Plan fasterTransfer=JourneyPlanner.find(fewerChanges,fewerChanges.stops.get(1),fewerChanges.stops.get(3),zeroWait).get(0);
-  if(fasterTransfer.transfers!=1||Math.abs(fasterTransfer.seconds-260)>0.01)throw new AssertionError("A transfer saving over ten minutes is worthwhile; ETA stays real");
+  if(fasterTransfer.transfers!=1||Math.abs(fasterTransfer.seconds-260)>0.01)throw new AssertionError("A transfer saving over twenty minutes is worthwhile; ETA stays real");
   BusMotion motion=new BusMotion();long now=1000000L;JourneyData.Snapshot snap=new JourneyData.Snapshot();JourneyData.Vehicle v=new JourneyData.Vehicle();v.id="test:1";v.line="A";v.lat=39.9;v.lon=32.8;v.observedAt=now-30000;snap.rows.add(v);motion.observe(0,snap,now);if(!motion.samples(0,now).isEmpty())throw new AssertionError("single fix");v.lon=32.802;v.observedAt=now;motion.observe(0,snap,now);if(motion.samples(0,now).size()!=1||motion.samples(1,now).size()!=0)throw new AssertionError("bus motion isolation");if(!motion.samples(0,now+180001).isEmpty())throw new AssertionError("stale bus motion");
   BusMotion probes=new BusMotion();JourneyData.Snapshot fleet=new JourneyData.Snapshot();for(int i=0;i<2;i++){JourneyData.Vehicle bus=new JourneyData.Vehicle();bus.id="probe:"+i;bus.line="A";bus.lat=39.9;bus.lon=32.801;bus.observedAt=now-60000;fleet.rows.add(bus);}probes.observe(0,fleet,now);for(JourneyData.Vehicle bus:fleet.rows){bus.lon=32.802;bus.observedAt=now;bus.sourceSpeedKmh=5;}probes.observe(0,fleet,now);java.util.ArrayList<BusMotion.Sample> observations=probes.samples(0,now);if(observations.size()!=2||!observations.get(0).reported||observations.get(0).kmh!=5)throw new AssertionError("source speed preference");JourneyData.Station a=new JourneyData.Station("A",39.9,32.800),b=new JourneyData.Station("B",39.9,32.803);JourneyPlanner.Line line=new JourneyPlanner.Line("A","A",false,new int[]{1,2});BusMotion.Costs costs=new BusMotion.Costs(observations,JourneyPlanner.DEFAULT_COSTS);if(costs.ride(line,a,b)<=JourneyPlanner.DEFAULT_COSTS.ride(line,a,b)||costs.ride(line,b,a)!=JourneyPlanner.DEFAULT_COSTS.ride(line,b,a))throw new AssertionError("probe direction and delay");
   MapAnimation.Motion visual=new MapAnimation.Motion();JourneyData.Vehicle moving=new JourneyData.Vehicle();moving.id="v";moving.line="A";moving.lat=39.9;moving.lon=32.8;moving.observedAt=now-30000;visual.snap(moving,0);moving.lon=32.802;moving.observedAt=now;visual.update(moving,1000,now);if(!visual.moving(1000)||visual.lon(1000)<32.7999||visual.lon(2000)<=32.8||Math.abs(visual.lon(5000)-32.802)>0.000001||Math.abs(visual.heading-90)>1)throw new AssertionError("bounded visual interpolation");moving.lon=32.9;moving.observedAt=now-1000;visual.update(moving,6000,now);if(Math.abs(visual.lon(6000)-32.802)>0.000001)throw new AssertionError("out of order source sample");if(Math.abs(MapAnimation.scale(13.5,13)-Math.sqrt(2))>0.000001)throw new AssertionError("fractional zoom");
