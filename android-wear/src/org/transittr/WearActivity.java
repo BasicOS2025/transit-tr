@@ -18,6 +18,14 @@ public final class WearActivity extends Activity {
   TextView heading=text("TELEFON NAVİGASYONU",13,ACCENT);heading.setGravity(Gravity.CENTER);body.addView(heading);
   phoneDetails=text("Telefon bilgisi bekleniyor",17,WHITE);phoneDetails.setPadding(0,dp(14),0,dp(10));body.addView(phoneDetails);
   phoneFreshness=text("",12,MUTED);body.addView(phoneFreshness);
+  Button stop=button("Telefondaki yolculuğu bitir");body.addView(stop,new LinearLayout.LayoutParams(-1,dp(48)));
+  stop.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
+   new TransitDialogs.Builder(WearActivity.this).setTitle("Telefondaki yolculuk bitirilsin mi?")
+    .setMessage("Bu işlem yalnız eşleştirilmiş telefonda bir bitirme eylemi bulunursa çalışır.")
+    .setNegativeButton("Vazgeç",null).setPositiveButton("Bitir",new android.content.DialogInterface.OnClickListener(){
+     public void onClick(android.content.DialogInterface d,int w){if(!WearJourneyListener.stopPhone())Toast.makeText(WearActivity.this,"Bağlantı yok; telefondan bitir",Toast.LENGTH_LONG).show();}
+    }).show();
+  }});
   Button back=button("Ana menü");body.addView(back,new LinearLayout.LayoutParams(-1,dp(48)));back.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showHome();}});
   Button permission=button("Bildirim erişimi ayarları");body.addView(permission,new LinearLayout.LayoutParams(-1,dp(48)));
   permission.setOnClickListener(new View.OnClickListener(){public void onClick(View v){try{startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));}catch(Exception e){Toast.makeText(WearActivity.this,"Saat ayarlarından bildirim erişimini aç",Toast.LENGTH_LONG).show();}}});
