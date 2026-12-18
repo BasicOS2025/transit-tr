@@ -41,8 +41,8 @@ public final class JourneyPlanner {
  public interface Costs {double wait(Line line,JourneyData.Station stop,double arrivalSeconds);double ride(Line line,JourneyData.Station a,JourneyData.Station b);}
  public static Costs missedBoarding(final Costs base,final String code,final JourneyData.Station stop){return new Costs(){public double wait(Line line,JourneyData.Station s,double arrival){double original=base.wait(line,s,arrival);return line.code.equals(code)&&distance(s,stop)<=300&&arrival<300?original+600:original;}public double ride(Line line,JourneyData.Station a,JourneyData.Station b){return base.ride(line,a,b);}};}
  public static final Costs DEFAULT_COSTS=new Costs(){public double wait(Line line,JourneyData.Station stop,double arrivalSeconds){return line.rail?180:300;}public double ride(Line line,JourneyData.Station a,JourneyData.Station b){return distance(a,b)/(line.rail?8:4)+20;}};
- /** A transfer must save roughly ten minutes to outrank a simpler route. This is ranking only. */
- public static final double TRANSFER_PREFERENCE_SECONDS=600;
+ /** A transfer must save roughly twenty minutes to outrank a simpler route. This is ranking only. */
+ public static final double TRANSFER_PREFERENCE_SECONDS=1200;
  public static double preferredSeconds(Plan p){return p.seconds+Math.max(0,p.transfers)*TRANSFER_PREFERENCE_SECONDS;}
  /** Search independent walking envelopes; preserve actual elapsed costs and deduplicate identical journeys. */
  public static ArrayList<Plan> findAlternatives(Network net,JourneyData.Station origin,JourneyData.Station destination,Costs costs,int access,int transfer,double speed,double buffer){
