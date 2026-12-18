@@ -3,6 +3,13 @@ test('Standalone HTTP service serves UI, protects internal configuration and val
  assert.equal((await fetch(base+'/')).status,200);assert.match(await(await fetch(base+'/live-app.js')).text(),/TransitMap/);
  const cityResponse=await fetch(base+'/api/v2/cities');const data=await cityResponse.json();assert.equal(data.length,39);assert.ok(data.every(c=>!Object.hasOwn(c,'key')));
  assert.ok(data.every(c=>c.status!=='unavailable'));const rail=await(await fetch(base+'/api/v2/rail?city=2&line=%C4%B0ZBAN')).json();assert.equal(rail.lines[0].stations.length,41);assert.equal((await fetch(base+'/api/v2/izban-times?from=1&to=1')).status,400);
+ const sparse=await(await fetch(base+'/api/v2/sparse-lines?city=0&day=0')).json();
+ assert.equal(sparse.city,0);assert.equal(sparse.day,0);
+ assert.ok(sparse.codes.includes('116-1'),'116-1 is one weekday departure');
+ assert.ok(!sparse.codes.includes('413'),'413 is a regular service');
+ assert.equal((await fetch(base+'/api/v2/sparse-lines?city=0&day=9')).status,400);
+ const otherSparse=await(await fetch(base+'/api/v2/sparse-lines?city=1&day=0')).json();
+ assert.deepEqual(otherSparse.codes,[],'Unknown-city frequency must not be guessed');
  assert.equal((await fetch(base+'/api/v2/catalog?city=999999')).status,400);
  assert.equal((await fetch(base+'/api/v2/live?city=0&stop=10940&line='+encodeURIComponent('../secret'))).status,400);
  assert.equal((await fetch(base+'/api/v2/nearby?city=0&lat=NaN&lon=32')).status,400);
