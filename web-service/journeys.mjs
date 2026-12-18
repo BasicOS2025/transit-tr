@@ -17,6 +17,17 @@ export function parseSchedule(html,code,now=Date.now()){
  return {code,name:field('Hat Adı'),origin:field('Kalkış Yeri'),destination:field('Varış Yeri'),duration_minutes:parseInt(field('Süresi'))||null,days,stops,synced_at:now,source:'https://www.ego.gov.tr/hareketsaatleri?hat_no='+code};
 }
 export async function schedule(code,force=false){if(!/^[A-Za-z0-9-]{1,16}$/.test(code))throw Error('Geçersiz EGO hat kodu');let old=schedules.get(code);if(!old)try{old=bundledSchedules().get(code);}catch{}if(!force&&old)return old;try{const html=await request('https://www.ego.gov.tr/hareketsaatleri?hat_no='+encodeURIComponent(code),{raw:true});const d=parseSchedule(html,code);schedules.set(code,d);return d;}catch(e){if(!old)throw e;return {...old,stale:true,sync_error:e.message};}}
+/** Published EGO departures for one day type. Missing or malformed schedules remain unknown. */
+export function sparseAnkaraLines(day){
+ if(!Number.isInteger(day)||day<0||day>2)throw Error('Geçersiz gün türü');
+ const codes=[];
+ for(const [code,bundled] of bundledSchedules()){
+  const record=schedules.get(code)||bundled;
+  const days=record?.days;
+  if(record.code===code&&Array.isArray(days)&&days.length===3&&Array.isArray(days[day])&&days[day].length<=2)codes.push(code);
+ }
+ return {city:0,day,codes};
+}
 export const syncJob={running:false,done:0,total:0,errors:0,cancelled:false,lastCode:'',startedAt:0};
 export function startSync(){if(syncJob.running)return syncJob;Object.assign(syncJob,{running:true,done:0,total:0,errors:0,cancelled:false,startedAt:Date.now()});const codes=[...bundledSchedules().keys()];syncJob.total=codes.length;(async()=>{try{for(const code of codes){if(syncJob.cancelled)break;syncJob.lastCode=code;try{const d=await schedule(code,true);if(d.stale)syncJob.errors++;}catch{syncJob.errors++;}syncJob.done++;await new Promise(r=>setTimeout(r,300));}}finally{syncJob.running=false;}})();return syncJob;}
 export async function catalogPage(city,kind,q='',offset=0){const data=catalog(city);let rows=kind==='stops'?data.stops:data.routes;
