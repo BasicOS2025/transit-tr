@@ -7,7 +7,9 @@ import android.service.notification.*;
 public final class WearJourneyListener extends NotificationListenerService {
  public static final String PREFS="phone-journey";
  public static final String ACTION="org.transittr.wear.JOURNEY_CHANGED";
- private static final String PREFIX="Transit TR · ";
+ private static final String PREFIX="Transit TR · ";private static volatile PendingIntent remoteStop;
+ public static boolean stopPhone(){PendingIntent action=remoteStop;if(action==null)return false;try{action.send();return true;}catch(PendingIntent.CanceledException e){remoteStop=null;return false;}}
+ @Override public void onListenerConnected(){super.onListenerConnected();try{StatusBarNotification[] active=getActiveNotifications();if(active!=null)for(StatusBarNotification item:active)onNotificationPosted(item);}catch(Exception ignored){}}
  @Override public void onNotificationPosted(StatusBarNotification sbn){
   if(sbn==null||!"org.transittr".equals(sbn.getPackageName()))return;
   Notification n=sbn.getNotification();if(n==null||n.extras==null)return;
@@ -16,6 +18,7 @@ public final class WearJourneyListener extends NotificationListenerService {
   CharSequence longText=n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
   if(longText==null)longText=n.extras.getCharSequence(Notification.EXTRA_TEXT);
   if(longText==null||!longText.toString().startsWith("Durum: "))return;
+  remoteStop=null;if(n.actions!=null)for(Notification.Action action:n.actions)if(action!=null&&action.title!=null&&action.title.toString().toLowerCase(java.util.Locale.ROOT).contains("bitir"))remoteStop=action.actionIntent;
   getSharedPreferences(PREFS,0).edit().putString("title",title.toString()).putString("body",longText.toString())
    .putLong("updated",System.currentTimeMillis()).putString("key",sbn.getKey()).commit();
   sendBroadcast(new Intent(ACTION).setPackage(getPackageName()));
@@ -35,7 +38,7 @@ public final class WearJourneyListener extends NotificationListenerService {
   if(sbn==null||!"org.transittr".equals(sbn.getPackageName()))return;
   android.content.SharedPreferences pref=getSharedPreferences(PREFS,0);
   if(sbn.getKey().equals(pref.getString("key",""))){
-   pref.edit().clear().commit();
+   remoteStop=null;pref.edit().clear().commit();
    NotificationManager manager=(NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
    if(manager!=null)manager.cancel(4182);
    sendBroadcast(new Intent(ACTION).setPackage(getPackageName()));
