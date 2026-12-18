@@ -64,7 +64,7 @@ public final class JourneyPlanner {
   HashMap<Integer,Label> bestBoard=new HashMap<Integer,Label>(prev),bestRide=new HashMap<Integer,Label>();double bestDestination=Double.POSITIVE_INFINITY;
   while(!prev.isEmpty()&&!Thread.currentThread().isInterrupted()){
    HashMap<Integer,Label> arrivals=new HashMap<Integer,Label>();
-   for(Line line:net.lines){Label boarding=null;int boardIndex=-1;double t=0;JourneyData.Station last=null;
+   for(Line line:net.lines){if(!line.rail&&line.code!=null&&line.code.matches("7[0-9]{2}.*"))continue;Label boarding=null;int boardIndex=-1;double t=0;JourneyData.Station last=null;
     for(int i=0;i<line.ids.length;i++){int id=line.ids[i];JourneyData.Station s=net.stops.get(Integer.valueOf(id));if(!valid(s)){boarding=null;last=null;continue;}
      if(boarding!=null&&last!=null){double ride=costs.ride(line,last,s);if(Double.isNaN(ride)||Double.isInfinite(ride)||ride<0){boarding=null;last=s;continue;}t+=Math.max(1,ride);put(arrivals,new Label(id,t,boarding,line,boardIndex,i));}
      Label candidate=prev.get(Integer.valueOf(id));double cost=candidate==null?Double.POSITIVE_INFINITY:candidate.seconds+Math.max(0,costs.wait(line,s,candidate.seconds));if(candidate!=null&&!Double.isInfinite(cost)&&!Double.isNaN(cost)&&(boarding==null||cost<t)){boarding=candidate;boardIndex=i;t=cost;}last=s;
