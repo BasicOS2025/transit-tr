@@ -35,8 +35,9 @@ for(const [folder,allowed] of [['route-shapes',ids],['stop-times',stopIds]]){
  const src=join(DATA,folder),dst=join(dir,folder);mkdirSync(dst,{recursive:true});
  for(const id of allowed){if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))continue;const name=id+'.dbz';if(existsSync(join(src,name)))cpSync(join(src,name),join(dst,name));}
 }
-const raw=gunzipSync(readFileSync(join(DATA,'ego-schedules.dbz')));let offset=4;const count=raw.readInt32BE(0);mkdirSync(join(dir,'schedule'),{recursive:true});
-for(let i=0;i<count;i++){const n=raw.readUInt16BE(offset);offset+=2;const code=raw.subarray(offset,offset+n).toString('utf8');offset+=n;const size=raw.readInt32BE(offset);offset+=4;const row=JSON.parse(raw.subarray(offset,offset+size).toString('utf8'));offset+=size;if(/^[A-Za-z0-9-]{1,16}$/.test(code))write('schedule/'+code+'.json',clean(row,['code','name','origin','destination','duration_minutes','days','stops','synced_at','source']));}
+const raw=gunzipSync(readFileSync(join(DATA,'ego-schedules.dbz')));let offset=4;const count=raw.readInt32BE(0),sparseDays=[[],[],[]];mkdirSync(join(dir,'schedule'),{recursive:true});
+for(let i=0;i<count;i++){const n=raw.readUInt16BE(offset);offset+=2;const code=raw.subarray(offset,offset+n).toString('utf8');offset+=n;const size=raw.readInt32BE(offset);offset+=4;const row=JSON.parse(raw.subarray(offset,offset+size).toString('utf8'));offset+=size;if(/^[A-Za-z0-9-]{1,16}$/.test(code)){write('schedule/'+code+'.json',clean(row,['code','name','origin','destination','duration_minutes','days','stops','synced_at','source']));if(row.code===code&&Array.isArray(row.days)&&row.days.length===3)for(let day=0;day<3;day++)if(Array.isArray(row.days[day])&&row.days[day].length<=2)sparseDays[day].push(code);}}
+write('sparse-ego.json',{city:0,days:sparseDays});
 const html=readFileSync(join(out,'index.html'),'utf8').replace('<head>','<head><meta name="transit-host" content="github-pages">');writeFileSync(join(out,'index.html'),html);
 cpSync('web/sw-pages.js',join(out,'sw-v140.js'));writeFileSync(join(out,'.nojekyll'),'');
 console.log('Static Pages package:',list.length,'city/operator records; no server runtime.');
