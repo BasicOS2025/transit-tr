@@ -260,7 +260,9 @@ public final class RouteJourneyScreen implements LocationListener {
   if(index>=0&&active&&hasNextMetro()){long ready=metroReady();if(ready>=0&&previewDeparture>=ready&&Math.abs(ready-previewReady)<=120000)next=previewDeparture;}
   long arrival=JourneyPlanner.destinationArrival(planned,plannedIndex,exit,next);
   if(arrival<now){destinationEta.setText("Hedef varış tahmini hesaplanıyor…");return;}
+  boolean liveBasisNow=!rail&&(liveExitSeconds()>=0||(!active&&freshWait()));long remaining=arrival-now;long margin=Math.max(60000L,Math.min(1800000L,(long)(remaining*(liveBasisNow?.15:.30))));long low=Math.max(now,arrival-margin),high=arrival+margin;
   String label="Hedef: "+planned.destination.name+" · "+clock(arrival)+" · ≈ "+((arrival-now+59999)/60000)+" dk";
+  label+="\nTahmini varış aralığı: "+clock(low)+"–"+clock(high)+" · model payı";
   if(index>=0){JourneyPlanner.Leg leg=planned.legs.get(index);label+="\nSıradaki aktarma: "+leg.code+" · "+leg.stops.get(0).name;}
   if(arrivalTarget>0){long diff=arrival-arrivalTarget;label+="\nHedef saate göre "+(diff>0?"≈ "+((diff+59999)/60000)+" dk gecikme":"≈ "+((-diff)/60000)+" dk pay");boolean liveBasis=!rail&&(liveExitSeconds()>=0||(!active&&freshWait()));if(liveBasis&&diff>0)label+="\nOtopilot: hedef saate yetişememe riski";else if(liveBasis&&diff>=-300000L)label+="\nOtopilot: aktarma ve gecikme payı az";else if(!liveBasis)label+="\nCanlı doğrulama sınırlı";}
   destinationEta.setText(label+" · tahmini");
