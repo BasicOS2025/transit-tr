@@ -19,7 +19,14 @@ public final class WearJourneyListener extends NotificationListenerService {
   if(longText==null)longText=n.extras.getCharSequence(Notification.EXTRA_TEXT);
   if(longText==null||!longText.toString().startsWith("Durum: "))return;
   remoteStop=null;if(n.actions!=null)for(Notification.Action action:n.actions)if(action!=null&&action.title!=null&&action.title.toString().toLowerCase(java.util.Locale.ROOT).contains("bitir"))remoteStop=action.actionIntent;
-  getSharedPreferences(PREFS,0).edit().putString("title",title.toString()).putString("body",longText.toString())
+  android.content.SharedPreferences prefs=getSharedPreferences(PREFS,0);
+  int left=fieldNumber(longText.toString(),"Kalan durak: "),transfer=fieldNumber(longText.toString(),"Aktarma: ");
+  int oldLeft=prefs.getInt("left",-1),oldTransfer=prefs.getInt("transfers",-1);
+  if((oldLeft>left&&left>=0&&left<=2)||(oldTransfer>transfer&&transfer>=0)){
+   try{android.os.Vibrator vibrator=(android.os.Vibrator)getSystemService(Context.VIBRATOR_SERVICE);if(vibrator!=null)vibrator.vibrate(new long[]{0,160,100,160},-1);}catch(Exception ignored){}
+  }
+  prefs.edit().putString("title",title.toString()).putString("body",longText.toString())
+   .putInt("left",left).putInt("transfers",transfer)
    .putLong("updated",System.currentTimeMillis()).putString("key",sbn.getKey()).commit();
   sendBroadcast(new Intent(ACTION).setPackage(getPackageName()));
   NotificationManager manager=(NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
@@ -34,6 +41,8 @@ public final class WearJourneyListener extends NotificationListenerService {
    manager.notify(4182,b.build());
   }
  }
+ private static int fieldNumber(String text,String key){int start=text.indexOf(key);if(start<0)return -1;start+=key.length();int end=start;while(end<text.length()&&Character.isDigit(text.charAt(end)))end++;if(start==end)return -1;try{return Integer.parseInt(text.substring(start,end));}catch(Exception ignored){return -1;}}
+
  @Override public void onNotificationRemoved(StatusBarNotification sbn){
   if(sbn==null||!"org.transittr".equals(sbn.getPackageName()))return;
   android.content.SharedPreferences pref=getSharedPreferences(PREFS,0);
