@@ -19,7 +19,7 @@ final class GtfsRealtime {
  static final class Update {Trip trip=new Trip();String id="";long at;ArrayList<Stop> stops=new ArrayList<Stop>();}
  static Update update(P p)throws IOException{Update u=new Update();while(p.i<p.end){int k=(int)p.v();if(k==10)u.trip=trip(p.msg());else if(k==18){if(u.stops.size()>=1000)throw new IOException("stop updates");u.stops.add(stop(p.msg()));}else if(k==26)u.id=vehicle(p.msg());else if(k==32)u.at=p.v();else p.skip(k&7);}return u;}
  static JourneyData.Vehicle position(P p,long now)throws IOException{JourneyData.Vehicle v=new JourneyData.Vehicle();Trip t=new Trip();String id="";long at=0;while(p.i<p.end){int k=(int)p.v();if(k==10)t=trip(p.msg());else if(k==18){P q=p.msg();while(q.i<q.end){int a=(int)q.v();if(a==13)v.lat=q.fl();else if(a==21)v.lon=q.fl();else if(a==45)v.sourceSpeedKmh=q.fl()*3.6;else q.skip(a&7);}}else if(k==40)at=p.v();else if(k==66)id=vehicle(p.msg());else p.skip(k&7);}
- if(t.relationship==3||id.length()==0||t.route.length()==0||!v.hasPosition()||at<=0||at>now/1000||now/1000-at>180)return null;v.id="gtfs:"+id;v.line=t.route;v.routeCode=t.route;v.observedAt=at*1000;return v;}
+ if((t.relationship==3||t.relationship==7)||id.length()==0||t.route.length()==0||!v.hasPosition()||at<=0||at>now/1000||now/1000-at>180)return null;v.id="gtfs:"+id;v.line=t.route;v.routeCode=t.route;v.observedAt=at*1000;return v;}
  static JourneyData.Snapshot parse(byte[] data,String stop,String line,long now)throws IOException{
   if(data.length>4194304)throw new IOException("feed limit");P p=new P(data);long stamp=0;boolean differential=false;ArrayList<P> entities=new ArrayList<P>();
   while(p.i<p.end){int k=(int)p.v();if(k==10){P h=p.msg();while(h.i<h.end){int a=(int)h.v();if(a==24)stamp=h.v();else if(a==16)differential=h.v()!=0;else h.skip(a&7);}}else if(k==18){if(entities.size()>=10000)throw new IOException("entity limit");entities.add(p.msg());}else p.skip(k&7);}
@@ -27,7 +27,7 @@ final class GtfsRealtime {
   JourneyData.Snapshot s=new JourneyData.Snapshot();s.source="GTFS-Realtime";s.sourceAgeSeconds=(int)Math.max(0,now/1000-stamp);s.separateMapRows=true;HashSet<String> seen=new HashSet<String>();
   for(P e:entities){Update u=null;JourneyData.Vehicle v=null;boolean deleted=false;while(e.i<e.end){int k=(int)e.v();if(k==16)deleted=e.v()!=0;else if(k==26)u=update(e.msg());else if(k==34)v=position(e.msg(),now);else e.skip(k&7);}if(deleted)continue;
    if(v!=null&&seen.add(v.id)){if(s.mapRows.size()>=4000)throw new IOException("fleet limit");s.mapRows.add(v);}
-   if(u==null||u.trip.relationship==3||u.trip.route.length()==0||u.id.length()==0||u.at<=0||u.at>now/1000+5||now/1000-u.at>180||line.length()>0&&!line.equals(u.trip.route))continue;
+   if(u==null||(u.trip.relationship==3||u.trip.relationship==7)||u.trip.route.length()==0||u.id.length()==0||u.at<=0||u.at>now/1000+5||now/1000-u.at>180||line.length()>0&&!line.equals(u.trip.route))continue;
    for(Stop st:u.stops){if(s.rows.size()>=500)break;if(!stop.equals(st.id)||st.rel!=0||st.at<now/1000||st.at-now/1000>=86400)continue;JourneyData.Vehicle a=new JourneyData.Vehicle();a.id="gtfs:"+u.id;a.line=u.trip.route;a.routeCode=u.trip.route;a.arrivalStop=stop;a.etaIsStopArrival=true;a.etaSeconds=st.at-now/1000;a.eta=((a.etaSeconds+59)/60)+" dk";a.signalAgeSeconds=(int)Math.max(0,now/1000-u.at);s.rows.add(a);if(s.rows.size()>=500)break;}
   }return s;
  }
