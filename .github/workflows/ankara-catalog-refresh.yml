@@ -1,0 +1,35 @@
+name: Ankara EGO Catalog Refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 0'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Refresh Ankara EGO catalog
+        run: |
+          python tools/sync_ego_catalog.py --cache /tmp/ego-cache --workers 2
+
+      - name: Commit updated catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-legacy/assets/ego-times data/raw/ego-sync-report.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh Ankara EGO catalog"
+            git push
+          fi
