@@ -1,8 +1,17 @@
 {
-  "date": "2026-11-07",
+  "date": "2026-12-19",
   "requested": 665,
-  "synced": 665,
-  "failures": [],
+  "synced": 663,
+  "failures": [
+    {
+      "code": "2010",
+      "error": "Timetable marker missing"
+    },
+    {
+      "code": "558",
+      "error": "Timetable marker missing"
+    }
+  ],
   "source": "https://www.ego.gov.tr/hareketsaatleri",
   "method": "Published three-day timetable and ordered stop table; notes retained"
 }
