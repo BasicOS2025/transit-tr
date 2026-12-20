@@ -11,7 +11,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@v4
@@ -22,13 +22,14 @@ jobs:
 
       - name: Refresh Ankara EGO catalog
         run: |
-          python tools/sync_ego_catalog.py --cache /tmp/ego-cache --workers 2
+          python tools/sync_ego_catalog.py --cache /tmp/ego-cache --workers 2 --discover
+          python tools/build_route_data.py
 
       - name: Commit updated catalog
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android-legacy/assets/ego-times data/raw/ego-sync-report.json
+          git add data/raw/ankara-lines.json data/raw/ego-sync-report.json data/raw/ankara-stops-osm.json data/raw/route-build-report.json data/manifest.json data/compact-android-report.json android-legacy/assets/ego-times android-legacy/assets/transit-v101.sqlite android-legacy/assets/route-shapes android-legacy/assets/stop-times web/data
           if ! git diff --cached --quiet; then
             git commit -m "Refresh Ankara EGO catalog"
             git push
