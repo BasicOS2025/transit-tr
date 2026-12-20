@@ -40,7 +40,7 @@ def discover_codes():
         code=unquote(value)
         if re.fullmatch(r'[0-9]{3}(?:-[0-9]{1,2})?',code):found.add(code)
     for selector in re.findall(r'<select\\b[^>]*(?:hat|line|route)[^>]*>.*?</select>',page,re.I|re.S):
-        for code in re.findall(r'<option\\b[^>]*value=["\\']([0-9]{3}(?:-[0-9]{1,2})?)["\\']',selector,re.I):found.add(code)
+        for code in re.findall(r"<option\\b[^>]*value=[\"']([0-9]{3}(?:-[0-9]{1,2})?)[\"']",selector,re.I):found.add(code)
     if len(found)<100:raise ValueError('EGO index did not expose a sufficiently complete line list')
     return found
 
