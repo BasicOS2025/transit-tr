@@ -45,7 +45,7 @@ final class ExploreScreen {
  android.graphics.Bitmap loaded=null;
  // OSM's image=* is an explicit photograph attached to this exact place.
  // Do not scrape image-search results or show unrelated nearby buildings.
- if(image!=null&&image.startsWith("https://")&&!image.contains("wikipedia.org")&&!image.contains("wikimedia.org")&&image.matches("(?i)^https://[^\\\\s]+\\\\.(jpg|jpeg|png|webp)(\\\\?[^\\\\s]*)?$")){
+ if(image!=null&&image.startsWith("https://")&&!image.contains("wikipedia.org")&&!image.contains("wikimedia.org")&&image.matches("(?i)^https://[^ ]+\\.(jpg|jpeg|png|webp)(\\?[^ ]*)?$")){
   try{
    byte[] bytes=MapHttp.request(image,null,"",1048576);
    android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();
