@@ -68,6 +68,11 @@ jobs:
           javac -d "$RUNNER_TEMP/bunching-test" android-legacy/src/org/transittr/JourneyData.java android-legacy/src/org/transittr/JourneyPlanner.java android-legacy/src/org/transittr/JourneyWarnings.java android-legacy/src/org/transittr/LiveTrackingAssistant.java android-legacy/src/org/transittr/BusBunching.java android-legacy/src/org/transittr/LineReliability.java tests/java/BusBunchingTest.java tests/java/LineReliabilityTest.java
           java -cp "$RUNNER_TEMP/bunching-test" org.transittr.BusBunchingTest
           java -cp "$RUNNER_TEMP/bunching-test" org.transittr.LineReliabilityTest
+      - name: Verify service alert matching (pure logic)
+        run: |
+          mkdir -p "$RUNNER_TEMP/service-alert-test"
+          javac -d "$RUNNER_TEMP/service-alert-test" android-legacy/src/org/transittr/ServiceAlertMatch.java tests/java/ServiceAlertMatchTest.java
+          java -cp "$RUNNER_TEMP/service-alert-test" org.transittr.ServiceAlertMatchTest
       - name: Verify manual fare scenario (not official tariff)
         run: |
           mkdir -p "$RUNNER_TEMP/fare-test"
