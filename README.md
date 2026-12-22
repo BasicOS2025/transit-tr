@@ -385,6 +385,8 @@ Android yerel bağdaştırıcıları ve isteğe bağlı Node hizmeti daha geniş
 | İZBAN | `https://openapi.izmir.bel.tr/api/izban/sefersaatleri/{from}/{to}` | Planlı saat; CORS'a bağlı |
 | Metro İstanbul | `https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetServiceStatuses` | Duyuru; CORS'a bağlı |
 
+Android telefonda **Ayarlar → Metro İstanbul duyuruları** veya İstanbul Metro ekranında **Bilgi → Hat duyuruları** ile aktif yayımlanmış duyurular görüntülenebilir. Favori filtresi cihazda çalışır; sorgu kullanıcı konumu veya favori listesi göndermez. Kaynak güncellemesi gösterilir. Eşleşme yoksa ya da kaynak alınamıyorsa normal sefer garantisi verilmez. Otomatik arka plan bildirimi bu ekranda yoktur.
+
 **Tam referans:** [Türkçe API dokümantasyonu](docs/CITY-API-TR.md) · [English API documentation](docs/CITY-API-EN.md). Android kaynak kayıtları 87 şehir/işletme kimliği içerir; 60 seçilebilir, 27 gizli/eski kayıttır. Bu sayılar Pages paketindeki 39 kayıtla aynı değildir; bütün şehirlerin canlı çalıştığını göstermez. Kayseri için doğrulanmış sabit canlı API yoktur; yetkili GTFS-RT yapılandırması gerekir.
 
 ### 3. İsteğe bağlı Transit TR REST API (v2)

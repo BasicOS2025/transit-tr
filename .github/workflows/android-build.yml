@@ -73,6 +73,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/service-alert-test"
           javac -d "$RUNNER_TEMP/service-alert-test" android-legacy/src/org/transittr/ServiceAlertMatch.java tests/java/ServiceAlertMatchTest.java
           java -cp "$RUNNER_TEMP/service-alert-test" org.transittr.ServiceAlertMatchTest
+      - name: Verify official Metro İstanbul response parsing and favourite matching
+        run: |
+          mkdir -p "$RUNNER_TEMP/metro-notice-test"
+          JSON_JAR="$RUNNER_TEMP/metro-notice-test/json.jar"
+          curl --fail --silent --show-error --location --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$JSON_JAR"
+          echo "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed  $JSON_JAR" | sha256sum -c -
+          javac -encoding UTF-8 -cp "$JSON_JAR" -d "$RUNNER_TEMP/metro-notice-test" android-legacy/src/org/transittr/ServiceAlertMatch.java android-legacy/src/org/transittr/MetroServiceNotices.java tests/java/MetroServiceNoticesTest.java
+          java -cp "$JSON_JAR:$RUNNER_TEMP/metro-notice-test" org.transittr.MetroServiceNoticesTest
       - name: Verify manual fare scenario (not official tariff)
         run: |
           mkdir -p "$RUNNER_TEMP/fare-test"
