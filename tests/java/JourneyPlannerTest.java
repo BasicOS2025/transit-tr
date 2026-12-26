@@ -1,6 +1,7 @@
 package org.transittr;
 public class JourneyPlannerTest {
  public static void main(String[] args){
+  if(!JourneyData.canonicalPlate("06 HO 9999").equals("06HO9999")||!JourneyData.canonicalPlate("06ho9999").equals("06HO9999"))throw new AssertionError("Canonical vehicle plate identity");
   JourneyPlanner.Network n=new JourneyPlanner.Network();
   for(int i=0;i<6;i++)n.stop(i+1,"Station "+i,""+i,39.90,32.80+i*.025);
   for(int i=0;i<5;i++)n.line("L"+i,"Line "+i,false,new int[]{i+1,i+2});

@@ -41,7 +41,7 @@ public final class VehicleTelemetry {
    java.util.regex.Matcher match=java.util.regex.Pattern.compile("^(0[1-9]|[1-7][0-9]|8[01])([A-Z]{1,3})([0-9]{2,5})$").matcher(value);
    return match.matches()?match.group(1)+" "+match.group(2)+" "+match.group(3):plate==null?"":plate.trim();
   }
-  public static String canonicalPlate(String plate){return plate==null?"":plate.replaceAll("[^A-Za-z0-9]","").toUpperCase(Locale.US);}
+ public static String canonicalPlate(String plate){return JourneyData.canonicalPlate(plate);}
  public static boolean freshSpeed(JourneyData.Vehicle v,long now){return !v.estimated&&v.observedAt>0&&now>=v.observedAt&&now-v.observedAt<=180000&&v.sourceSpeedKmh>=0&&v.sourceSpeedKmh<=140;}
  public static String detail(JourneyData.Vehicle v){if(v.estimated)return "";StringBuilder b=new StringBuilder("\n"+JourneyWarnings.freshness(v,System.currentTimeMillis()));if(v.plate.length()>0)b.append("\nPlaka: ").append(displayPlate(v.plate));if(v.fleetNumber.length()>0)b.append("\nAraç / kapı no: ").append(v.fleetNumber);if(v.speedRaw.length()>0){b.append("\nKaynak hız: ");if(!Double.isNaN(v.sourceSpeedKmh)){b.append(String.format(Locale.US,"%.1f km/sa",v.sourceSpeedKmh));if(!freshSpeed(v,System.currentTimeMillis()))b.append(" (ölçüm zamanı eski veya bilinmiyor)");}else b.append(v.speedRaw).append(" (birim doğrulanmadı: ").append(v.speedField).append(")");}else b.append("\nKaynak hız: yok");return b.toString();}
 }
