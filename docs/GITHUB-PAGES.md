@@ -23,10 +23,10 @@ Open localhost:8080. To test project-relative paths, serve the parent directory 
 
 ## Live tracking update / Canlı takip güncellemesi
 
-Pages canlı sorguları doğrudan kullanıcının tarayıcısından belediye/işletmeci API'lerine gönderir; Transit TR/Vercel proxy'si kullanılmaz. EGO yeni durak varışı ve mobil GPS, İzmir açık veri, Kocaeli Kentkart ve mevcut üçüncü taraf İETT uçları doğrudan denenir. EGO ve İETT uçları Pages originine CORS izni vermediğinden, HTTP 200 dönseler bile tarayıcı yanıtı okuyamaz; EGO tarafında belediyenin CORS başlığını açması veya kullanıcı isteğiyle bir proxy kullanılması gerekir. İzmir ve Kocaeli uçları incelenen yanıtlarda CORS izni döndürdü. Sağlayıcı politikası ve erişim şehirden şehre değişir.
+Pages canlı sorguları varsayılan olarak `https://transit-tr.vercel.app/api/v2/live` üzerinden ilgili belediye/işletmeciye gider; Vercel kullanılamazsa tarayıcı açık doğrudan sağlayıcı uçlarını dener. Yalnız şehir, durak, hat ve yön sunucuya iletilir. Sunucuda `TRANSIT_PAGES_LIVE=1` ayarı, salt okunur canlı uç için `https://basicos2025.github.io` CORS erişimini açmalıdır. Bu ayar kapalıysa veya Vercel erişilemiyorsa EGO gibi CORS izni vermeyen sağlayıcılar doğrudan fallback'te tarayıcıdan okunamaz.
 
-Live Pages queries are sent from the user's browser directly to municipal/operator APIs; no Transit TR/Vercel relay is used. The EGO and IETT endpoints checked here do not permit the Pages origin through CORS, so browsers cannot read their responses even when the APIs return HTTP 200. EGO must allow the Pages origin, or the user must explicitly choose a proxy. The checked Izmir and Kocaeli endpoints do return CORS permission. Provider access can change.
+Pages live queries use `https://transit-tr.vercel.app/api/v2/live` by default, then fall back to browser-direct provider endpoints if the server is unavailable. Only city, stop, line and direction are sent to the server. Set `TRANSIT_PAGES_LIVE=1` on the server to permit the exact Pages origin for this read-only endpoint. If that setting is disabled or Vercel is unavailable, providers without CORS permission cannot be read by the direct browser fallback.
 
-## Browser-direct live transport
+## Hybrid live transport
 
-The Pages client never calls a Transit TR/Vercel live API. It contacts the selected provider directly from the user's browser. Browser CORS policy still applies and cannot be bypassed by client code.
+GitHub Pages hosts the UI and static data; the live API defaults to the Transit TR Vercel service, with a browser-direct provider fallback. No provider credentials are sent to the browser.

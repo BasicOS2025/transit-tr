@@ -1,11 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pagesApi} from '../../web/pages-api.js';
+import {defaultLiveServer,getLiveServer,pagesApi,setLiveServer} from '../../web/pages-api.js';
 import {server} from '../server.mjs';
-test('Pages live requests go straight to provider APIs without a Transit TR relay',async()=>{
- const originalFetch=globalThis.fetch,requests=[];
+const storage=()=>{const values=new Map();return {getItem:key=>values.has(key)?values.get(key):null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};};
+test('Pages live requests use the Transit TR server by default',async()=>{
+ const originalFetch=globalThis.fetch,originalStorage=globalThis.localStorage,requests=[];
+ globalThis.localStorage=storage();
  globalThis.fetch=async input=>{
   const url=String(input);requests.push(url);
+  if(url.startsWith(defaultLiveServer+'/api/v2/live?'))return Response.json({source:'EGO',rows:[{line:'481',eta:'4 dk',etaSeconds:240}],mapRows:[],receivedAt:Date.now()});
+  throw Error('Unexpected request: '+url);
+ };
+ try{
+  assert.equal(getLiveServer(),defaultLiveServer);
+  const result=await pagesApi('live',{city:0,stop:'12167',line:''});
+  assert.equal(result.rows.length,1);
+  assert.equal(result.rows[0].line,'481');
+  assert.ok(result.source.includes('Transit TR sunucusu'));
+  assert.equal(requests.length,1);
+  assert.ok(requests[0].startsWith(defaultLiveServer+'/api/v2/live?'));
+ }finally{globalThis.fetch=originalFetch;if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;}
+});
+test('Pages falls back to direct provider APIs when the Transit TR server fails',async()=>{
+ const originalFetch=globalThis.fetch,originalStorage=globalThis.localStorage,requests=[];
+ globalThis.localStorage=storage();
+ globalThis.fetch=async input=>{
+  const url=String(input);requests.push(url);
+  if(url.startsWith(defaultLiveServer+'/'))throw TypeError('Failed to fetch');
   if(url.startsWith('https://egocptngapi.ego.gov.tr/'))return Response.json({success:true,arrivals:[{routeId:'481',remainingMinutes:4,busId:'123'}]});
   if(url.startsWith('https://egocptsrvand.ego.gov.tr/'))return Response.json({status:'TRUE',table:[]});
   throw Error('Unexpected request: '+url);
@@ -15,18 +36,19 @@ test('Pages live requests go straight to provider APIs without a Transit TR rela
   assert.equal(result.rows.length,1);
   assert.equal(result.rows[0].line,'481');
   assert.equal(requests.filter(url=>url.startsWith('https://egocpt')).length,2);
-  assert.ok(requests.slice(0,2).every(url=>url.startsWith('https://egocpt')));
-  assert.ok(!requests.some(url=>url.includes('vercel.app')));
- }finally{globalThis.fetch=originalFetch;}
+  assert.ok(requests[0].startsWith(defaultLiveServer+'/api/v2/live?'));
+  assert.ok(requests.slice(1,3).every(url=>url.startsWith('https://egocpt')));
+ }finally{globalThis.fetch=originalFetch;if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;}
 });
-test('Pages explains that EGO live data is blocked when its endpoints fail CORS',async()=>{
- const originalFetch=globalThis.fetch,requests=[];
- globalThis.fetch=async input=>{requests.push(String(input));throw TypeError('Failed to fetch');};
+test('Pages can disable or restore its configurable live server',()=>{
+ const originalStorage=globalThis.localStorage;
+ globalThis.localStorage=storage();
  try{
-  await assert.rejects(pagesApi('live',{city:0,stop:'12167',line:''}),/EGO canlı kaynaklarına tarayıcıdan erişilemedi/);
-  assert.equal(requests.length,2);
-  assert.ok(requests.every(url=>url.startsWith('https://egocpt')));
- }finally{globalThis.fetch=originalFetch;}
+  assert.equal(setLiveServer(''), '');
+  assert.equal(getLiveServer(),'');
+  assert.equal(setLiveServer(defaultLiveServer),defaultLiveServer);
+  assert.equal(getLiveServer(),defaultLiveServer);
+ }finally{if(originalStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=originalStorage;}
 });
 test('Opt-in Pages CORS permits only Pages origin and read-only live route',async()=>{
  process.env.TRANSIT_PAGES_LIVE='1';

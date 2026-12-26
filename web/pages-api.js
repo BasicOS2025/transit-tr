@@ -13,6 +13,11 @@ const norm=s=>String(s??'').toLocaleLowerCase('tr-TR').replaceAll('ı','i').norm
 const position=r=>r&&r.lat!=null&&r.lon!=null&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon))&&Number(r.lat)>=35&&Number(r.lat)<=43&&Number(r.lon)>=25&&Number(r.lon)<=45;
 const safeId=id=>/^[A-Za-z0-9_-]{1,80}$/.test(String(id));
 const sourceError='Kaynağa tarayıcıdan erişilemedi (CORS, bağlantı veya servis hatası).';
+const backendKey='transit:pages-live-server';
+export const defaultLiveServer='https://transit-tr.vercel.app';
+export function getLiveServer(){try{const configured=localStorage.getItem(backendKey);return configured===null?defaultLiveServer:configured;}catch{return defaultLiveServer;}}
+export function setLiveServer(value){const raw=String(value||'').trim();if(!raw){try{localStorage.setItem(backendKey,'');}catch{}return '';}const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!['','/'].includes(u.pathname))throw Error('HTTPS sunucu kök adresini gir.');localStorage.setItem(backendKey,u.origin);return u.origin;}
+async function liveServer(city,stop,line,direction,options){const base=getLiveServer();if(!base)throw Error('Doğrudan kaynak seçildi.');const url=new URL('/api/v2/live',base);url.search=new URLSearchParams({city,stop,line,direction});const s=await json(url,{...options,cache:'no-store'});if(!s||!Array.isArray(s.rows)||!Array.isArray(s.mapRows)||!Number.isFinite(s.receivedAt)||s.receivedAt>Date.now()+30000||Date.now()-s.receivedAt>180000)throw Error('Canlı sunucu geçerli ve güncel veri döndürmedi.');return {...s,source:String(s.source||'Kaynak')+' · '+(base===defaultLiveServer?'Transit TR sunucusu':'yapılandırılmış sunucu'),message:[s.message,'Canlı veri belediye/işletmeci kaynağından sunucu üzerinden alındı.'].filter(Boolean).join(' ')};}
 const numeric=x=>x===null||x===undefined||String(x).trim()===''?null:Number.isFinite(Number(String(x).replace(',','.')))?Number(String(x).replace(',','.')):null;
 const sourceTime=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(x)?x.replace(' ','T')+(/[zZ]|[+-]\d\d:\d\d$/.test(x)?'':'+03:00'):null;
 async function direct(url,options={}){try{return await json(url,options);}catch(e){if(e.name==='AbortError')throw e;throw Error(sourceError);}}
@@ -32,7 +37,7 @@ async function liveDirect(city,stop,line,direction,options){
   const d=prediction.status==='fulfilled'?prediction.value:null,m=mobile.status==='fulfilled'?mobile.value:null;
   const validPrediction=d?.success===true&&Array.isArray(d.arrivals)&&d.arrivals.length<=200;
   const validMobile=String(m?.status).toUpperCase()==='TRUE'&&Array.isArray(m.table)&&m.table.length<=500;
-  if(!validPrediction&&!validMobile)throw Error('EGO canlı kaynaklarına tarayıcıdan erişilemedi. EGO sunucuları CORS izni vermiyorsa tarayıcı yanıtı okuyamaz; istekler doğrudan kullanıcının cihazından gönderildi.');
+  if(!validPrediction&&!validMobile)throw Error(sourceError);
   const gps=validMobile?m.table.filter(r=>r.arac_no!=null&&r.arac_no!=='-'&&(!line||[r.hat_no,r.hat_kisa_kod,r.hat_kod].some(x=>match(x,line)))).map(r=>{const seconds=numeric(r.saniye),passed=seconds>=999000||/geçti/i.test(r.sure||'');return row(r.hat_kisa_kod||r.hat_no,r.hat_ad,passed?-1:seconds??-1,{id:String(r.arac_no),lat:numeric(r.lat),lon:numeric(r.lng),sourceTime:sourceTime(r.konum_tarihi),passed,...(passed?{eta:'Geçti'}:{})});}):[];
   if(validPrediction){s.source='EGO Cepte · durak tahmini';s.separateMapRows=true;s.mapRows=gps.filter(position);s.rows=d.arrivals.filter(r=>r.routeId!=null&&match(r.routeId,line)&&numeric(r.remainingMinutes)!=null&&numeric(r.remainingMinutes)>=0&&numeric(r.remainingMinutes)<1440).map(r=>{const old=gps.find(g=>g.id===String(r.busId??'')&&match(g.line,r.routeId));return row(r.routeId,old?.name||'',numeric(r.remainingMinutes)*60,{id:String(r.busId??''),lat:old?.lat??null,lon:old?.lon??null,sourceTime:old?.sourceTime??null,signalAgeSeconds:r.signalAgeSeconds??-1});});s.message=validMobile?'EGO durak tahmini ve ayrı mobil GPS verisi.':'EGO durak tahmini; mobil GPS erişilemedi.';}
   else{s.source='EGO Cepte · mobil kaynak';s.rows=gps;s.message='Yeni varış servisi erişilemedi; mobil kaynak sonucu.';}
@@ -49,7 +54,7 @@ async function liveDirect(city,stop,line,direction,options){
  try{s.stop=(await cityData(city)).stops.find(r=>String(r.code)===stop);}catch{}
  return s;
 }
-async function live(city,stop,line,direction,options){if(!/^\d{1,8}$/.test(stop)||city===0&&stop.length!==5||!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{0,32}$/.test(line)||!['','G','D'].includes(direction))throw Error('Geçersiz durak/hat/yön');return liveDirect(city,stop,line,direction,options);}
+async function live(city,stop,line,direction,options){if(!/^\d{1,8}$/.test(stop)||city===0&&stop.length!==5||!/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{0,32}$/.test(line)||!['','G','D'].includes(direction))throw Error('Geçersiz durak/hat/yön');const base=getLiveServer();if(base){try{return await liveServer(city,stop,line,direction,options);}catch(e){if(e.name==='AbortError'||options?.signal?.aborted)throw e;try{return await liveDirect(city,stop,line,direction,options);}catch(d){if(d.name==='AbortError'||options?.signal?.aborted)throw d;throw Error('Canlı sunucu: '+e.message+' · doğrudan kaynak: '+d.message);}}}return liveDirect(city,stop,line,direction,options);}
 async function schedule(code){if(!/^[A-Za-z0-9-]{1,16}$/.test(code))throw Error('Geçersiz hat');return asset('schedule/'+code+'.json');}
 async function route(city,code,variant,direction){
  const d=await cityData(city);const candidates=d.routes.filter(r=>String(r.code)===code||String(r.id)===code);
