@@ -7,6 +7,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.ContextThemeWrapper;
 import android.view.Window;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.TextView;
 /** Native alerts with a shared lightweight palette. API 8 retains its system alert layout. */
@@ -23,7 +26,7 @@ public final class TransitDialogs {
  }
  private static void style(AlertDialog dialog,Context c){
   ThemeColors t=ThemeColors.of(c);Window w=dialog.getWindow();if(w==null)return;
-  w.setBackgroundDrawable(shape(c,t.surface,24));int width=c.getResources().getDisplayMetrics().widthPixels;w.setLayout(Math.min(Math.max(dp(c,180),width-dp(c,32)),dp(c,440)),-2);
+  w.setBackgroundDrawable(shape(c,t.surface,24));int width=c.getResources().getDisplayMetrics().widthPixels;w.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);w.setLayout(Math.min(width,dp(c,600)),-2);w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);WindowManager.LayoutParams params=w.getAttributes();params.dimAmount=.48f;w.setAttributes(params);if(Build.VERSION.SDK_INT>=21){w.setNavigationBarColor(t.surface);final View sheet=w.getDecorView();sheet.setTranslationY(dp(c,36));sheet.setAlpha(.7f);sheet.animate().translationY(0).alpha(1f).setDuration(190).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}
   int id=c.getResources().getIdentifier("alertTitle","id","android");android.view.View title=id==0?null:dialog.findViewById(id);if(title instanceof TextView){TextView label=(TextView)title;label.setTextColor(t.ink);label.setTextSize(20);label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);}
   android.view.View message=dialog.findViewById(android.R.id.message);if(message instanceof TextView){((TextView)message).setTextColor(t.ink);((TextView)message).setTextSize(14);}
   int[] ids={DialogInterface.BUTTON_POSITIVE,DialogInterface.BUTTON_NEGATIVE,DialogInterface.BUTTON_NEUTRAL};
