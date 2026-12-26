@@ -6,12 +6,17 @@
   button:not(:disabled):active{transform:scale(.975)}
   .sidebar nav button.active{transition:background-color var(--motion-fast) var(--motion-ease)}
   section[data-screen]:not([hidden]){animation:transit-screen-enter var(--motion-medium) var(--motion-ease) both}
-  dialog[open]{animation:transit-dialog-enter var(--motion-medium) var(--motion-ease) both}
+  dialog[open]{animation:transit-sheet-enter var(--motion-medium) var(--motion-ease) both}
   dialog[open]::backdrop{animation:transit-backdrop-enter var(--motion-medium) ease-out both}
   @keyframes transit-screen-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-  @keyframes transit-dialog-enter{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes transit-sheet-enter{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
   @keyframes transit-backdrop-enter{from{opacity:0}to{opacity:1}}
 }
 @media (prefers-reduced-motion:reduce){
   button,section[data-screen],dialog,dialog::backdrop{animation:none!important;transition:none!important}
 }
+
+/* Shared native-dialog bottom sheet: detail, first-run and other dialog popups. */
+dialog{position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:min(100%,680px)!important;max-width:100%!important;max-height:min(86dvh,820px)!important;overflow-y:auto;overscroll-behavior:contain;border-radius:24px 24px 0 0!important;border-bottom:0!important;padding-bottom:max(22px,env(safe-area-inset-bottom))!important;box-shadow:0 -12px 44px #0003}
+dialog::backdrop{background:rgba(0,0,0,.48)}
+@media(max-width:760px){dialog{width:100%!important}}
