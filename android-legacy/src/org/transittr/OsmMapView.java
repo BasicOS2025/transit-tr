@@ -50,9 +50,33 @@ public final class OsmMapView extends View {
  if(walkPosition!=null){paint.setColor(0xfff7f7f7);canvas.drawCircle(x(walkPosition.lon),y(walkPosition.lat),dp(8),paint);paint.setColor(0xff1769c0);canvas.drawCircle(x(walkPosition.lon),y(walkPosition.lat),dp(5),paint);}
  if(metro)for(JourneyData.RailLine line:rail){int color;try{color=Color.parseColor(line.color);}catch(Exception e){color=0xff1d5fbf;}paint.setColor(color);paint.setStrokeWidth(dp(3));paint.setStyle(Paint.Style.STROKE);Path path=new Path();boolean first=true;for(JourneyData.Station s:line.stations){if(first){path.moveTo(x(s.lon),y(s.lat));first=false;}else path.lineTo(x(s.lon),y(s.lat));}canvas.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);for(JourneyData.Station s:line.stations){float a=x(s.lon),b=y(s.lat);if(a<-dp(10)||b<-dp(10)||a>getWidth()+dp(10)||b>getHeight()+dp(10))continue;paint.setColor(0xffffffff);canvas.drawCircle(a,b,dp(4),paint);paint.setStyle(Paint.Style.STROKE);paint.setColor(color);paint.setStrokeWidth(dp(1.5f));canvas.drawCircle(a,b,dp(4),paint);paint.setStyle(Paint.Style.FILL);if(zoom>=15){paint.setColor(dark?0xffeef3ee:0xff202322);paint.setTextSize(dp(11));canvas.drawText(s.name,a+dp(7),b-dp(5),paint);}}}
  if(showBuses)for(JourneyData.Station stop:busStops){float sx=x(stop.lon),sy=y(stop.lat);if(sx<0||sy<0||sx>getWidth()||sy>getHeight())continue;paint.setColor(0xffffffff);canvas.drawCircle(sx,sy,dp(3),paint);paint.setColor(0xff1d5fbf);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(1));canvas.drawCircle(sx,sy,dp(3),paint);paint.setStyle(Paint.Style.FILL);}
+ drawMotionBlur(canvas);
  for(JourneyData.Vehicle v:vehicles){MapAnimation.Motion anim=animation(v);float a=x(displayLon(v)),b=y(displayLat(v));if(a<-dp(20)||b<-dp(20)||a>getWidth()+dp(20)||b>getHeight()+dp(20))continue;if(v.estimated){drawTrain(canvas,a,b,v.direction);continue;}if(anim!=null&&anim.moving(frameTime))scheduleFrame();int age=JourneyWarnings.age(v,System.currentTimeMillis());boolean stale=age<0||age>180;paint.setColor(0xffffffff);canvas.drawCircle(a,b,dp(11),paint);paint.setColor(stale?0xff6b6b6b:age>60?0xffb77900:0xff1d5fbf);if(anim!=null&&!Double.isNaN(anim.heading)&&!stale){canvas.save();canvas.rotate((float)anim.heading,a,b);Path directionArrow=new Path();directionArrow.moveTo(a,b-dp(17));directionArrow.lineTo(a-dp(4),b-dp(11));directionArrow.lineTo(a+dp(4),b-dp(11));directionArrow.close();canvas.drawPath(directionArrow,paint);canvas.restore();}canvas.drawRoundRect(new RectF(a-dp(8),b-dp(10),a+dp(8),b+dp(10)),dp(4),dp(4),paint);paint.setColor(0xffffffff);canvas.drawRoundRect(new RectF(a-dp(5),b-dp(6),a+dp(5),b+dp(1)),dp(1),dp(1),paint);canvas.drawCircle(a-dp(3),b+dp(6),dp(1.2f),paint);canvas.drawCircle(a+dp(3),b+dp(6),dp(1.2f),paint);}
  if(showBuses&&selectedStop!=null)drawStopPin(canvas,selectedStop);
  paint.setColor(dark?0xee202620:0xeeffffff);canvas.drawRect(getWidth()-dp(194),getHeight()-dp(24),getWidth(),getHeight(),paint);paint.setColor(dark?0xffd8e0d8:0xff414540);paint.setTextSize(dp(11));canvas.drawText("© OpenStreetMap contributors",getWidth()-dp(188),getHeight()-dp(8),paint);if(tilesLoaded==0){paint.setColor(dark?0xdd202620:0xddffffff);canvas.drawRect(dp(10),dp(10),getWidth()-dp(10),dp(39),paint);paint.setColor(dark?0xffd8e0d8:0xff424742);paint.setTextSize(dp(12));canvas.drawText(failures>0?"Harita alınamadı · bağlantıyı kontrol et":"OpenStreetMap yükleniyor…",dp(20),dp(29),paint);}for(int[] t:needed)tile(t[0]+"/"+t[1]+"/"+t[2],t[0],t[1],t[2]);if(getContext().getPackageName().equals("org.transittr.tv")&&hasFocus()){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(3));paint.setColor(0xff3981df);canvas.drawRect(dp(2),dp(2),getWidth()-dp(2),getHeight()-dp(2),paint);paint.setStyle(Paint.Style.FILL);String hint=tvPanMode?"Haritayı taşı · çıkmak için seç / geri":"Haritayı taşımak için seç";paint.setTextSize(dp(12));float w=paint.measureText(hint)+dp(16);paint.setColor(0xee101919);canvas.drawRect(dp(8),dp(42),dp(8)+w,dp(68),paint);paint.setColor(0xffffffff);canvas.drawText(hint,dp(16),dp(60),paint);}}
+ private void drawMotionBlur(Canvas canvas){
+  if(!showBuses)return;
+  paint.setStyle(Paint.Style.FILL);
+  for(JourneyData.Vehicle v:vehicles){
+   MapAnimation.Motion anim=animation(v);
+   if(anim==null||Double.isNaN(anim.heading))continue;
+   double strength=anim.motionBlurStrength(frameTime);
+   if(strength<=0)continue;
+   int age=JourneyWarnings.age(v,System.currentTimeMillis());
+   if(age<0||age>180)continue;
+   float a=x(displayLon(v)),b=y(displayLat(v));
+   if(a<-dp(20)||b<-dp(20)||a>getWidth()+dp(20)||b>getHeight()+dp(20))continue;
+   double radians=anim.heading*Math.PI/180;
+   float dx=(float)Math.sin(radians),dy=-(float)Math.cos(radians);
+   int color=age>60?0xffb77900:0xff1d5fbf;
+   for(int trail=1;trail<=3;trail++){
+    float distance=dp(trail*3);
+    int alpha=(int)(46*strength*(1-(trail-1)*.24f));
+    paint.setColor((alpha<<24)|(color&0x00ffffff));
+    canvas.drawRoundRect(new RectF(a-dx*distance-dp(8),b-dy*distance-dp(10),a-dx*distance+dp(8),b-dy*distance+dp(10)),dp(4),dp(4),paint);
+   }
+  }
+ }
  private void drawWeekly(Canvas canvas){
   int period=weeklyPeriod<0?WeeklyTraffic.periodAt(System.currentTimeMillis()):weeklyPeriod;int shown=0,labels=0;paint.setStyle(Paint.Style.FILL);
   if(period>=0&&zoom>=11)for(WeeklyTraffic.Cell c:weekly.displayCells()){if(c.period!=period)continue;float px=x(c.lon),py=y(c.lat);if(px<0||py<0||px>getWidth()||py>getHeight())continue;if(shown>=600)break;shown++;int color=c.kmh<10?0xffd32f2f:c.kmh<20?0xfff57c00:c.kmh<30?0xffd4ad00:0xff279c51;double angle=c.direction*Math.PI/4;float dx=(float)Math.sin(angle),dy=-(float)Math.cos(angle),r=dp(8);paint.setColor(dark?0xff202020:0xffffffff);canvas.drawCircle(px,py,dp(10),paint);paint.setColor(color);canvas.drawCircle(px,py,dp(8),paint);paint.setColor(0xffffffff);paint.setStrokeWidth(dp(1.5f));canvas.drawLine(px-dx*r*.45f,py-dy*r*.45f,px+dx*r*.55f,py+dy*r*.55f,paint);canvas.drawLine(px+dx*r*.55f,py+dy*r*.55f,px-dy*r*.35f,py+dx*r*.35f,paint);canvas.drawLine(px+dx*r*.55f,py+dy*r*.55f,px+dy*r*.35f,py-dx*r*.35f,paint);if(zoom>=15&&labels++<60){paint.setTextSize(dp(10));String label=Math.round(c.kmh)+" km/sa";paint.setColor(dark?0xee171717:0xeeffffff);canvas.drawRect(px+dp(9),py-dp(10),px+dp(13)+paint.measureText(label),py+dp(3),paint);paint.setColor(dark?0xffffffff:0xff111111);canvas.drawText(label,px+dp(11),py,paint);}}

@@ -46,7 +46,7 @@ public final class LiveTrackingAssistant {
    long seconds=remaining(snap,v,stop,now);
    if(seconds<0||v.line==null||v.line.length()==0||v.line.length()>24)continue;
    String id=JourneyWarnings.stableVehicleId(v);
-   if(id.length()==0)id=v.plate==null?"":v.plate;
+   if(id.length()==0)id=VehicleTelemetry.canonicalPlate(v.plate);
    // Without an ID, do not collapse unrelated observations into the same bus.
    String key=v.line+"|"+(id.length()>0?id:"unknown@"+result.size());
    if(!ids.add(key))continue;

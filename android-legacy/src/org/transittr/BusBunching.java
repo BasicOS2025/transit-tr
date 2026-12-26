@@ -3,7 +3,7 @@ import java.util.*;
 /** A hint based on distinct, recent live ETA reports; not observed headways or certainty. */
 public final class BusBunching {
  private BusBunching(){}
- private static String id(JourneyData.Vehicle v){return v.id.length()>0?v.id:v.plate;}
+ private static String id(JourneyData.Vehicle v){return v.id.length()>0?v.id:VehicleTelemetry.canonicalPlate(v.plate);}
  public static String warning(JourneyData.Snapshot s,long now){
   if(s==null||s.sourceAgeSeconds>180||s.receivedAt<=0||now<s.receivedAt||now-s.receivedAt>120000)return null;
   ArrayList<JourneyData.Vehicle> rows=s.rows;

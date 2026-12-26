@@ -17,7 +17,7 @@ public final class BusMotion {
   if(snapshot==null)return;
   for(JourneyData.Vehicle v:snapshot.mapVehicles()){
    if(v==null||v.estimated||!v.hasPosition()||v.id==null||v.id.length()==0||v.id.endsWith(":")||v.line==null||v.line.length()==0||v.observedAt<=0||v.observedAt>now||now-v.observedAt>MAX_AGE)continue;
-   String identity=v.plate.length()>0?"plate:"+v.plate:v.id;Fix next=new Fix(v),old=fixes.get(identity);
+   String identity=v.plate.length()>0?"plate:"+VehicleTelemetry.canonicalPlate(v.plate):v.id;Fix next=new Fix(v),old=fixes.get(identity);
    if(old!=null&&next.at<=old.at)continue;
    if(old!=null&&next.line.equals(old.line)&&next.variant.equals(old.variant)){
     double seconds=(next.at-old.at)/1000.0,meters=JourneyPlanner.distance(old.position,next.position),speed=meters/seconds*3.6;

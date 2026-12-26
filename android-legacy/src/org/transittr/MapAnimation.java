@@ -13,6 +13,7 @@ public final class MapAnimation {
   public double lat(long now){return fromLat+(toLat-fromLat)*fraction(now);}
   public double lon(long now){return lerpLon(fromLon,toLon,fraction(now));}
   public boolean moving(long now){return now<end&&end>start;}
+  public double motionBlurStrength(long now){long elapsed=now-start;return elapsed<0||elapsed>=100?0:1-elapsed/100.0;}
   public void snap(JourneyData.Vehicle v,long now){fromLat=toLat=v.lat;fromLon=toLon=v.lon;start=end=now;observedAt=v.observedAt;variant=v.routeCode;line=v.line;heading=Double.NaN;}
   public void update(JourneyData.Vehicle v,long now,long wall){
    if(v.observedAt<=0||observedAt<=0||v.observedAt>wall+5000||wall-v.observedAt>180000||!line.equals(v.line)||!variant.equals(v.routeCode)){snap(v,now);return;}

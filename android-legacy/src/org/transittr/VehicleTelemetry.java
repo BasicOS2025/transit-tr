@@ -14,9 +14,9 @@ public final class VehicleTelemetry {
   if(v.vehicleModel.length()>0)v.modelDataSource="Belediye kaydı · ayrıca doğrulanmadı";
   v.occupancy=safeLabel(fieldFirst(row,"occupancyStatus","doluluk_durumu","DOLULUK_DURUMU"));
   v.airConditioning=safeLabel(fieldFirst(row,"airConditioning","klima_durumu","KLIMA_DURUMU"));
-  v.accessibility=safeLabel(fieldFirst(row,"wheelchairAccessible","engelli_erisimi","ERISILEBILIRLIK"));
+  v.accessibility=accessibility(fieldFirst(row,"wheelchairAccessible","wheelchair_accessible","wheelchair","engelliErisimi","engelli_erisimi","engelliDurumu","engelli_durumu","engelli_durum","ENGELLI_DURUMU","ERISILEBILIRLIK","erisebilirlik","erisilebilirlik_durumu","erisebilirlikDurumu","rampaDurumu","rampa_durumu","rampaVar","rampa_var"));
 
-  for(String key:plateFields){String raw=field(row,key).toUpperCase(Locale.US).replaceAll("[ -]","");if(raw.matches("(0[1-9]|[1-7][0-9]|8[01])[A-Z]{1,3}[0-9]{2,5}")){v.plate=raw;break;}}
+  for(String key:plateFields){String raw=field(row,key).toUpperCase(Locale.US).replaceAll("[ -]","");if(raw.matches("(0[1-9]|[1-7][0-9]|8[01])[A-Z]{1,3}[0-9]{2,5}")){v.plate=displayPlate(raw);break;}}
   String[] keys={"speedKmh","speed_kmh","SpeedKmh","speedKMH","vehicleSpeedKmh","hizKmh","HizKmh","HIZ_KMH","speedMps","speed_mps","SpeedMps","speed","Speed","vehicleSpeed","VehicleSpeed","hiz","Hiz","HIZ","hız","HIZI","HIZ_DEGERI","SON_HIZ","SpeedValue","speedValue"};
   for(String key:keys){String raw=field(row,key);if(raw.length()==0||raw.length()>32)continue;
    double value;try{value=Double.parseDouble(raw.replace(',','.'));}catch(Exception ignored){continue;}
@@ -29,6 +29,19 @@ public final class VehicleTelemetry {
    if(!Double.isNaN(v.sourceSpeedKmh))break;
   }
  }
+  private static String accessibility(String value){
+   String normalized=value.toLowerCase(new Locale("tr","TR")).trim();
+   if(normalized.equals("1")||normalized.equals("true")||normalized.equals("yes")||normalized.equals("var")||normalized.equals("uygun")||normalized.equals("mevcut")||normalized.equals("accessible"))return "Tekerlekli sandalye erişimi var";
+   if(normalized.equals("0")||normalized.equals("false")||normalized.equals("no")||normalized.equals("yok")||normalized.equals("uygun değil")||normalized.equals("erişilemez")||normalized.equals("not accessible"))return "Tekerlekli sandalye erişimi yok";
+   if(normalized.equals("limited")||normalized.equals("sınırlı"))return "Erişilebilirlik sınırlı";
+   return safeLabel(value);
+  }
+  public static String displayPlate(String plate){
+   String value=plate==null?"":plate.toUpperCase(Locale.US).replaceAll("[ -]","");
+   java.util.regex.Matcher match=java.util.regex.Pattern.compile("^(0[1-9]|[1-7][0-9]|8[01])([A-Z]{1,3})([0-9]{2,5})$").matcher(value);
+   return match.matches()?match.group(1)+" "+match.group(2)+" "+match.group(3):plate==null?"":plate.trim();
+  }
+  public static String canonicalPlate(String plate){return plate==null?"":plate.replaceAll("[^A-Za-z0-9]","").toUpperCase(Locale.US);}
  public static boolean freshSpeed(JourneyData.Vehicle v,long now){return !v.estimated&&v.observedAt>0&&now>=v.observedAt&&now-v.observedAt<=180000&&v.sourceSpeedKmh>=0&&v.sourceSpeedKmh<=140;}
- public static String detail(JourneyData.Vehicle v){if(v.estimated)return "";StringBuilder b=new StringBuilder("\n"+JourneyWarnings.freshness(v,System.currentTimeMillis()));if(v.plate.length()>0)b.append("\nPlaka: ").append(v.plate);if(v.fleetNumber.length()>0)b.append("\nAraç / kapı no: ").append(v.fleetNumber);if(v.speedRaw.length()>0){b.append("\nKaynak hız: ");if(!Double.isNaN(v.sourceSpeedKmh)){b.append(String.format(Locale.US,"%.1f km/sa",v.sourceSpeedKmh));if(!freshSpeed(v,System.currentTimeMillis()))b.append(" (ölçüm zamanı eski veya bilinmiyor)");}else b.append(v.speedRaw).append(" (birim doğrulanmadı: ").append(v.speedField).append(")");}else b.append("\nKaynak hız: yok");return b.toString();}
+ public static String detail(JourneyData.Vehicle v){if(v.estimated)return "";StringBuilder b=new StringBuilder("\n"+JourneyWarnings.freshness(v,System.currentTimeMillis()));if(v.plate.length()>0)b.append("\nPlaka: ").append(displayPlate(v.plate));if(v.fleetNumber.length()>0)b.append("\nAraç / kapı no: ").append(v.fleetNumber);if(v.speedRaw.length()>0){b.append("\nKaynak hız: ");if(!Double.isNaN(v.sourceSpeedKmh)){b.append(String.format(Locale.US,"%.1f km/sa",v.sourceSpeedKmh));if(!freshSpeed(v,System.currentTimeMillis()))b.append(" (ölçüm zamanı eski veya bilinmiyor)");}else b.append(v.speedRaw).append(" (birim doğrulanmadı: ").append(v.speedField).append(")");}else b.append("\nKaynak hız: yok");return b.toString();}
 }
