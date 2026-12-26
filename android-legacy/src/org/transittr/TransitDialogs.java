@@ -21,7 +21,7 @@ public final class TransitDialogs {
  public static final class Builder extends AlertDialog.Builder {
   private final Context original;
   public Builder(Context c){super(themed(c));original=c;}
-  @Override public AlertDialog create(){final AlertDialog dialog=super.create();if(Build.VERSION.SDK_INT>=21)dialog.setOnShowListener(new DialogInterface.OnShowListener(){public void onShow(DialogInterface ignored){style(dialog,original);}});return dialog;}
+  @Override public AlertDialog create(){final AlertDialog dialog=super.create();Window initial=dialog.getWindow();if(initial!=null){initial.setGravity(Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);initial.setWindowAnimations(0);}if(Build.VERSION.SDK_INT>=21)dialog.setOnShowListener(new DialogInterface.OnShowListener(){public void onShow(DialogInterface ignored){style(dialog,original);}});return dialog;}
   @Override public AlertDialog show(){AlertDialog dialog=create();dialog.show();return dialog;}
  }
  private static void style(AlertDialog dialog,Context c){
